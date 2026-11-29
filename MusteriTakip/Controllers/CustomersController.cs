@@ -143,7 +143,7 @@ public class CustomersController : Controller
         if (!string.IsNullOrEmpty(pw) && pw.Length < 4)
         {
             TempData["Error"] = "Müşteri şifresi en az 4 karakter olmalı.";
-            return RedirectToAction(nameof(Edit), new { id });
+            return RedirectToAction(nameof(Details), new { id });
         }
         c.PortalEnabled = vm.Enabled;
         c.PortalRecords = vm.Records;
@@ -162,7 +162,7 @@ public class CustomersController : Controller
         }
         await _db.SaveChangesAsync();
         TempData["Ok"] = msg;
-        return RedirectToAction(nameof(Edit), new { id });
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

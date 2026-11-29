@@ -36,7 +36,7 @@ public class PortalController : Controller
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         TempData["Error"] = "Oturumunuz sona erdi. Lütfen yeniden giriş yapın.";
-        return RedirectToAction("Login", "Account", new { mode = "customer" });
+        return RedirectToAction("Login", "Account");
     }
 
     // GET /Portal?tab=records|cari

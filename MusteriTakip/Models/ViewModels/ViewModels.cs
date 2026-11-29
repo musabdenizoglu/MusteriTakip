@@ -11,8 +11,6 @@ public class LoginVm
     [Required(ErrorMessage = "Şifre gerekli.")]
     public string Password { get; set; } = "";
     public string? ReturnUrl { get; set; }
-    /// <summary>"admin" (yönetici) ya da "customer" (müşteri girişi).</summary>
-    public string Mode { get; set; } = "admin";
 }
 
 /// <summary>Müşterinin ilk girişte kendi şifresini oluşturması.</summary>

@@ -2,26 +2,15 @@
 @{
     Layout = "_LoginLayout";
     ViewData["Title"] = "Giriş";
-    var cust = Model.Mode == "customer";
 }
-<style>
-    .login-tabs { display: flex; gap: 6px; margin: 4px 0 16px; padding: 4px; border-radius: 10px; background: var(--line, #e5e7eb); }
-    .login-tabs a { flex: 1; text-align: center; padding: 8px 10px; border-radius: 8px; text-decoration: none; font-weight: 600; color: inherit; opacity: .7; }
-    .login-tabs a.on { background: var(--card, #fff); opacity: 1; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-</style>
 <h1>Müşteri Takip</h1>
 <p class="sub">Devam etmek için giriş yapın</p>
-<nav class="login-tabs" aria-label="Giriş türü">
-    <a class="@(cust ? "" : "on")" asp-action="Login" asp-route-mode="admin" asp-route-returnUrl="@(cust ? null : Model.ReturnUrl)" aria-current="@(cust ? null : "page")">Yönetici</a>
-    <a class="@(cust ? "on" : "")" asp-action="Login" asp-route-mode="customer" aria-current="@(cust ? "page" : null)">Müşteri girişi</a>
-</nav>
 @if (TempData["Error"] is string er)
 {<div class="error" role="alert" style="margin-bottom:10px">@er</div>}
 <form method="post" asp-action="Login">
     <input type="hidden" asp-for="ReturnUrl" />
-    <input type="hidden" asp-for="Mode" />
-    <label asp-for="UserName">@(cust ? "Müşteri adı (Ad Soyad)" : "Kullanıcı adı")</label>
-    <input asp-for="UserName" autocomplete="username" autofocus class="@(cust ? "upper" : null)" />
+    <label asp-for="UserName">Kullanıcı adı</label>
+    <input asp-for="UserName" autocomplete="username" autofocus />
     <span class="error" asp-validation-for="UserName"></span>
     <label asp-for="Password">Şifre</label>
     <input asp-for="Password" type="password" autocomplete="current-password" />
@@ -29,10 +18,7 @@
     <div class="error" asp-validation-summary="ModelOnly"></div>
     <button type="submit" class="btn block">Giriş yap</button>
 </form>
-@if (cust)
-{
-    <div class="switch-mode">
-        <span>İlk kez mi giriyorsunuz?</span>
-        <a asp-action="CustomerSetup">Şifre oluştur</a>
-    </div>
-}
+<div class="switch-mode">
+    <span>İlk kez mi giriyorsunuz?</span>
+    <a asp-action="CustomerSetup">Şifre oluştur</a>
+</div>

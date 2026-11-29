@@ -25,57 +25,52 @@ public class AccountController : Controller
     private bool IsStaff => User.Identity?.IsAuthenticated == true && !IsCustomer;
 
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null, string? mode = null)
+    public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true) return IsCustomer ? RedirectToAction("Index", "Portal") : RedirectToAction("Index", "Home");
-        var m = mode == "customer" || (returnUrl?.StartsWith("/Portal", StringComparison.OrdinalIgnoreCase) ?? false) ? "customer" : "admin";
-        return View(new LoginVm { ReturnUrl = returnUrl, Mode = m });
+        return View(new LoginVm { ReturnUrl = returnUrl });
     }
 
+    /// <summary>Tek giriş formu: önce yönetici kullanıcı adı, eşleşmezse müşteri adı denenir.
+    /// Kim girdiyse ona göre sayfa açılır (yönetici → ana sayfa, müşteri → kendi hesabı).</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginVm vm)
     {
         if (!ModelState.IsValid) return View(vm);
-        if (vm.Mode == "customer") return await CustomerLogin(vm);
 
+        // 1) Yönetici
         var name = vm.UserName.Trim();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == name);
-        if (user == null || _hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) == PasswordVerificationResult.Failed)
+        if (user != null && _hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) != PasswordVerificationResult.Failed)
         {
-            ModelState.AddModelError("", "Kullanıcı adı veya şifre yanlış. Tekrar deneyin.");
-            return View(vm);
+            await SignInAsync(user);
+            if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl) && !vm.ReturnUrl.StartsWith("/Portal", StringComparison.OrdinalIgnoreCase))
+                return Redirect(vm.ReturnUrl);
+            return RedirectToAction("Index", "Home");
         }
-        await SignInAsync(user);
-        if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl) && !vm.ReturnUrl.StartsWith("/Portal", StringComparison.OrdinalIgnoreCase))
-            return Redirect(vm.ReturnUrl);
-        return RedirectToAction("Index", "Home");
-    }
 
-    /// <summary>Müşteri girişi: müşteri adı + şifre.</summary>
-    private async Task<IActionResult> CustomerLogin(LoginVm vm)
-    {
-        var name = Fmt.Upper(vm.UserName);
-        var c = await _db.Customers.FirstOrDefaultAsync(x => x.Name == name);
-        if (c == null || !c.PortalEnabled)
+        // 2) Müşteri (müşteri adı = Ad Soyad, büyük/küçük harf fark etmez)
+        var cname = Fmt.Upper(vm.UserName);
+        var c = await _db.Customers.FirstOrDefaultAsync(x => x.Name == cname);
+        if (c != null && c.PortalEnabled)
         {
-            ModelState.AddModelError("", "Müşteri adı veya şifre yanlış ya da bu müşteri için giriş açılmamış.");
-            return View(vm);
+            if (string.IsNullOrEmpty(c.PasswordHash) && user == null)
+            {
+                // Henüz şifre yok: şifre oluşturma sayfasına yönlendir
+                TempData["SetupName"] = c.Name;
+                return RedirectToAction(nameof(CustomerSetup));
+            }
+            if (!string.IsNullOrEmpty(c.PasswordHash) && _custHasher.VerifyHashedPassword(c, c.PasswordHash, vm.Password) != PasswordVerificationResult.Failed)
+            {
+                c.PortalLastLogin = DateTime.UtcNow;
+                await _db.SaveChangesAsync();
+                await SignInCustomerAsync(c);
+                return RedirectToAction("Index", "Portal");
+            }
         }
-        if (string.IsNullOrEmpty(c.PasswordHash))
-        {
-            // Henüz şifre yok: şifre oluşturma sayfasına yönlendir
-            TempData["SetupName"] = c.Name;
-            return RedirectToAction(nameof(CustomerSetup));
-        }
-        if (_custHasher.VerifyHashedPassword(c, c.PasswordHash, vm.Password) == PasswordVerificationResult.Failed)
-        {
-            ModelState.AddModelError("", "Müşteri adı veya şifre yanlış ya da bu müşteri için giriş açılmamış.");
-            return View(vm);
-        }
-        c.PortalLastLogin = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
-        await SignInCustomerAsync(c);
-        return RedirectToAction("Index", "Portal");
+
+        ModelState.AddModelError("", "Kullanıcı adı veya şifre yanlış. Tekrar deneyin.");
+        return View(vm);
     }
 
     // ---- Müşteri: ilk girişte şifre oluşturma ----
@@ -149,9 +144,8 @@ public class AccountController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        var wasCustomer = IsCustomer;
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return RedirectToAction(nameof(Login), wasCustomer ? new { mode = "customer" } : null);
+        return RedirectToAction(nameof(Login));
     }
 
     /// <summary>Yetkisiz sayfa: müşteri kendi sayfasına, yönetici ana sayfaya döner.</summary>
