@@ -527,7 +527,8 @@ try {
       sc.style.setProperty('--kaw', kaw+'px');
       // Müşteri sütunu en uzun isme göre
       var w=0, cells=list.querySelectorAll('.hist-row > .cust');
-      for(var i=0;i<cells.length;i++){ var r=document.createRange(); r.selectNodeContents(cells[i]); w=Math.max(w, r.getBoundingClientRect().width); }
+      // Ölçüm tek satırda yapılır: dar ekranda iki satıra sarılmış isim, genişleyince sütunu dar bırakmasın
+      for(var i=0;i<cells.length;i++){ var cs=cells[i].style, ws=cs.getPropertyValue('white-space'), wp=cs.getPropertyPriority('white-space'); cs.setProperty('white-space','nowrap','important'); var r=document.createRange(); r.selectNodeContents(cells[i]); w=Math.max(w, r.getBoundingClientRect().width); if(ws) cs.setProperty('white-space',ws,wp); else cs.removeProperty('white-space'); }
       if(w>0){
         var want=Math.ceil(w)+10+16, room=list.clientWidth-(416+kaw)-210;   // 416 + tutar: sabit sütunlar, 210: açıklama için en az yer (sığmayan isim iki satıra iner)
         var cw=Math.max(110, Math.min(want, Math.max(110, room)));

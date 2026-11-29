@@ -300,7 +300,7 @@ window.mtHide = function (el, hide) {
     function fitKasaCust() {
         var wrap = $('#kasaList'); if (!wrap || !wrap.offsetParent) return;
         wrap.style.removeProperty('--kcust');
-        var w = 0; $$('.hist-row .cust', wrap).forEach(function (el) { w = Math.max(w, textW(el)); });
+        var w = 0; $$('.hist-row .cust', wrap).forEach(function (el) { var s = el.style, ws = s.getPropertyValue('white-space'), wp = s.getPropertyPriority('white-space'); s.setProperty('white-space', 'nowrap', 'important'); w = Math.max(w, textW(el)); if (ws) s.setProperty('white-space', ws, wp); else s.removeProperty('white-space'); });
         if (w) wrap.style.setProperty('--kcust', Math.min(Math.ceil(w) + 20, 280) + 'px');
         wrap.style.removeProperty('--kdesc');
         var dw = 0; $$('.hist-row .hist-desc', wrap).forEach(function (el) { dw = Math.max(dw, textW(el)); });
