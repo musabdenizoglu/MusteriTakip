@@ -117,6 +117,23 @@ public class ExpensesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // POST /Expenses/DeleteMany — seçilen giderleri çöp kutusuna taşır ("Geri al" ile geri gelir)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteMany(int[] ids, string? returnUrl)
+    {
+        var list = await _db.Expenses.Where(e => ids.Contains(e.Id)).ToListAsync();
+        var now = DateTime.UtcNow;
+        list.ForEach(e => e.DeletedAt = now);
+        await _db.SaveChangesAsync();
+        if (list.Count > 0)
+        {
+            TempData["Ok"] = $"{list.Count} gider çöp kutusuna taşındı.";
+            TempData["Undo"] = string.Join(",", list.Select(e => "expense:" + e.Id));
+        }
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
+        return RedirectToAction(nameof(Index));
+    }
+
     private async Task FillAsync(ExpensesVm vm)
     {
         vm.Tags = await _db.ExpenseTags.OrderBy(t => t.SortOrder).ThenBy(t => t.Name).ToListAsync();

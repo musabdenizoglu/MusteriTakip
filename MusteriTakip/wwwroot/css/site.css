@@ -3784,7 +3784,7 @@ html body #kasaList .hist-row .badge:not(.rz){font-weight:600 !important;display
 html body :is(#historyList,#kasaList) .hist-row.kr-payment .hist-amount .amt-wrap > span:first-child,html body :is(#historyList,#kasaList) .hist-row.kr-payment .hist-amount > span:first-child{font-size:1rem !important;font-weight:600 !important}
 
 /* ==== kasaSelDelCss ==== */
-html body :is(#kasaSelDel,#histSelDel,#recSelDel):is(#kasaSelDel,#histSelDel,#recSelDel):is(#kasaSelDel,#histSelDel,#recSelDel){color:#b3261e !important;border-color:rgba(179,38,30,.45) !important}html[data-theme="dark"] body :is(#kasaSelDel,#histSelDel,#recSelDel):is(#kasaSelDel,#histSelDel,#recSelDel):is(#kasaSelDel,#histSelDel,#recSelDel){color:#ff8a80 !important;border-color:rgba(255,138,128,.45) !important}
+html body :is(#kasaSelDel,#histSelDel,#recSelDel,#expSelDel):is(#kasaSelDel,#histSelDel,#recSelDel,#expSelDel):is(#kasaSelDel,#histSelDel,#recSelDel,#expSelDel){color:#b3261e !important;border-color:rgba(179,38,30,.45) !important}html[data-theme="dark"] body :is(#kasaSelDel,#histSelDel,#recSelDel,#expSelDel):is(#kasaSelDel,#histSelDel,#recSelDel,#expSelDel):is(#kasaSelDel,#histSelDel,#recSelDel,#expSelDel){color:#ff8a80 !important;border-color:rgba(255,138,128,.45) !important}
 
 /* ==== rdNoThin ==== */
 html body .rd-list > .rd-exp-sub:has(+ .rd-sum-first):not(.zz):not(.zy){border-bottom:0 !important}html body .rd-list > div:has(+ .rd-sum-first):not(.zz):not(.zy){border-bottom:0 !important}
@@ -4235,3 +4235,15 @@ html body #homeRecentList .home-rec-row:not(.zz):not(.zy):not(.zx):not(.zw) > .t
 html body :is(#recordsList .rec-row, #historyList .hist-row, #kasaList .hist-row, #expenseList .hist-row, #homeRecentList .home-rec-row):not(.zz):not(.zy):not(.zx):not(.zw) > *:not(.hsel):not(.hsel-cell){
   align-self:stretch !important; border-left-color:var(--line) !important;
 }
+
+/* ---- Giderler: satır başında seçim tiki (Kasa'daki gibi) — sütunlar bir sağa kayar ---- */
+@media (min-width:600px){
+  html body:not(.zz) #expenseList .hist-row, html body:not(.zz) .col-head#expenseListHead{grid-template-columns:40px 130px minmax(0,1.2fr) minmax(0,1.6fr) 170px 84px !important;}
+  html body:not(.zz) #expenseList .hist-row > .hsel-cell{grid-column:1 !important; grid-row:1 !important; display:flex !important; align-items:center; justify-content:center; align-self:center !important; padding:0 !important; margin:0 !important; border:0 !important; min-width:0 !important;}
+  html body:not(.zz) #expenseList .hist-row > .hist-date{grid-column:2 !important; border-left:1px solid var(--line) !important;}
+  html body:not(.zz) #expenseList .hist-row > .hist-desc{grid-column:3 !important;}
+  html body:not(.zz) #expenseList .hist-row > .exp-note-col{grid-column:4 !important;}
+  html body:not(.zz) #expenseList .hist-row > .hist-amount{grid-column:5 !important;}
+  html body:not(.zz) #expenseList .hist-row > .row-actions{grid-column:6 !important;}
+}
+@media (max-width:599px){ #expenseList .hist-row > .hsel-cell{flex:0 0 auto; padding-right:6px;} }

@@ -137,7 +137,7 @@ try {
   }
   setup('homeRecentList', [[1,'Tarih',1],[2,'Model Resmi',1],[3,'Müşteri Kodu',1],[4,'Müşteri',1],[5,'Model İsmi / Açıklama',1]]);
   setup('recordsList', [[2,'Tarih',1],[3,'Model Resmi',1],[4,'Model Kodu',1],[5,'Model İsmi',2],[7,'Fiyat',1],[8,'',1]]);
-  setup('expenseList', [[1,'Tarih',1],[2,'Gider Türü',1],[3,'Açıklama',1],[4,'Tutar',1],[5,'',1]]);
+  setup('expenseList', [[2,'Tarih',1],[3,'Gider Türü',1],[4,'Açıklama',1],[5,'Tutar',1],[6,'',1]]);   // 1. sütun: seçim tiki
   setup('historyList', [[2,'Tarih',1],[3,'Tür',1],[4,'Model Kodu',1],[5,'Açıklama',2],[7,'Fiyat',1],[8,'',1]]);
   setup('kasaList', [[2,'Tarih',1],[3,'Tür',1],[4,'Müşteri',1],[5,'Model İsmi / Açıklama',2],[7,'Tutar',1],[8,'',1]]);
 })();
