@@ -1450,6 +1450,56 @@ window.mtHide = function (el, hide) {
         if (window.mtFit) window.mtFit();
         scrolls.forEach(function (x) { x[0].scrollTop = x[1]; });
     }
+
+    // ---------------- Silme: sayfa yenilenmeden çöp kutusuna taşı ----------------
+    // Aynı sayfaya dönülüyorsa [data-sync] alanları güncellenir ve "Geri al" çubuğu animasyonla açılır.
+    // Müşteri silme listeye yönlendirdiği için klasik gönderimde kalır
+    var DEL_RX = /\/((Orders|Payments|Expenses)\/(Delete|DeleteMany)|Kasa\/DeleteSelected|Customers\/DeleteMovements)(\/|\?|$)/i;
+    function showUndo(doc) {
+        var old = document.getElementById('undoBar'); if (old) old.remove();
+        var nb = doc.getElementById('undoBar'), host = document.querySelector('.home-content');
+        if (!nb || !host) return;
+        nb = document.importNode(nb, true); host.insertBefore(nb, host.firstChild);
+        setTimeout(function () { if (!nb.isConnected) return; nb.classList.add('out'); setTimeout(function () { nb.remove(); }, 320); }, 10000);
+    }
+    document.addEventListener('submit', async function (e) {
+        var f = e.target;
+        if (e.defaultPrevented || !f.action || (f.method || '').toLowerCase() !== 'post' || !DEL_RX.test(new URL(f.action, location.href).pathname)) return;
+        if (!document.querySelector('[data-sync]')) return;   // güncellenecek alan yok: klasik gönderim
+        e.preventDefault();
+        if (f.__busy) return; f.__busy = true;
+        try {
+            var res = await fetch(f.action, { method: 'POST', body: new FormData(f, e.submitter || undefined), credentials: 'same-origin' });
+            var u = new URL(res.url);
+            if (!res.ok || u.origin !== location.origin || u.pathname + u.search !== location.pathname + location.search) { location.href = res.url; return; }
+            var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            var m = f.closest('.confirm-modal'); if (m) m.classList.remove('open');
+            syncPage(doc);
+            showUndo(doc);
+        } catch (err) { HTMLFormElement.prototype.submit.call(f); }
+        finally { f.__busy = false; }
+    });
+
+    // ---------------- "Geri al" çubuğu: sayfa yenilenmeden geri getir ----------------
+    // Arka planda gönderilir; aynı sayfaya dönülüyorsa yalnızca [data-sync] alanları güncellenir, çubuk animasyonla kapanır.
+    document.addEventListener('submit', async function (e) {
+        var f = e.target, bar = f.closest && f.closest('#undoBar');
+        if (!bar || e.defaultPrevented) return;
+        e.preventDefault();
+        if (f.__busy) return; f.__busy = true;
+        var btn = f.querySelector('button'); if (btn) btn.disabled = true;
+        try {
+            var res = await fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin' });
+            var u = new URL(res.url);
+            if (!res.ok || u.origin !== location.origin || u.pathname + u.search !== location.pathname + location.search || !document.querySelector('[data-sync]')) { location.href = res.url; return; }
+            var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            syncPage(doc);
+            bar.classList.add('out'); setTimeout(function () { bar.remove(); }, 320);
+            var fl = doc.querySelector('.flash.ok'), host = document.querySelector('.home-content');
+            if (fl && host) { $$('.flash', host).forEach(function (x) { x.remove(); }); host.insertBefore(fl, host.firstChild); } else fl = null;
+            window.mtOkPulse(fl);
+        } catch (err) { HTMLFormElement.prototype.submit.call(f); }
+    });
 })();
 
 // ---------------- Boş durum kutuları (HTML: "ARAYÜZ: BOŞ DURUM ÇİZİMLERİ") ----------------

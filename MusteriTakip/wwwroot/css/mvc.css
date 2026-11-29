@@ -76,3 +76,23 @@ html body #panelRecent #homeRecentEmptyNote { margin: auto !important; }
 /* Kasa hareketleri: liste boşken mesaj kalan alanın ortasında */
 html body #panelKasa.active #kasaScroll.is-empty { flex: 1 1 auto !important; min-height: 320px; }
 html body #panelKasa.active #kasaScroll.is-empty > #kasaEmptyNote { flex: 1 1 auto !important; display: flex !important; align-items: center; justify-content: center; min-height: 320px; }
+/* Silme sonrası "Geri al" çubuğu: aşağıdan kayarak açılır, kapanırken aşağı kayıp söner */
+#undoBar { animation: undoIn .32s cubic-bezier(.2, .8, .2, 1) both; }
+#undoBar.out { animation: undoOut .28s ease-in both; }
+#undoBar form { margin: 0; }
+@keyframes undoIn { from { opacity: 0; transform: translate(-50%, 24px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes undoOut { from { opacity: 1; transform: translate(-50%, 0) scale(1); } to { opacity: 0; transform: translate(-50%, 24px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { #undoBar, #undoBar.out { animation-duration: .001ms !important; } }
+/* Çöp kutusu kısayolu (_TrashBtn): sayı rozeti yazıya yakın; Giderler satırında "Gider Ekle" ile aynı boyda */
+.trash-qa .count-pill, .trash-btn .count-pill { margin-left: 2px; }
+html body .seg-row > .trash-qa { width: auto !important; flex-direction: row !important; align-items: center; gap: 10px !important; padding: 6px 16px 6px 8px !important; height: 48px; font-size: .95rem !important; font-weight: 600; }
+html body .seg-row > .trash-qa .qa-i { width: 34px !important; height: 34px !important; border-radius: 10px !important; }
+html body .seg-row > .trash-qa .qa-i svg { width: 20px !important; height: 20px !important; }
+/* Müşteriler listesi ve müşteri sayfası (Yeni Sipariş satırının sağı): Kasa'daki kompakt kutucuk görünümü */
+html body :is(.cust-head, .cust-toolbar .cust-tools) .trash-qa { width: auto !important; min-width: 0 !important; height: 38px; flex-direction: row !important; align-items: center; gap: 6px !important; padding: 4px 10px !important; font-size: .76rem !important; border-radius: 8px; margin: 0; display: inline-flex; box-sizing: border-box; }
+html body :is(.cust-head, .cust-toolbar .cust-tools) .trash-qa .qa-i { width: 22px !important; height: 22px !important; min-width: 0 !important; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+html body :is(.cust-head, .cust-toolbar .cust-tools) .trash-qa .qa-i svg { width: 14px !important; height: 14px !important; }
+/* Hesap hareketleri açıkken üstteki kopyası gizlenir (orada kendi kutucuğu var) */
+html body #activeCustBox.in-cari .cust-tools .trash-qa { display: none !important; }
+@media (max-width: 760px) { html body .cust-toolbar .cust-tools:has(.trash-qa) { width: auto; margin-left: auto; } }
+html[data-skin="kurumsal"] body #panelSelectCust .cust-head .trash-qa { order: 2; margin: 0 !important; }

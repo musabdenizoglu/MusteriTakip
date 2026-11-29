@@ -108,6 +108,7 @@ public class ExpensesController : Controller
         e.DeletedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         TempData["Ok"] = "Gider çöp kutusuna taşındı.";
+        TempData["Undo"] = "expense:" + e.Id;
         return RedirectToAction(nameof(Index));
     }
 

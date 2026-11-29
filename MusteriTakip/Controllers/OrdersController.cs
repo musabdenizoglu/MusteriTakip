@@ -157,6 +157,7 @@ public class OrdersController : Controller
         r.DeletedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         TempData["Ok"] = "Kayıt çöp kutusuna taşındı.";
+        TempData["Undo"] = "record:" + r.Id;
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction("Details", "Customers", new { id = r.CustomerId });
     }
@@ -170,6 +171,7 @@ public class OrdersController : Controller
         foreach (var r in recs) r.DeletedAt = now;
         await _db.SaveChangesAsync();
         if (recs.Count > 0) TempData["Ok"] = $"{recs.Count} kayıt çöp kutusuna taşındı.";
+        if (recs.Count > 0) TempData["Undo"] = string.Join(",", recs.Select(r => "record:" + r.Id));
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction("Details", "Customers", new { id = customerId });
     }

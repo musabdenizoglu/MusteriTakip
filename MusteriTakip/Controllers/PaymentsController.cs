@@ -100,6 +100,7 @@ public class PaymentsController : Controller
         p.DeletedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         TempData["Ok"] = "Ödeme çöp kutusuna taşındı.";
+        TempData["Undo"] = "payment:" + p.Id;
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction("Details", "Customers", new { id = p.CustomerId, tab = "cari" });
     }

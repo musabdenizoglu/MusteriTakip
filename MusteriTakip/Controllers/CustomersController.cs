@@ -196,6 +196,7 @@ public class CustomersController : Controller
         c.DeletedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         TempData["Ok"] = $"{c.Name} çöp kutusuna taşındı.";
+        TempData["Undo"] = "customer:" + c.Id;
         return RedirectToAction(nameof(Index));
     }
 
@@ -254,6 +255,7 @@ public class CustomersController : Controller
         await _db.SaveChangesAsync();
         var n = recs.Count + pays.Count;
         if (n > 0) TempData["Ok"] = $"{n} kayıt çöp kutusuna taşındı.";
+        if (n > 0) TempData["Undo"] = string.Join(",", recs.Select(r => "record:" + r.Id).Concat(pays.Select(p => "payment:" + p.Id)));
         return RedirectToAction(nameof(Details), new { id, tab = "cari" });
     }
 

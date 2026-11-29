@@ -83,9 +83,15 @@
                 <div class="view active" id="homeView">
                     <div class="home-layout">
                         <div class="home-content @contentCls">
-                            @if (TempData["Ok"] is string ok)
+                            @if (TempData["Ok"] is string ok && TempData["Undo"] is string undo)
                             {
-                                <div class="flash ok" role="status">@ok</div>
+                                @* Silme sonrası hızlı geri alma (HTML: #undoBar) — 10 sn görünür *@
+                                <div id="undoBar" role="status"><span id="undoText">@ok</span><form method="post" asp-controller="Trash" asp-action="Undo" class="inline"><input type="hidden" name="items" value="@undo"><input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)"><button type="submit" id="undoBtn">Geri al</button></form></div>
+                                <script>setTimeout(function () { var u = document.getElementById('undoBar'); if (!u) return; u.classList.add('out'); u.addEventListener('animationend', function () { u.hidden = true; }, { once: true }); setTimeout(function () { u.hidden = true; }, 400); }, 10000);</script>
+                            }
+                            else if (TempData["Ok"] is string ok2)
+                            {
+                                <div class="flash ok" role="status">@ok2</div>
                             }
                             @if (TempData["Error"] is string er)
                             {

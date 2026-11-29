@@ -73,6 +73,7 @@ public class KasaController : Controller
         await _db.SaveChangesAsync();
         var n = recs.Count + pays.Count;
         if (n > 0) TempData["Ok"] = $"{n} kayıt çöp kutusuna taşındı.";
+        if (n > 0) TempData["Undo"] = string.Join(",", recs.Select(r => "record:" + r.Id).Concat(pays.Select(p => "payment:" + p.Id)));
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction(nameof(Index));
     }

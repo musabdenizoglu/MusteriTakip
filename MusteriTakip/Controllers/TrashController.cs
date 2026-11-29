@@ -72,6 +72,24 @@ public class TrashController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Silme sonrası alttaki "Geri al" çubuğu: az önce silinenleri (customer:1,record:2…) geri getirir, aynı sayfaya döner.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Undo(string items, string? returnUrl)
+    {
+        var keys = (items ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        int Ids(string pre, out List<int> list) { list = keys.Where(k => k.StartsWith(pre + ":")).Select(k => int.TryParse(k[(pre.Length + 1)..], out var v) ? v : 0).Where(v => v > 0).ToList(); return list.Count; }
+        Ids("customer", out var cs); Ids("record", out var rs); Ids("payment", out var ps); Ids("expense", out var es);
+        foreach (var c in await _db.Customers.IgnoreQueryFilters().Where(x => cs.Contains(x.Id)).ToListAsync()) c.DeletedAt = null;
+        foreach (var r in await _db.OrderRecords.IgnoreQueryFilters().Where(x => rs.Contains(x.Id)).ToListAsync()) r.DeletedAt = null;
+        foreach (var p in await _db.Payments.IgnoreQueryFilters().Where(x => ps.Contains(x.Id)).ToListAsync()) p.DeletedAt = null;
+        foreach (var e in await _db.Expenses.IgnoreQueryFilters().Where(x => es.Contains(x.Id)).ToListAsync()) e.DeletedAt = null;
+        await _db.SaveChangesAsync();
+        TempData["Ok"] = "Geri alındı.";
+        if (cs.Count == 1 && keys.Length == 1) return RedirectToAction("Details", "Customers", new { id = cs[0] });
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Purge(string type, int id)
     {

@@ -1,0 +1,20 @@
+@model string
+@inject MusteriTakip.Data.AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    // Çöp kutusu kısayolu. Model: "qa" (simgeli kutucuk) ya da "btn" (düz buton). Sayı: çöp kutusundaki kayıt adedi.
+    var n = await Db.Customers.IgnoreQueryFilters().CountAsync(c => c.DeletedAt != null)
+          + await Db.OrderRecords.IgnoreQueryFilters().CountAsync(r => r.DeletedAt != null)
+          + await Db.Payments.IgnoreQueryFilters().CountAsync(p => p.DeletedAt != null)
+          + await Db.Expenses.IgnoreQueryFilters().CountAsync(e => e.DeletedAt != null);
+    var cnt = n > 0 ? n.ToString() : "";
+    const string Ico = "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16\"/><path d=\"M10 11v6M14 11v6\"/><path d=\"M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12\"/><path d=\"M9 7V4h6v3\"/></svg>";
+}
+@if (Model == "qa")
+{
+    <a class="qa trash-qa" asp-controller="Trash" asp-action="Index" title="Çöp kutusu (son 30 gün)" aria-label="Çöp kutusu (son 30 gün)"><span class="qa-i k-red">@Html.Raw(Ico)</span>Çöp Kutusu <span class="count-pill">@cnt</span></a>
+}
+else
+{
+    <a class="btn secondary save-record trash-btn" asp-controller="Trash" asp-action="Index" title="Çöp kutusu (son 30 gün)" aria-label="Çöp kutusu (son 30 gün)">🗑 Çöp Kutusu <span class="count-pill">@cnt</span></a>
+}
