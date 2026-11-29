@@ -136,3 +136,56 @@ html body .bk-pop .bk-pop-pick .btn { margin: 0; width: 100%; transition: none !
 /* Açılan seçim kartın kenarında kesilmesin */
 #panelAyarlar .card.acc.open > .acc-body > .acc-inner:has(.ab-pick.open) { overflow: visible; }
 #panelAyarlar #abNowBtn[aria-expanded="true"] { border-color: var(--fm-blue, var(--teal)); color: var(--fm-blue, var(--teal)); }
+
+/* ==== Kurumsal tema, koyu mod: butonlar ve başlık şeritleri açık moddaki renklerle ====
+   Açık modun renk değişkenleri yalnızca bu öğelere tanımlanır (kartlar ve tablolar koyu kalır). */
+html[data-skin="kurumsal"][data-theme="dark"] body :is(.btn, .qa, .save-record, #custMoreBtn, #trashGoBtn, #helloRefresh, .seg-tabs,
+  :is(.kasa-list-card, .activity-card) > .records-head, :is(#recordsSubView, #cariSubView) > .records > .records-head, .home-recent > #homeRecentTitle){
+  color-scheme:light;
+  --bg:#D7E0EC; --panel:#E9EFF7; --line:#C3CEDD; --ink:#2B2F36; --ink-soft:#4B5260; --fm-ink:#2B2F36; --fm-soft:#4B5260;
+  --fm-blue:#0072BC; --fm-blue-d:#005A96; --fm-blue-l:#E6F1FA; --teal:#0072BC; --teal-dark:#005A96; --amber:#0072BC;
+  --danger:#B23B3B; --expense:#6B5B95;
+  --tk-head:#E6E6E6; --tk-head2:#D9D9D9; --tk-ink:#333333;
+}
+
+/* Butonlar: açık moddaki "Konsept D" düğme stili */
+html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.btn, .qa, .save-record, #custMoreBtn, #trashGoBtn, #helloRefresh){
+  border:1px solid var(--line) !important; background:var(--panel) !important; color:var(--ink) !important; padding:8px 14px !important; border-radius:999px !important;
+  font:600 12.5px var(--font-body) !important; letter-spacing:0 !important; text-transform:none !important; box-shadow:0 4px 16px rgba(0,0,0,.18) !important; cursor:pointer;}
+html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.save-record:not(.secondary), #helloRefresh, #newRecordBtn){background:var(--fm-blue) !important; border-color:var(--fm-blue) !important; color:#fff !important;}
+html[data-skin="kurumsal"][data-theme="dark"]:root body .btn.danger{color:var(--danger) !important;}
+html[data-skin="kurumsal"][data-theme="dark"]:root body :is(#resetEntriesBtn, #resetAllBtn){background:transparent !important; color:var(--danger) !important; border:1px solid var(--danger) !important;}
+html[data-skin="kurumsal"][data-theme="dark"]:root body :is(#resetEntriesBtn, #resetAllBtn):hover{background:var(--danger) !important; color:#fff !important; filter:none;}
+html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.btn, .qa, .save-record):hover{filter:brightness(.97); box-shadow:0 6px 20px rgba(0,0,0,.22) !important;}
+html[data-skin="kurumsal"][data-theme="dark"] body .qa{display:inline-flex; align-items:center; gap:8px;}
+/* Buton içindeki simge renkleri: açık moddaki karşılıkları */
+html[data-skin="kurumsal"][data-theme="dark"] body .qa .k-blue{--k:#1D63C1;}
+html[data-skin="kurumsal"][data-theme="dark"] body .qa .k-green{--k:#15803D;}
+html[data-skin="kurumsal"][data-theme="dark"] body .qa .k-orange{--k:#B45309;}
+html[data-skin="kurumsal"][data-theme="dark"] body .qa .k-red{--k:#C0392B;}
+html[data-skin="kurumsal"][data-theme="dark"] body .qa .k-purple{--k:#6250D6;}
+html[data-skin="kurumsal"][data-theme="dark"] body .qa .k-is{--k:#0E7490;}
+html[data-skin="kurumsal"][data-theme="dark"] body .gsearch :is(.gs-k, svg){color:#4B5260 !important; border-color:#B9C0CB !important;}
+
+/* Üst bardaki arama kutusu: iki modda da diğer arama kutularının iç rengi */
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body .gsearch input{background:#FCF0C8 !important; background-color:#FCF0C8 !important; border-color:#DCC37A !important; color:#2B2F36 !important;}
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body .gsearch input::placeholder{color:#6A717D !important; opacity:1;}
+
+/* Koyu mod: sayfalardaki arama kutularının iç rengi açık moddaki gibi */
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, .hist-selbar .hs-filter select, input#homeRecentSearch, input#kasaSearch, select#kasaPeriod){
+  background:#FCF0C8 !important; background-color:#FCF0C8 !important; border-color:#DCC37A !important; color:#2B2F36 !important; color-scheme:light;}
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, input#homeRecentSearch, input#kasaSearch)::placeholder{color:#6A717D !important; opacity:1;}
+
+/* Pencerelerdeki (yeni müşteri, yeni sipariş, ödeme, borç, gider) ve ayarlardaki (genel, arşiv/yedekleme, güvenlik, kısayol) kutular: arama kutularıyla aynı sarı */
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select):not(.rf-bad){
+  background:#FCF0C8 !important; background-color:#FCF0C8 !important; border-color:#DCC37A !important; color:#2B2F36 !important; color-scheme:light;}
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select):not(.rf-bad)::placeholder{color:#6A717D !important; opacity:1;}
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #pickCustModal #pickCust{background:#FCF0C8 !important; border-color:#DCC37A !important; color:#2B2F36 !important; color-scheme:light;}
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #pickCustModal #pickCust::placeholder{color:#6A717D !important; opacity:1;}
+/* Yeni Sipariş müşteri kutusu: aşağı ok sarı zeminde belirgin (iki modda da) */
+html[data-skin]:not(.zz) body #pickCustModal .pc-caret, html[data-skin]:not(.zz) body #pickCustModal .pc-wrap:focus-within .pc-caret{color:#2B2F36 !important; font-size:1.8rem !important; font-weight:700 !important; opacity:1 !important;}
+html[data-skin]:not(.zz) body #pickCustModal .pc-caret:hover{color:#0072BC !important;}
+html[data-skin]:not(.zz) body #pickCustModal .pc-clear{background:rgba(0,0,0,.1) !important; color:#4B5260 !important;}
+html[data-skin]:not(.zz) body #pickCustModal .pc-clear:hover{background:rgba(0,0,0,.18) !important; color:#2B2F36 !important;}
+/* Gider Ekle kartı: "Güncel kur" düğmesi dolar kuru kutusundan biraz aşağıda */
+html body #expSideCard #liveRateBtn{margin-top:12px !important;}
