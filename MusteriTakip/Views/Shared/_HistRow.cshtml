@@ -128,7 +128,7 @@
                 break;
             default:
                 <button type="button" class="edit" data-modal data-href="@Url.Action("Edit", "Expenses", new { id = m.Id })" title="Düzenle" aria-label="Düzenle">✎</button>
-                <form method="post" asp-controller="Expenses" asp-action="Delete" asp-route-id="@m.Id" class="inline" data-confirm="Bu gider çöp kutusuna taşınsın mı?"><button class="del" type="submit" title="Sil" aria-label="Sil">✕</button></form>
+                <form method="post" asp-controller="Expenses" asp-action="Delete" asp-route-id="@m.Id" asp-route-returnUrl="@returnUrl" class="inline" data-confirm="Bu gider çöp kutusuna taşınsın mı?"><button class="del" type="submit" title="Sil" aria-label="Sil">✕</button></form>
                 break;
         }
     </div>

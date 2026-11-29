@@ -80,7 +80,7 @@
                     break;
                 default:
                     <a class="edit" asp-controller="Expenses" asp-action="Index" asp-route-edit="@Model.Id" title="Düzenle">✎</a>
-                    <form method="post" asp-controller="Expenses" asp-action="Delete" asp-route-id="@Model.Id" data-confirm="Bu gider çöp kutusuna taşınsın mı?"><button class="del" title="Sil">✕</button></form>
+                    <form method="post" asp-controller="Expenses" asp-action="Delete" asp-route-id="@Model.Id" asp-route-returnUrl="@returnUrl" data-confirm="Bu gider çöp kutusuna taşınsın mı?"><button class="del" title="Sil">✕</button></form>
                     break;
             }
         </span>

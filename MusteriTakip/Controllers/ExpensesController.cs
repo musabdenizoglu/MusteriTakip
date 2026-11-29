@@ -104,7 +104,7 @@ public class ExpensesController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, string? returnUrl)
     {
         var e = await _db.Expenses.FindAsync(id);
         if (e == null) return NotFound();
@@ -112,6 +112,8 @@ public class ExpensesController : Controller
         await _db.SaveChangesAsync();
         TempData["Ok"] = "Gider çöp kutusuna taşındı.";
         TempData["Undo"] = "expense:" + e.Id;
+        // Silme Kasa gibi başka bir sayfadan yapıldıysa orada kalınsın
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction(nameof(Index));
     }
 
