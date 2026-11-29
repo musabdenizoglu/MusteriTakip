@@ -8,12 +8,19 @@ html[data-tbl="klasik"]{
   --tk-head:#F5F5F5;
   --tk-head2:#ECECEC;
   --tk-row:#FFFFFF;
-  --tk-hover:#F7F9FB;
+  /* İkinci satır rengi ve üzerine gelme koyulaşması aynı adımla üretilir:
+     gri-mavi tonun %9'u. Satır 2. renkte de, beyazda da üzerine gelince aynı oranda koyulaşır. */
+  --tk-tint:#4A6A8A; --tk-step:13%;
+  --tk-alt:color-mix(in srgb, var(--tk-tint) var(--tk-step), var(--tk-row));
+  --tk-hover:color-mix(in srgb, var(--tk-tint) var(--tk-step), var(--tk-row));
   --tk-ink:#333333;
 }
 html[data-tbl="klasik"][data-theme="dark"]{
   --tk-line:#3E443C; --tk-head:#262B25; --tk-head2:#2C322B;
-  --tk-row:#20241F; --tk-hover:#272C26; --tk-ink:#E6E3DA;
+  --tk-row:#20241F; --tk-ink:#E6E3DA;
+  --tk-tint:#FFFFFF; --tk-step:6%;
+  --tk-alt:color-mix(in srgb, var(--tk-tint) var(--tk-step), var(--tk-row));
+  --tk-hover:color-mix(in srgb, var(--tk-tint) var(--tk-step), var(--tk-row));
 }
 
 /* ---------- Liste kartlarının başlığı: gri şerit ---------- */
@@ -52,16 +59,56 @@ html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #records
   gap:0 !important;
 }
 html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row){
-  background:var(--tk-row) !important;
+  background:var(--tk-zebra, var(--tk-row)) !important;
   border-radius:0 !important;
   box-shadow:none !important;
   margin:0 !important;
   color:var(--tk-ink);
   transform:none !important;
 }
+/* İki renkli satırlar: görünen satırlar sırayla beyaz / açık gri-mavi (aramada gizlenen satırlar sayılmaz).
+   Yalnızca değişken atanır; üzerine gelme rengi aşağıdaki :hover kuralıyla yine öne geçer. */
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :nth-child(even of :is(.hist-row, .rec-row):not([hidden])){
+  --tk-zebra:var(--tk-alt);
+}
+/* site.css'teki "Satırlar: düz, ayraçlı" kuralı satır arka planını :not(.zz):not(.zy):not(.zx) ile şeffaf yapıyor;
+   yalnızca arka plan rengi daha güçlü seçiciyle geri alınır (gölge/şerit gibi diğer özelliklere dokunulmaz). */
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row):not(.zz):not(.zy):not(.zx):not(.zw){
+  background:var(--tk-zebra, var(--tk-row)) !important;
+}
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row):not(.zz):not(.zy):not(.zx):not(.zw):hover{
+  /* satırın kendi renginden (beyaz ya da 2. renk) bir adım koyusu */
+  background:color-mix(in srgb, var(--tk-tint) var(--tk-step), var(--tk-zebra, var(--tk-row))) !important;
+}
 /* Not: tikin solundaki renkli dik şerit satırın ::before öğesidir (site.css "barShort") — bilerek gizlenmiyor */
 html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row):hover{
   background:var(--tk-hover) !important;
+}
+
+/* ---------- Müşteriler sayfası listesi (#custListHead + #custList) ---------- */
+/* Sütun başlığı: gri şerit; liste: aynı renkte dış çerçeve. Başlık ve liste aynı 1px kenarlığı aldığı için sütunlar hizalı kalır. */
+html[data-tbl="klasik"] body #panelSelectCust #custListHead{
+  background:linear-gradient(var(--tk-head), var(--tk-head2)) !important;
+  border:1px solid var(--line) !important;
+  border-radius:4px 4px 0 0 !important;
+  color:var(--tk-ink) !important;
+}
+html[data-tbl="klasik"] body #panelSelectCust #custList{
+  border:1px solid var(--line) !important;
+  border-top:0 !important;
+  border-bottom:0 !important;
+  background:var(--tk-row) !important;
+  border-radius:0 !important;
+}
+html[data-tbl="klasik"] body #panelSelectCust #custList > li:not(.zz):not(.zy):not(.zx):not(.zw){
+  background:var(--tk-zebra, var(--tk-row)) !important;
+  border-radius:0 !important;
+}
+html[data-tbl="klasik"] body #panelSelectCust #custList > li:nth-child(even of :not([hidden])){
+  --tk-zebra:var(--tk-alt);
+}
+html[data-tbl="klasik"] body #panelSelectCust #custList > li:not(.zz):not(.zy):not(.zx):not(.zw):hover{
+  background:color-mix(in srgb, var(--tk-tint) var(--tk-step), var(--tk-zebra, var(--tk-row))) !important;
 }
 
 /* Hücre ayraçları ve yerleşimi site.css'teki ortak kuraldan gelir (tek tip, tam yükseklik, sütunlarda hizalı);
@@ -78,7 +125,10 @@ html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) :is(th, td){
   border:1px solid var(--line) !important;
   padding:6px 8px !important;
   color:var(--tk-ink) !important;
-  background:var(--tk-row) !important;
+  background:var(--tk-zebra, var(--tk-row)) !important;
+}
+html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) tbody tr:nth-child(even){
+  --tk-zebra:var(--tk-alt);
 }
 html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) th{
   font-weight:700 !important;
@@ -87,5 +137,5 @@ html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) th{
   font-size:.95rem !important;
 }
 html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) tbody tr:hover td{
-  background:var(--tk-hover) !important;
+  background:color-mix(in srgb, var(--tk-tint) var(--tk-step), var(--tk-zebra, var(--tk-row))) !important;
 }

@@ -1271,7 +1271,6 @@ html[data-skin="zumrut"] .spec-table th{background:#F6F8F7;}
   .m-stat.m-rest b{color:#b23b3b;}
   @media (max-width:760px){ .month-grid{grid-template-columns:repeat(2, 1fr);} .m-stat.m-rest{grid-column:1 / -1;} .month-sub{display:none;} }
   /* ===== Arayüz paketi ===== */
-  html:root[data-skin="lacivert"]{--bg:#F2F4F8; --panel:#FFFFFF; --ink:#16213A; --ink-soft:#5A6680; --line:#D7DDE8; --teal:#1F3B70; --teal-dark:#152B54; --amber:#C08A2E;}
   html:root[data-skin="bordo"]{--bg:#F8F3F1; --panel:#FFFDFB; --ink:#2A1D1D; --ink-soft:#6E5B58; --line:#E5D7D2; --teal:#7A1F2B; --teal-dark:#5C1620; --amber:#B8862B;}
   :root[data-theme="dark"]{color-scheme:dark;}
   :root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea{background:#181B17; color:var(--ink); border-color:var(--line);}
