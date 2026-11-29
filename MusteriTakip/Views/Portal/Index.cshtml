@@ -1,0 +1,112 @@
+@model PortalVm
+@{
+    // Müşteri girişi: yalnız okunur. Düzenleme / silme düğmesi yoktur.
+    Layout = "_PortalLayout";
+    var c = Model.Customer;
+    var t = Model.Totals;
+    ViewData["Title"] = "Hesabım";
+    ViewData["Shop"] = Model.ShopName;
+}
+
+<div class="pt-head">
+    <div class="pt-av" style="background:@Ui.AvColor(c.Name)">@if (c.ImagePath != null)
+        {<img src="@c.ImagePath" alt="">}
+        else
+        {@Ui.Initials(c.Name)}</div>
+    <div>
+        <h2>@c.Name</h2>
+        <small>@(string.IsNullOrWhiteSpace(c.Code) ? "" : "Müşteri kodu: " + c.Code)</small>
+    </div>
+</div>
+
+@if (c.PortalMovements)
+{
+    <div class="pt-stats">
+        <div class="pt-stat"><small>Toplam borç</small><b>@Fmt.Usd(t.Ciro)</b></div>
+        <div class="pt-stat"><small>Ödenen</small><b>@Fmt.Usd(t.Paid)</b></div>
+        <div class="pt-stat res"><small>@(t.Rest < -0.005m ? "Alacak" : "Kalan bakiye")</small><b>@Fmt.Usd(Math.Abs(t.Rest))</b></div>
+        @if (Math.Abs(t.GoldTotal) > 0.0005m || Math.Abs(t.GoldPaid) > 0.0005m)
+        {
+            <div class="pt-stat res"><small>Kalan altın</small><b>@Fmt.Gr(t.GoldRest)</b></div>
+        }
+    </div>
+}
+
+<div class="pt-tabs">
+    @if (c.PortalRecords)
+    {<a class="btn secondary sm@(Model.Tab == "records" ? " on" : "")" asp-action="Index" asp-route-tab="records">Siparişlerim (@Model.Records.Count)</a>}
+    @if (c.PortalMovements)
+    {<a class="btn secondary sm@(Model.Tab == "cari" ? " on" : "")" asp-action="Index" asp-route-tab="cari">Hesap hareketleri</a>}
+    <span class="sp"></span>
+    @if (c.PortalStatement)
+    {<a class="btn secondary sm" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
+</div>
+
+@if (Model.Tab == "records")
+{
+    @if (Model.Records.Count == 0)
+    {
+        <div class="card"><p class="empty-note">Henüz sipariş kaydı yok.</p></div>
+    }
+    else
+    {
+        <div class="pt-tbl-wrap">
+            <table class="pt-tbl">
+                <thead><tr><th>Tarih</th><th></th><th>Kod</th><th>Model</th><th>Tür</th><th class="n">Fiyat</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Records)
+                    {
+                        var kind = Fmt.KindText(r.Kind);
+                        var gc = Ui.GoldCalc(r);
+                        <tr>
+                            <td>@Fmt.Date(r.Date)</td>
+                            <td>@if (r.ImagePath != null)
+                                {<a class="pt-thumb" href="@r.ImagePath" target="_blank" rel="noopener" title="Resmi büyüt"><img src="@r.ImagePath" alt="@r.Model" loading="lazy"></a>}</td>
+                            <td>@if (!string.IsNullOrEmpty(r.Code))
+                                {<span class="mcode">@r.Code</span>}
+                                else
+                                {<span>—</span>}</td>
+                            <td>@r.Model</td>
+                            <td>@if (kind != "")
+                                {<span class="kind-tag lead@(r.Kind == IslemTuru.Kalip ? " k-kalip" : "")">@kind</span>}</td>
+                            <td class="n">@Fmt.Usd(r.Price)@if (gc != null)
+                                {<div class="gold-calc" style="font-size:.78rem;color:var(--ink-soft)">@gc</div>}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else if (Model.Tab == "cari")
+{
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="card"><p class="empty-note">Henüz hesap hareketi yok.</p></div>
+    }
+    else
+    {
+        <div class="pt-tbl-wrap">
+            <table class="pt-tbl">
+                <thead><tr><th>Tarih</th><th>Açıklama</th><th class="n">Borç</th><th class="n">Ödeme</th><th class="n">Bakiye</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Enumerable.Reverse(Model.Rows))
+                    {
+                        <tr class="@(r.IsCarry ? "carry" : "")">
+                            <td>@Fmt.Date(r.Date)</td>
+                            <td>@r.Description</td>
+                            <td class="n debt">@(r.Debt > 0 ? Fmt.Usd(r.Debt) : "")</td>
+                            <td class="n pay">@(r.Pay > 0 ? Fmt.Usd(r.Pay) : "")</td>
+                            <td class="n">@Fmt.Usd(r.Balance)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="pt-ro">En yeni hareket en üstte. Tutarlar ABD doları ($) cinsindendir.</p>
+    }
+}
+else
+{
+    <div class="card"><p class="empty-note">Hesabınızda görüntülenecek bölüm açılmamış. Bilgi için işletmeyle iletişime geçin.</p></div>
+}

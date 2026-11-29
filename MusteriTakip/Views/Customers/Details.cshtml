@@ -48,6 +48,7 @@
                     <a href="@waUrl" target="_blank" rel="noopener">WhatsApp ile hesap özeti</a>
                     <a asp-action="Statement" asp-route-id="@c.Id" target="_blank">Hesap ekstresi / PDF</a>
                     <a asp-action="Edit" asp-route-id="@c.Id">Müşteri bilgilerini düzenle</a>
+                    <a asp-action="Edit" asp-route-id="@c.Id" asp-fragment="portal">Müşteri girişi ve yetkiler@(c.PortalEnabled ? " (açık)" : "")</a>
                     <form method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="&quot;@c.Name&quot; adlı müşteriyi ve tüm kayıtlarını silmek istediğinize emin misiniz? 30 gün içinde Admin Paneli → Çöp Kutusu'ndan geri alabilirsiniz."><button type="submit" class="more-danger">Müşteriyi sil…</button></form>
                 </div>
             </span>

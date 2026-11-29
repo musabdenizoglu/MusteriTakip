@@ -1,0 +1,27 @@
+@model CustomerSetupVm
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "Şifre oluştur";
+}
+<h1>Şifre oluştur</h1>
+<p class="sub">Müşteri girişi için ilk kez şifrenizi belirleyin</p>
+<form method="post" asp-action="CustomerSetup">
+    <label asp-for="Name">Müşteri adı (Ad Soyad)</label>
+    <input asp-for="Name" class="upper" autocomplete="username" autofocus="@(string.IsNullOrEmpty(Model.Name))" />
+    <span class="error" asp-validation-for="Name"></span>
+    <label asp-for="PhoneLast4">Kayıtlı telefonunuzun son 4 hanesi</label>
+    <input asp-for="PhoneLast4" inputmode="numeric" maxlength="4" autocomplete="off" autofocus="@(!string.IsNullOrEmpty(Model.Name))" />
+    <span class="error" asp-validation-for="PhoneLast4"></span>
+    <label asp-for="Password">Yeni şifre</label>
+    <input asp-for="Password" type="password" autocomplete="new-password" />
+    <span class="error" asp-validation-for="Password"></span>
+    <label asp-for="Password2">Yeni şifre (tekrar)</label>
+    <input asp-for="Password2" type="password" autocomplete="new-password" />
+    <span class="error" asp-validation-for="Password2"></span>
+    <div class="error" asp-validation-summary="ModelOnly"></div>
+    <button type="submit" class="btn block">Şifreyi kaydet ve giriş yap</button>
+</form>
+<div class="switch-mode">
+    <span>Şifreniz var mı?</span>
+    <a asp-action="Login" asp-route-mode="customer">Giriş yap</a>
+</div>

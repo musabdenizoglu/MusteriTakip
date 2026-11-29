@@ -189,3 +189,11 @@ html[data-skin]:not(.zz) body #pickCustModal .pc-clear{background:rgba(0,0,0,.1)
 html[data-skin]:not(.zz) body #pickCustModal .pc-clear:hover{background:rgba(0,0,0,.18) !important; color:#2B2F36 !important;}
 /* Gider Ekle kartı: "Güncel kur" düğmesi dolar kuru kutusundan biraz aşağıda */
 html body #expSideCard #liveRateBtn{margin-top:12px !important;}
+
+/* Açık mod: kutuların sarısı önceki tonunda (#fef9e9); koyu mod yukarıdaki #FCF0C8 ile kalır */
+html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body .gsearch input{background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important;}
+html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, .hist-selbar .hs-filter select, input#homeRecentSearch, input#kasaSearch, select#kasaPeriod){
+  background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}
+html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select):not(.rf-bad){
+  background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}
+html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #pickCustModal #pickCust{background:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}

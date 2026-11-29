@@ -29,7 +29,10 @@
             {<input type="hidden" name="sel" value="@Model.Sel" />}
             <button class="btn" type="submit">Uygula</button>
             <button class="btn secondary" type="button" onclick="window.print()">⎙ Yazdır / PDF kaydet</button>
-            <a class="btn secondary" asp-action="Details" asp-route-id="@c.Id">← Müşteriye dön</a>
+            @if (ViewData["Portal"] as bool? == true)
+            {<a class="btn secondary" asp-controller="Portal" asp-action="Index">← Hesabıma dön</a>}
+            else
+            {<a class="btn secondary" asp-controller="Customers" asp-action="Details" asp-route-id="@c.Id">← Müşteriye dön</a>}
         </form>
     }
 

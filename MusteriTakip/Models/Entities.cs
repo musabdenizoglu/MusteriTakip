@@ -74,6 +74,20 @@ public class Customer : ISoftDelete
     public DateTime CreatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
 
+    // ---- Müşteri girişi (portal) ----
+    /// <summary>Müşterinin giriş şifresi (karma). Boşsa müşteri ilk girişte kendisi oluşturabilir.</summary>
+    [MaxLength(200)]
+    public string? PasswordHash { get; set; }
+    /// <summary>Yönetici müşteri girişine izin verdi mi?</summary>
+    public bool PortalEnabled { get; set; }
+    /// <summary>Yetki: sipariş geçmişini görebilir.</summary>
+    public bool PortalRecords { get; set; } = true;
+    /// <summary>Yetki: hesap hareketlerini ve bakiyesini görebilir.</summary>
+    public bool PortalMovements { get; set; } = true;
+    /// <summary>Yetki: hesap ekstresini yazdırabilir / PDF alabilir.</summary>
+    public bool PortalStatement { get; set; } = true;
+    public DateTime? PortalLastLogin { get; set; }
+
     public List<OrderRecord> Records { get; set; } = new();
     public List<Payment> Payments { get; set; } = new();
 }

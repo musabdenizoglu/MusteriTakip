@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using MusteriTakip.Data;
+using MusteriTakip.Helpers;
 using MusteriTakip.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,14 +33,22 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         o.LoginPath = "/Account/Login";
         o.LogoutPath = "/Account/Logout";
+        o.AccessDeniedPath = "/Account/Denied";
         o.ExpireTimeSpan = TimeSpan.FromDays(14);
         o.SlidingExpiration = true;
     });
 
+// Yetki: "Staff" = yönetici (müşteri olmayan her giriş), "Customer" = müşteri girişi
+builder.Services.AddAuthorization(o =>
+{
+    o.AddPolicy(AuthPolicies.Staff, p => p.RequireAuthenticatedUser().RequireAssertion(ctx => !ctx.User.IsInRole(AuthPolicies.CustomerRole)));
+    o.AddPolicy(AuthPolicies.Customer, p => p.RequireAuthenticatedUser().RequireRole(AuthPolicies.CustomerRole));
+});
+
 builder.Services.AddControllersWithViews(o =>
 {
-    // Tüm sayfalar giriş ister; AccountController [AllowAnonymous]
-    o.Filters.Add(new AuthorizeFilter(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()));
+    // Tüm sayfalar yönetici girişi ister; PortalController müşteriye açık, AccountController [AllowAnonymous]
+    o.Conventions.Add(new StaffOnlyConvention());
 });
 
 // Büyük resimli yedek dosyaları için istek boyutu sınırı
@@ -70,7 +79,14 @@ IF COL_LENGTH('OrderRecords', 'EditNote') IS NULL
 IF COL_LENGTH('Payments', 'Eur') IS NULL
     ALTER TABLE Payments ADD Eur decimal(18,2) NULL, EurRate decimal(18,4) NULL;
 IF COLUMNPROPERTY(OBJECT_ID('Payments'), 'Kind', 'AllowsNull') = 0
-    ALTER TABLE Payments ALTER COLUMN Kind int NULL;");
+    ALTER TABLE Payments ALTER COLUMN Kind int NULL;
+IF COL_LENGTH('Customers', 'PortalEnabled') IS NULL
+    ALTER TABLE Customers ADD PasswordHash nvarchar(200) NULL,
+        PortalEnabled bit NOT NULL CONSTRAINT DF_Customers_PortalEnabled DEFAULT 0,
+        PortalRecords bit NOT NULL CONSTRAINT DF_Customers_PortalRecords DEFAULT 1,
+        PortalMovements bit NOT NULL CONSTRAINT DF_Customers_PortalMovements DEFAULT 1,
+        PortalStatement bit NOT NULL CONSTRAINT DF_Customers_PortalStatement DEFAULT 1,
+        PortalLastLogin datetime2 NULL;");
     }
 }
 

@@ -116,8 +116,53 @@ public class CustomersController : Controller
         if (c == null) return NotFound();
         return View("Form", new CustomerFormVm
         {
-            Id = c.Id, Name = c.Name, Phone = c.Phone, Email = c.Email, Code = c.Code, Note = c.Note, ExistingImage = c.ImagePath
+            Id = c.Id, Name = c.Name, Phone = c.Phone, Email = c.Email, Code = c.Code, Note = c.Note, ExistingImage = c.ImagePath,
+            Portal = PortalOf(c)
         });
+    }
+
+    private static PortalSettingsVm PortalOf(Customer c) => new()
+    {
+        CustomerId = c.Id,
+        Enabled = c.PortalEnabled,
+        Records = c.PortalRecords,
+        Movements = c.PortalMovements,
+        Statement = c.PortalStatement,
+        HasPassword = !string.IsNullOrEmpty(c.PasswordHash),
+        HasPhone = (c.Phone ?? "").Count(char.IsDigit) >= 4,
+        LastLogin = c.PortalLastLogin
+    };
+
+    /// <summary>Müşteri girişi ayarları: erişim, yetkiler, şifre belirleme / sıfırlama.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Portal(int id, PortalSettingsVm vm)
+    {
+        var c = await _db.Customers.FindAsync(id);
+        if (c == null) return NotFound();
+        var pw = vm.NewPassword?.Trim();
+        if (!string.IsNullOrEmpty(pw) && pw.Length < 4)
+        {
+            TempData["Error"] = "Müşteri şifresi en az 4 karakter olmalı.";
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+        c.PortalEnabled = vm.Enabled;
+        c.PortalRecords = vm.Records;
+        c.PortalMovements = vm.Movements;
+        c.PortalStatement = vm.Statement;
+        string msg = "Müşteri girişi ayarları kaydedildi.";
+        if (!string.IsNullOrEmpty(pw))
+        {
+            c.PasswordHash = new Microsoft.AspNetCore.Identity.PasswordHasher<Customer>().HashPassword(c, pw);
+            msg = "Müşteri şifresi belirlendi, ayarlar kaydedildi.";
+        }
+        else if (vm.ClearPassword)
+        {
+            c.PasswordHash = null;
+            msg = "Müşteri şifresi silindi; müşteri giriş sayfasında yeni şifre oluşturabilir.";
+        }
+        await _db.SaveChangesAsync();
+        TempData["Ok"] = msg;
+        return RedirectToAction(nameof(Edit), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -130,7 +175,7 @@ public class CustomersController : Controller
             ModelState.AddModelError(nameof(vm.Name), "Bu isimde başka bir müşteri var.");
         var (code, err) = await _codes.MakeCustomerCodeAsync(string.IsNullOrWhiteSpace(vm.Code) ? c.Code : vm.Code, name, id);
         if (err != null) ModelState.AddModelError(nameof(vm.Code), err);
-        if (!ModelState.IsValid) { vm.Id = id; vm.ExistingImage = c.ImagePath; return View("Form", vm); }
+        if (!ModelState.IsValid) { vm.Id = id; vm.ExistingImage = c.ImagePath; vm.Portal = PortalOf(c); return View("Form", vm); }
 
         c.Name = name;
         c.Phone = vm.Phone?.Trim();

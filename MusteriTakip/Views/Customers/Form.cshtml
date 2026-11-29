@@ -119,6 +119,40 @@
         }
     </form>
 </div>
+@if (!isNew && Model.Portal is { } pt)
+{
+    <div class="card" id="portal" style="margin-top:16px">
+        <h2>Müşteri girişi</h2>
+        <p class="field-hint">Müşteri, <b>müşteri adı</b> (@Model.Name) ve şifresiyle giriş sayfasındaki <b>Müşteri girişi</b> sekmesinden girer.
+            Yalnız kendi sayfasını, aşağıda izin verdiğiniz bölümleri görür; hiçbir kaydı değiştiremez.</p>
+        <form method="post" asp-action="Portal" asp-route-id="@Model.Id" autocomplete="off">
+            <label class="chk"><input type="checkbox" name="Enabled" value="true" checked="@pt.Enabled" /> Müşteri girişine izin ver</label><input type="hidden" name="Enabled" value="false" />
+            <div style="margin:10px 0 4px;font-weight:600">Görebileceği bölümler</div>
+            <label class="chk"><input type="checkbox" name="Records" value="true" checked="@pt.Records" /> Sipariş geçmişi</label><input type="hidden" name="Records" value="false" />
+            <label class="chk"><input type="checkbox" name="Movements" value="true" checked="@pt.Movements" /> Hesap hareketleri ve bakiye</label><input type="hidden" name="Movements" value="false" />
+            <label class="chk"><input type="checkbox" name="Statement" value="true" checked="@pt.Statement" /> Hesap ekstresi / PDF</label><input type="hidden" name="Statement" value="false" />
+
+            <div style="margin:14px 0 4px;font-weight:600">Şifre</div>
+            <p class="field-hint" style="margin:0 0 6px">
+                @if (pt.HasPassword)
+                {<span>Şifre belirlenmiş.</span>}
+                else if (pt.HasPhone)
+                {<span>Henüz şifre yok. Müşteri giriş sayfasında <b>Şifre oluştur</b> ile (telefonunun son 4 hanesini doğrulayarak) kendisi oluşturabilir ya da aşağıdan siz belirleyebilirsiniz.</span>}
+                else
+                {<span>Henüz şifre yok. Kayıtlı telefon olmadığı için müşteri şifresini kendisi oluşturamaz; aşağıdan siz belirleyin.</span>}
+                @if (pt.LastLogin is { } ll)
+                {<span> Son giriş: @ll.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>}
+            </p>
+            <label for="portalPw">@(pt.HasPassword ? "Yeni şifre (değiştirmek için)" : "Şifre belirle (isteğe bağlı)")</label>
+            <input type="password" id="portalPw" name="NewPassword" minlength="4" maxlength="100" autocomplete="new-password" placeholder="En az 4 karakter" />
+            @if (pt.HasPassword)
+            {
+                <label class="chk"><input type="checkbox" name="ClearPassword" value="true" /> Şifreyi sil (müşteri yeniden oluştursun)</label>
+            }
+            <div style="margin-top:12px"><button type="submit" class="btn">Müşteri girişi ayarlarını kaydet</button></div>
+        </form>
+    </div>
+}
 @if (!isNew)
 {
     <div class="card danger-card">

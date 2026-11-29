@@ -11,6 +11,49 @@ public class LoginVm
     [Required(ErrorMessage = "Şifre gerekli.")]
     public string Password { get; set; } = "";
     public string? ReturnUrl { get; set; }
+    /// <summary>"admin" (yönetici) ya da "customer" (müşteri girişi).</summary>
+    public string Mode { get; set; } = "admin";
+}
+
+/// <summary>Müşterinin ilk girişte kendi şifresini oluşturması.</summary>
+public class CustomerSetupVm
+{
+    [Required(ErrorMessage = "Müşteri adı gerekli.")]
+    public string Name { get; set; } = "";
+    [Required(ErrorMessage = "Telefonun son 4 hanesi gerekli."), RegularExpression(@"^\d{4}$", ErrorMessage = "Telefonun son 4 hanesini yazın.")]
+    public string PhoneLast4 { get; set; } = "";
+    [Required(ErrorMessage = "Şifre gerekli."), MinLength(4, ErrorMessage = "Şifre en az 4 karakter olmalı."), MaxLength(100)]
+    public string Password { get; set; } = "";
+    [Compare(nameof(Password), ErrorMessage = "Şifreler aynı değil.")]
+    public string Password2 { get; set; } = "";
+}
+
+/// <summary>Yöneticinin müşteri girişi ayarları (Müşteriyi Düzenle sayfası).</summary>
+public class PortalSettingsVm
+{
+    public int CustomerId { get; set; }
+    public bool Enabled { get; set; }
+    public bool Records { get; set; } = true;
+    public bool Movements { get; set; } = true;
+    public bool Statement { get; set; } = true;
+    public bool HasPassword { get; set; }
+    public bool HasPhone { get; set; }
+    public DateTime? LastLogin { get; set; }
+    /// <summary>Doluysa şifre bununla değiştirilir.</summary>
+    [MaxLength(100)] public string? NewPassword { get; set; }
+    /// <summary>Şifreyi sil: müşteri giriş sayfasında yeniden oluşturur.</summary>
+    public bool ClearPassword { get; set; }
+}
+
+/// <summary>Müşteri girişi ana sayfası (salt okunur).</summary>
+public class PortalVm
+{
+    public Customer Customer { get; set; } = null!;
+    public string ShopName { get; set; } = "";
+    public Totals Totals { get; set; } = new();
+    public List<OrderRecord> Records { get; set; } = new();
+    public List<StatementRow> Rows { get; set; } = new();
+    public string Tab { get; set; } = "records";
 }
 
 public class RegisterVm
@@ -142,6 +185,9 @@ public class CustomerFormVm
     public string? ImageData { get; set; }
     public string? ExistingImage { get; set; }
     public bool RemoveImage { get; set; }
+
+    /// <summary>Düzenlemede: müşteri girişi ayarları kartı.</summary>
+    public PortalSettingsVm? Portal { get; set; }
 }
 
 public class CustomerDetailsVm
