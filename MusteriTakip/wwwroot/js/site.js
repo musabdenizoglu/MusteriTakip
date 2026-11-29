@@ -1449,6 +1449,7 @@ window.mtHide = function (el, hide) {
     function exitInlineEdit(box, restore) {
         if (!box || !box.classList.contains('editing')) return;
         box.classList.remove('editing'); document.documentElement.classList.remove('exp-editing');
+        var sh = document.getElementById('expEditShade'); if (sh) sh.remove();
         var t = box.querySelector('#expSideTitle'); if (t) t.textContent = 'Gider Ekle';
         if (restore && box.__blank != null) { var d = document.createElement('div'); d.innerHTML = box.__blank; swapInline(box, d); }
         box.__blank = null;
@@ -1456,6 +1457,25 @@ window.mtHide = function (el, hide) {
     (function () {
         var box = document.getElementById('expSideCard'); if (!box) return;
         var editing = function () { return box.classList.contains('editing'); };
+        // Kart dışını örten katman (Yeni Sipariş penceresinin arka planı gibi); kartın yeri yuvarlak köşeli boşluk olarak kesilir
+        function shapeShade() {
+            var s = document.getElementById('expEditShade'); if (!s) return;
+            var r = box.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+            var x = r.left, y = r.top, x2 = r.right, y2 = r.bottom;
+            var k = Math.min(parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+            var a = 'A' + k + ' ' + k + ' 0 0 1 ';
+            var d = 'M0 0H' + W + 'V' + H + 'H0Z' +
+                'M' + (x + k) + ' ' + y + 'H' + (x2 - k) + a + x2 + ' ' + (y + k) + 'V' + (y2 - k) + a + (x2 - k) + ' ' + y2 +
+                'H' + (x + k) + a + x + ' ' + (y2 - k) + 'V' + (y + k) + a + (x + k) + ' ' + y + 'Z';
+            s.style.clipPath = 'path(evenodd, "' + d + '")';
+        }
+        function showShade() {
+            if (document.getElementById('expEditShade')) { shapeShade(); return; }
+            var s = document.createElement('div'); s.id = 'expEditShade'; s.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(s); shapeShade();
+        }
+        window.addEventListener('resize', shapeShade); document.addEventListener('scroll', shapeShade, true);
+        if (window.ResizeObserver) new ResizeObserver(shapeShade).observe(box);
         // Düzenleme sırasında kartın dışına tıklama: vazgeç (açık onay pencereleri hariç)
         window.addEventListener('click', function (e) {
             if (!editing() || !e.target.closest || e.target.closest('#expSideCard, .confirm-modal')) return;
@@ -1479,6 +1499,7 @@ window.mtHide = function (el, hide) {
                 if (!editing()) box.__blank = box.querySelector('form').parentElement.innerHTML;   // vazgeçilince dönülecek boş kart
                 swapInline(box, src);
                 box.classList.add('editing'); document.documentElement.classList.add('exp-editing');
+                showShade();
                 var t = box.querySelector('#expSideTitle'); if (t) t.textContent = 'Gideri Düzenle';
             } catch (err) { location.href = b.dataset.href; }
         }, true);

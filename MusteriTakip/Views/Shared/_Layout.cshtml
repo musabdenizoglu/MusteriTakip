@@ -44,10 +44,9 @@
                 var f = localStorage.getItem("mt_fs"); if (f === "l" || f === "xl") h.setAttribute("data-fs", f);
                 if (localStorage.getItem("mt_fmcol") === "1") h.classList.add("fm-col");
             } catch (e) { }
-        })();
-    </script>
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/mvc.css" asp-append-version="true" />
+            // Klasik tablo görünümü (deneme): varsayılan açık, Alt+T ile aç/kapat
+111111111111111111111111111111111    <link rel="stylesheet" href="~/css/mvc.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tablo-klasik.css" asp-append-version="true" />
 </head>
 <body data-edited-rec="@(TempData["EditedRec"] as string)">
     <div id="mainScreen" style="display:block">

@@ -379,9 +379,10 @@
   #expSideCard:not(.editing) .exp-edit-x{display:none;}
   #expSideCard .pay-head{display:flex; align-items:center; justify-content:space-between;}
   #expSideCard{position:relative; transition:box-shadow .2s ease, outline-color .2s ease;}
-  html.exp-editing #expSideCard{z-index:5; outline:2px solid var(--teal); outline-offset:0; box-shadow:0 18px 48px rgba(0,0,0,.22), 0 4px 14px rgba(0,0,0,.12) !important;}
-  .topbar, #fmSide, #mTabbar, #panelGiderler > .seg-row, .exp-split > .exp-list-card, .home-content > .flash, #undoBar{transition:filter .2s ease, opacity .2s ease;}
-  html.exp-editing body :is(.topbar, #fmSide, #mTabbar, #panelGiderler > .seg-row, .exp-split > .exp-list-card, .home-content > .flash, #undoBar){filter:blur(3px); opacity:.55; user-select:none;}
+  html.exp-editing #expSideCard{box-shadow:0 18px 48px rgba(0,0,0,.22), 0 4px 14px rgba(0,0,0,.12) !important;}
+  /* Kart dışını örten katman: Yeni Sipariş penceresinin arka planıyla aynı (karartma + bulanıklık + doygunluk);
+     kartın yeri clip-path ile boş bırakılır (site.js: expShade) */
+  #expEditShade{position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.55); -webkit-backdrop-filter:blur(5px) saturate(.9); backdrop-filter:blur(5px) saturate(.9); animation:mtBg .18s ease both;}
   @media (max-width:1200px){ .exp-split > .exp-side-card{flex-basis:400px;} }
   @media (max-width:1000px){ .exp-split > .exp-side-card{flex-basis:340px;} }
   @media (min-width:761px){
@@ -1891,7 +1892,7 @@ html body #homeRecentList .home-rec-row > .thumb.clickable{width:60px !important
 html body #homeRecentList .home-rec-row:has(.thumb.clickable){grid-template-columns:62px minmax(0,1.3fr) 86px minmax(0,1.5fr) 104px;}
 html body #homeRecentList .home-rec-row .thumb:not(.clickable){width:44px !important; height:44px !important;}
 html body .card > h2, html body .card > .records-head > h2, html body .card > .report-head > h2, html body .month-head h2, html body .pay-head h2, html body .kasa-sum-card h2, html body #panelAyarlar > .card.acc > h2, html body .report-head h2, html body .records-head h2{font-size:1.22rem !important;}
-html body .exp-head h2{font-size:1.6rem !important;}
+html body .exp-head h2{font-size:1.22rem !important;} /* "Gider Ekle" başlığıyla aynı ebat */
 @media (max-width:700px){ html body #homeRecentList .home-rec-row:has(.thumb.clickable){grid-template-columns:52px minmax(0,1.2fr) 64px minmax(0,1.2fr) 82px;} html body #homeRecentList .home-rec-row > .thumb.clickable{width:52px !important; height:52px !important;} }
 
 /* ==== gridFixCss ==== */

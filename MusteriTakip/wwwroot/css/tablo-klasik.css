@@ -1,0 +1,99 @@
+/* ============================================================
+   Klasik tablo görünümü (deneme) — ızgara çizgili, sade tablo
+   Açma/kapama: Alt+T  (tercih tarayıcıda hatırlanır)
+   Tümüyle <html data-tbl="klasik"> altında; kapatınca hiçbir etkisi yok.
+   ============================================================ */
+html[data-tbl="klasik"]{
+  --tk-line:#DADDE1;
+  --tk-head:#F5F5F5;
+  --tk-head2:#ECECEC;
+  --tk-row:#FFFFFF;
+  --tk-hover:#F7F9FB;
+  --tk-ink:#333333;
+}
+html[data-tbl="klasik"][data-theme="dark"]{
+  --tk-line:#3E443C; --tk-head:#262B25; --tk-head2:#2C322B;
+  --tk-row:#20241F; --tk-hover:#272C26; --tk-ink:#E6E3DA;
+}
+
+/* ---------- Liste kartlarının başlığı: gri şerit ---------- */
+html[data-tbl="klasik"] body :is(.kasa-list-card, .activity-card) > .records-head{
+  background:linear-gradient(var(--tk-head), var(--tk-head2)) !important;
+  border:1px solid var(--tk-line) !important;
+  border-radius:4px 4px 0 0 !important;
+  box-shadow:0 2px 3px rgba(0,0,0,.08) !important;
+  padding:8px 10px !important;
+  margin-bottom:0 !important;
+}
+html[data-tbl="klasik"] body :is(.kasa-list-card, .activity-card) > .records-head h2{
+  font-family:var(--font-body) !important; font-weight:400 !important;
+  font-size:1rem !important; color:var(--tk-ink) !important;
+}
+/* Giderler kartı başlığı: soldaki "Gider Ekle" başlığıyla aynı kalınlık, renk ve ebat */
+html[data-tbl="klasik"] body .exp-list-card > .records-head.exp-head h2{
+  font-weight:700 !important; font-size:1.22rem !important; color:var(--ink) !important;
+}
+
+/* ---------- Grid satırlı listeler ---------- */
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList){
+  border-top:1px solid var(--tk-line) !important;
+  border-left:1px solid var(--tk-line) !important;
+  background:var(--tk-row) !important;
+  gap:0 !important;
+}
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row){
+  background:var(--tk-row) !important;
+  border:0 !important;
+  border-bottom:1px solid var(--tk-line) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  margin:0 !important;
+  padding-top:0 !important; padding-bottom:0 !important;
+  padding-left:0 !important; padding-right:0 !important;
+  align-items:stretch !important;
+  column-gap:0 !important; gap:0 !important;
+  color:var(--tk-ink);
+  transform:none !important;
+}
+/* renkli sol şerit / tür arka planlarını kapat */
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row)::before,
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row)::after{
+  display:none !important;
+}
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row):hover{
+  background:var(--tk-hover) !important;
+}
+
+/* Hücreler: her sütunun sağında ince çizgi, içerik dikeyde ortalı */
+html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #recordsList, #homeRecentList) > :is(.hist-row, .rec-row) > *{
+  align-self:stretch !important;
+  align-content:center;
+  border-right:1px solid var(--tk-line) !important;
+  padding:6px 8px !important;
+  margin:0 !important;
+  min-height:34px;
+  box-sizing:border-box;
+}
+
+/* ---------- Gerçek <table> etiketleri (Ekstre, Rapor, Kur farkı) ---------- */
+html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl){
+  border-collapse:collapse !important;
+  border:1px solid var(--tk-line) !important;
+  background:var(--tk-row) !important;
+  border-radius:0 !important;
+}
+html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) :is(th, td){
+  border:1px solid var(--tk-line) !important;
+  padding:6px 8px !important;
+  color:var(--tk-ink) !important;
+  background:var(--tk-row) !important;
+}
+html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) th{
+  font-weight:700 !important;
+  text-transform:none !important;
+  letter-spacing:0 !important;
+  font-size:.95rem !important;
+}
+html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) tbody tr:hover td{
+  background:var(--tk-hover) !important;
+}
