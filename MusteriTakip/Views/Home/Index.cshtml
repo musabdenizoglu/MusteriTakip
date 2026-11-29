@@ -83,7 +83,10 @@
                 {
                     var href = it.Ev == "exp" ? Url.Action("Index", "Expenses") : $"{detailsUrl}/{it.CustomerId}";
                     <div class="rec-row home-rec-row ev-row ev-@it.Ev has-detail" title="@(it.Ev == "exp" ? "Giderler sayfasını aç" : "Müşteri sayfasını aç")" tabindex="0" data-kb="1" role="button" data-s="@search" data-href="@href">
-                        <div class="thumb"><span class="ev-ic ev-@it.Ev">@it.Badge</span></div>
+                        <div class="thumb">@if (it.Ev == "exp")
+                            {<span class="ev-ic ev-exp k-red" aria-label="Gider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"></path><path d="M15 17h6v-6"></path></svg></span>}
+                            else
+                            {<span class="ev-ic ev-@it.Ev@(it.Ev == "pay" && !string.IsNullOrEmpty(it.CodeCls) ? " " + it.CodeCls : "")">@it.Badge</span>}</div>
                         <div class="date">@Fmt.Date(it.Date)<small title="Oluşturma saati">@Ui.Time(it.CreatedAt)</small></div>
                         <div class="cust"><span class="cin" data-m="1">@it.CustName</span></div>
                         <div class="hcode">@if (it.Code != "")

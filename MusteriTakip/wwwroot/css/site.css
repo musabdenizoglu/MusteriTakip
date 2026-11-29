@@ -3771,6 +3771,9 @@ html body :is(#historyList,#kasaList,#expenseList) .hist-row:not(.zz):not(.zy):n
 html body :is(#historyList,#kasaList) .hist-row::before,html[data-skin="kurumsal"] body :is(#historyList,#kasaList) .hist-row::before{top:8px !important;bottom:8px !important}
 html body #kasaList .hist-row.kr-expense::before{top:8px !important;bottom:8px !important}
 html body #expenseList .hist-row::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:3px;background:var(--acc,#b8453a);pointer-events:none;z-index:2}
+/* Müşteri sayfası sipariş tablosu: satır başında kasadaki sipariş satırlarıyla aynı mavi şerit */
+html body #recordsList .rec-row{position:relative}
+html body #recordsList .rec-row::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--gider);pointer-events:none;z-index:2}
 
 /* ==== auYellow ==== */
 html:not([data-theme="dark"]) body #kasaList .hist-row .badge.payment{background:rgba(21,128,61,.14) !important;color:#15803d !important;border-color:transparent !important}
@@ -3878,6 +3881,13 @@ html{--au-bg:rgba(242,194,0,.28);--au-ink:#7a5f00;--au-line:rgba(214,170,0,.7);-
 html[data-theme="dark"]{--au-bg:rgba(242,194,0,.18);--au-ink:#F5CF3A;--au-line:rgba(242,194,0,.55);--au-amt:#F5CF3A}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]):not([data-skin]){--au-bg:rgba(242,194,0,.18);--au-ink:#F5CF3A;--au-line:rgba(242,194,0,.55);--au-amt:#F5CF3A}}
 html:not(.zz) body #historyList .hist-row .badge.rz.k-orange{background:var(--au-bg) !important;color:var(--au-ink) !important;border:1px solid var(--au-line) !important}
+/* Ana sayfa son eklenenler: ödeme simgeleri müşteri hesap hareketlerindekiyle aynı renkte (₺ mor, € pembe, $ yeşil, Havale mavi) */
+html:not(.zz) body #homeRecentList .ev-ic.ev-pay:is(.k-purple, .k-eur, .k-green, .k-blue){background:var(--k) !important;color:#fff !important;font-size:.74rem !important;box-shadow:0 3px 8px color-mix(in srgb, var(--k) 30%, transparent) !important}
+/* Gider simgesi: "Gider Ekle" butonundaki simge (aşağı inen ok, açık kırmızı zemin) — yuvarlak zeminde */
+html:not(.zz) body #homeRecentList .ev-ic.ev-exp.k-red{background:color-mix(in srgb, var(--k) 13%, transparent) !important;color:var(--k) !important;border:0 !important;box-shadow:none !important;border-radius:50% !important}
+html:not(.zz) body #homeRecentList .ev-ic.ev-exp.k-red svg{width:18px;height:18px;display:block}
+/* altın/hurda (Au) ödeme simgesi, müşteri hesap hareketlerindeki Au simgesiyle aynı */
+html:not(.zz) body #homeRecentList .ev-ic.k-orange{background:var(--au-bg) !important;color:var(--au-ink) !important;border:1px solid var(--au-line) !important;font-size:.74rem !important;box-shadow:0 3px 8px color-mix(in srgb, var(--k) 30%, transparent) !important}
 html:not(.zz) body #historyList .mcode.mc-tur.k-orange{background:var(--au-bg) !important;color:var(--au-ink) !important;border-color:var(--au-line) !important}
 html:not(.zz):not(.zy) body :is(#historyList,#kasaList) .hist-row.kr-payment .hist-kind .kind-tag.lead:not(.k-kalip):not(.k-debt):not(.k-gider):not(.k-nakit){background:var(--au-bg) !important;color:var(--au-ink) !important;border:1px solid var(--au-line) !important}
 html:not(.zz):not(.zy):not(.zx) body :is(#historyList,#kasaList) .hist-row.kr-payment .hist-amount .amt-wrap > span.amt-gr:first-child{color:var(--au-amt) !important}
@@ -4150,7 +4160,7 @@ html body #homeRecentList .home-rec-row > .model .hk .note-info{margin-left:0; f
 html:not(.zz):not(.zy):not(.zx) body .kind-tag.k-altin{background:var(--au-bg) !important; color:var(--au-ink) !important; border:1px solid var(--au-line) !important;}
 
 /* ==== payTagLikeCode ==== Ana sayfa "Ödeme" etiketi, aynı satırdaki ödeme kodu etiketiyle (ŞMS-Hurda / -Has / -₺ / -$) aynı renk ve çerçevede */
-html:not(.zz) body #homeRecentList .home-rec-row .kind-tag.k-pay:is(.k-purple,.k-green,.k-blue,.k-orange){background:color-mix(in srgb, var(--k) 16%, transparent) !important; color:var(--k) !important; border:1px solid color-mix(in srgb, var(--k) 40%, transparent) !important;}
+html:not(.zz) body #homeRecentList .home-rec-row .kind-tag.k-pay:is(.k-purple,.k-green,.k-blue,.k-orange,.k-eur){background:color-mix(in srgb, var(--k) 16%, transparent) !important; color:var(--k) !important; border:1px solid color-mix(in srgb, var(--k) 40%, transparent) !important;}
 html:not(.zz) body #homeRecentList .home-rec-row .kind-tag.k-pay.k-orange{background:var(--au-bg) !important; color:var(--au-ink) !important; border-color:var(--au-line) !important;}
 
 /* ==== Değiştirilme tarihi (✎) — hesap hareketleri, kasa, sipariş geçmişi (ana sayfadaki gibi) ==== */
@@ -4189,3 +4199,40 @@ html[data-theme="dark"] body #payModal #payForm input.rf-bad, html[data-theme="d
 @media (prefers-color-scheme: dark){html:not([data-theme="light"]) body #payModal #payForm input.rf-bad{background:rgba(220,80,80,.2) !important;border-color:#a45656 !important}}
 html[data-skin][data-theme="dark"]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #payModal #payForm input.rf-bad{background:rgba(220,80,80,.2) !important;border-color:#a45656 !important;box-shadow:none !important}
 @media (prefers-color-scheme: dark){html[data-skin]:not([data-theme="light"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #payModal #payForm input.rf-bad{background:rgba(220,80,80,.2) !important;border-color:#a45656 !important;box-shadow:none !important}}
+
+/* ==== Satır yükseklikleri bir miktar daraltıldı (müşteri, hesap hareketleri, kasa, gider, ana sayfa) ==== */
+html body :is(#historyList .hist-row, #kasaList .hist-row, #expenseList .hist-row):not(.zz):not(.zy):not(.zx):not(.zw){min-height:46px !important;}
+html body #kasaList .hist-row.kr-expense:not(.zz):not(.zy):not(.zx):not(.zw){min-height:42px !important;}
+/* Müşteri sayfası sipariş tablosu: satır 72 → 60 (resim 56px kalır, satıra sığar) */
+html body #recordsList .rec-row:not(.zz):not(.zy):not(.zx):not(.zw){min-height:60px !important;}
+html body #recordsList .rec-row:not(.zz):not(.zy):not(.zx):not(.zw) :is(.rec-main, .rec-top > .rec-model){min-height:50px !important;}
+
+/* ==== Başlık + sağda butonlar (Kasa Hareketleri düzeni): Sipariş geçmişi, Müşteri Hesap Hareketleri, Giderler ==== */
+html body .records-head.head-btns-row{display:flex !important; align-items:center !important; justify-content:space-between !important; gap:10px; padding-right:0 !important;}
+html body .records-head.head-btns-row > :is(h2, h3){margin:0 !important;}
+html body .records-head.head-btns-row > .kasa-head-btns{display:flex; flex-direction:row; align-items:center; justify-content:flex-end; gap:6px !important; flex-wrap:nowrap; margin:0 0 0 auto !important;}
+html body .records-head.head-btns-row > .kasa-head-btns .qa{width:auto !important; min-width:0 !important; height:38px; flex-direction:row !important; gap:6px !important; padding:4px 10px !important; font-size:.76rem !important; border-radius:8px; margin:0 !important; display:inline-flex; align-items:center; box-sizing:border-box; flex:0 0 auto;}
+html body .records-head.head-btns-row > .kasa-head-btns .qa .qa-i{width:22px !important; height:22px !important; min-width:0 !important; border-radius:6px; font-size:.9rem !important; display:inline-flex; align-items:center; justify-content:center;}
+html body .records-head.head-btns-row > .kasa-head-btns .qa .qa-i svg{width:14px !important; height:14px !important;}
+html body .records-head.head-btns-row > .kasa-head-btns .qa .qa-t{white-space:nowrap; line-height:1;}
+@media (max-width:600px){ html body .records-head.head-btns-row{flex-wrap:wrap !important;} html body .records-head.head-btns-row > .kasa-head-btns{flex-wrap:wrap; justify-content:flex-start;} }
+/* Giderler: başlık artık tam satır değil (sağında çöp kutusu); alt çizgi başlık satırının altına taşındı */
+html body .exp-head.head-btns-row{flex-wrap:nowrap !important;}
+html body .exp-head.head-btns-row > h2{flex:1 1 auto !important; border-bottom:0 !important; padding-bottom:0 !important; margin:0 !important;}
+html:not([data-tbl="klasik"]) body .exp-head.head-btns-row{border-bottom:1px solid var(--line); padding-bottom:12px !important;}
+
+/* ==== Ayraçlar: bütün tablolarda tek tip (1px, var(--line)), satır boyunca tam yükseklik ==== */
+/* Ana sayfa: resim/simge hücresi sabit 60px yükseklikteydi → sol ayracı satırı doldurmuyordu.
+   Hücre artık satır boyunca uzar; resim satırı/sütunu büyütmeden 56px. */
+html body #homeRecentList .home-rec-row:not(.zz):not(.zy):not(.zx):not(.zw) > .thumb,
+html body #homeRecentList .home-rec-row:not(.zz):not(.zy):not(.zx):not(.zw) > .thumb:is(.clickable, :not(.clickable)){
+  width:auto !important; height:auto !important; min-height:0 !important;
+  align-self:stretch !important; justify-self:stretch !important; margin:0 !important; padding:0 12px !important;
+  display:flex !important; align-items:center !important;
+}
+html body #homeRecentList .home-rec-row:not(.zz):not(.zy):not(.zx):not(.zw) > .thumb img,
+html body #homeRecentList .home-rec-row:not(.zz):not(.zy):not(.zx):not(.zw) > .thumb .ph-ring{width:56px !important; height:56px !important;}
+/* Bütün listelerde hücre ayraçları aynı kalınlık, aynı renk ve tam yükseklik */
+html body :is(#recordsList .rec-row, #historyList .hist-row, #kasaList .hist-row, #expenseList .hist-row, #homeRecentList .home-rec-row):not(.zz):not(.zy):not(.zx):not(.zw) > *:not(.hsel):not(.hsel-cell){
+  align-self:stretch !important; border-left-color:var(--line) !important;
+}
