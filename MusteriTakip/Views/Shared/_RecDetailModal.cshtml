@@ -16,7 +16,8 @@
         var m = document.getElementById('recDetail'), box = document.getElementById('rdContent');
         function close() { m.classList.remove('open'); box.innerHTML = ''; }
         window.mtRecDetail = function (id) {
-            var t = document.getElementById('rdt-' + id);
+            // Satırdaki kimlik "price:12" biçiminde de gelebilir (satır vurgusu için); yalnızca sayı kısmı kullanılır
+            var t = document.getElementById('rdt-' + String(id || '').replace(/^.*:/, ''));
             if (!t) return false;
             box.innerHTML = t.innerHTML; m.classList.add('open'); return true;
         };

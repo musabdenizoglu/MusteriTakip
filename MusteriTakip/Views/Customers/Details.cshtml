@@ -251,7 +251,7 @@
 </div></div>
 
 @* ---------- Sipariş ayrıntı penceresi (HTML: #recDetail) ---------- *@
-<div id="rdTpls" hidden>@foreach (var r in records)
+<div id="rdTpls" hidden data-sync="html">@foreach (var r in records)
     {<template id="rdt-@r.Id"><partial name="_RecDetail" model="r" /></template>}</div>
 <partial name="_RecDetailModal" />
 
