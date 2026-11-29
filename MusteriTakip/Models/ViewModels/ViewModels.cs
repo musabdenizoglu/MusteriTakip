@@ -364,6 +364,15 @@ public class SettingsVm
     public int RecordCount { get; set; }
     public int PaymentCount { get; set; }
     public int ExpenseCount { get; set; }
+
+    // Arşiv ve Yedekleme → Depolama (HTML: renderStoreStats)
+    public string TotalData { get; set; } = "";
+    public string ImageText { get; set; } = "";
+    public int EntryCount { get; set; }
+    public List<int> ArchiveYears { get; set; } = new();
+
+    // Çöp Kutusu kartı
+    public List<TrashItem> Trash { get; set; } = new();
 }
 
 public class TrashItem

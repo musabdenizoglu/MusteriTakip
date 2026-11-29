@@ -1,25 +1,50 @@
+using System.Globalization;
 using System.Security.Claims;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MusteriTakip.Data;
+using MusteriTakip.Helpers;
 using MusteriTakip.Models;
 using MusteriTakip.Models.ViewModels;
 using MusteriTakip.Services;
 
 namespace MusteriTakip.Controllers;
 
+/// <summary>
+/// Ayarlar sayfası — musteritakip.html'deki #panelAyarlar'ın karşılığı:
+/// Genel Ayarlar · Arşiv ve Yedekleme · Tema · Güvenlik · Çöp Kutusu · Kısayol Ata · Verileri Sıfırla.
+/// Tema, yazı boyutu, kısayollar, otomatik yedek ve otomatik kilit HTML'deki gibi tarayıcıda (localStorage) tutulur.
+/// </summary>
 public class SettingsController : Controller
 {
     private readonly AppDbContext _db;
     private readonly SettingsService _settings;
+    private readonly TrashService _trash;
+    private readonly BackupService _backup;
+    private readonly ImageService _img;
+    private readonly LedgerService _ledger;
+    private readonly IWebHostEnvironment _env;
+    private readonly IConfiguration _cfg;
     private readonly IPasswordHasher<AppUser> _hasher = new PasswordHasher<AppUser>();
 
-    public SettingsController(AppDbContext db, SettingsService settings) { _db = db; _settings = settings; }
+    public SettingsController(AppDbContext db, SettingsService settings, TrashService trash, BackupService backup,
+        ImageService img, LedgerService ledger, IWebHostEnvironment env, IConfiguration cfg)
+    {
+        _db = db; _settings = settings; _trash = trash; _backup = backup; _img = img; _ledger = ledger; _env = env; _cfg = cfg;
+    }
+
+    string ArchiveDir => Path.Combine(_env.ContentRootPath, "App_Data", "Arsiv");
 
     public async Task<IActionResult> Index()
     {
         var s = await _settings.GetAsync();
+        var trash = await _trash.ListAsync();
+        var (imgN, imgB) = ImageStats(await ImagePathsAsync());
+        var recCount = await _db.OrderRecords.CountAsync();
+        var payCount = await _db.Payments.CountAsync();
+        var expCount = await _db.Expenses.CountAsync();
         return View(new SettingsVm
         {
             MumGrFiyat = s.MumGrFiyat,
@@ -29,11 +54,18 @@ public class SettingsController : Controller
             WatermarkBrand = s.WatermarkBrand,
             Tags = await _db.ExpenseTags.OrderBy(t => t.SortOrder).ThenBy(t => t.Name).ToListAsync(),
             CustomerCount = await _db.Customers.CountAsync(),
-            RecordCount = await _db.OrderRecords.CountAsync(),
-            PaymentCount = await _db.Payments.CountAsync(),
-            ExpenseCount = await _db.Expenses.CountAsync()
+            RecordCount = recCount,
+            PaymentCount = payCount,
+            ExpenseCount = expCount,
+            TotalData = FmtBytes(await DbSizeAsync() + imgB),
+            ImageText = $"{imgN} adet · {FmtBytes(imgB)}",
+            EntryCount = recCount + payCount + expCount,
+            Trash = trash,
+            ArchiveYears = await _backup.ArchiveYearsAsync()
         });
     }
+
+    // ======================= GENEL AYARLAR =======================
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SavePrices(decimal? mumGrFiyat, decimal? gumusGrFiyat, decimal? altinGrFiyat)
@@ -43,33 +75,42 @@ public class SettingsController : Controller
         s.GumusGrFiyat = gumusGrFiyat;
         s.AltinGrFiyat = altinGrFiyat;
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "✓ Fiyatlar kaydedildi.";
-        return RedirectToAction(nameof(Index));
+        TempData["PricesSaved"] = "1";   // HTML: #settingsSaved "✓ Kaydedildi"
+        return Back("prices");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveShop(string? shopName, string? watermarkBrand)
     {
         var s = await _settings.GetAsync();
-        s.ShopName = string.IsNullOrWhiteSpace(shopName) ? null : shopName.Trim()[..Math.Min(60, shopName.Trim().Length)];
-        s.WatermarkBrand = string.IsNullOrWhiteSpace(watermarkBrand) ? "ARTE DESIGN" : watermarkBrand.Trim()[..Math.Min(40, watermarkBrand.Trim().Length)];
+        shopName = shopName?.Trim();
+        watermarkBrand = watermarkBrand?.Trim();
+        s.ShopName = string.IsNullOrEmpty(shopName) ? null : shopName[..Math.Min(60, shopName.Length)];
+        s.WatermarkBrand = string.IsNullOrEmpty(watermarkBrand) ? "ARTE DESIGN" : watermarkBrand[..Math.Min(40, watermarkBrand.Length)];
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "✓ Kaydedildi.";
-        return RedirectToAction(nameof(Index));
+        TempData["Ok"] = "İşyeri adı kaydedildi.";
+        return Back("shop");
     }
+
+    static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+    static string TagKey(string s) => s.Trim().ToLower(Tr);
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddTag(string? name)
     {
         name = (name ?? "").Trim();
-        if (name == "") return RedirectToAction(nameof(Index));
-        if (await _db.ExpenseTags.AnyAsync(t => t.Name == name)) TempData["Error"] = $"“{name}” etiketi zaten var.";
+        if (name.Length > 60) name = name[..60].TrimEnd();
+        if (name == "") return Back("tags");
+        var tags = await _db.ExpenseTags.ToListAsync();
+        // Büyük/küçük harf farkı Türkçe kurala göre yok sayılır (HTML: toLocaleLowerCase('tr-TR'))
+        if (tags.Any(t => TagKey(t.Name) == TagKey(name))) TempData["Error"] = $"\"{name}\" etiketi zaten var.";
         else
         {
-            _db.ExpenseTags.Add(new ExpenseTag { Name = name.Length > 60 ? name[..60] : name, SortOrder = await _db.ExpenseTags.CountAsync() + 1 });
+            _db.ExpenseTags.Add(new ExpenseTag { Name = name, SortOrder = tags.Count + 1 });
             await _db.SaveChangesAsync();
+            TempData["Ok"] = $"\"{name}\" gider etiketi eklendi.";
         }
-        return RedirectToAction(nameof(Index));
+        return Back("tags");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -81,8 +122,277 @@ public class SettingsController : Controller
             // Giderlerde etiket adı TagName olarak kalır
             _db.ExpenseTags.Remove(t);
             await _db.SaveChangesAsync();
+            TempData["Ok"] = $"\"{t.Name}\" etiketi silindi. Bu etiketle kayıtlı giderler etiketlerini korur.";
         }
-        return RedirectToAction(nameof(Index));
+        return Back("tags");
+    }
+
+    // ======================= DEPOLAMA: RESİMLERİ KÜÇÜLT =======================
+
+    record ImgRef(string T, int Id, string Path, bool Profile);
+
+    async Task<List<ImgRef>> ImagePathsAsync()
+    {
+        var list = new List<ImgRef>();
+        list.AddRange((await _db.Customers.IgnoreQueryFilters().Where(c => c.ImagePath != null).Select(c => new { c.Id, c.ImagePath }).ToListAsync())
+            .Select(c => new ImgRef("c", c.Id, c.ImagePath!, true)));
+        list.AddRange((await _db.OrderRecords.IgnoreQueryFilters().Where(r => r.ImagePath != null).Select(r => new { r.Id, r.ImagePath }).ToListAsync())
+            .Select(r => new ImgRef("r", r.Id, r.ImagePath!, false)));
+        return list;
+    }
+
+    string? FullPath(string path) =>
+        path.StartsWith("/uploads/") ? Path.Combine(_env.WebRootPath, path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)) : null;
+
+    (int n, long bytes) ImageStats(List<ImgRef> refs)
+    {
+        int n = 0; long b = 0;
+        foreach (var r in refs)
+        {
+            var f = FullPath(r.Path);
+            if (f == null || !System.IO.File.Exists(f)) continue;
+            n++; b += new FileInfo(f).Length;
+        }
+        return (n, b);
+    }
+
+    /// <summary>Küçültülecek resimlerin listesi (tarayıcı her birini sıkıştırıp ReplaceImage ile geri gönderir).</summary>
+    [HttpGet]
+    public async Task<IActionResult> Images()
+    {
+        var outList = new List<object>();
+        foreach (var r in await ImagePathsAsync())
+        {
+            var f = FullPath(r.Path);
+            if (f == null || !System.IO.File.Exists(f)) continue;
+            outList.Add(new { t = r.T, id = r.Id, src = r.Path, size = new FileInfo(f).Length, profile = r.Profile });
+        }
+        return Json(outList);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(64L * 1024 * 1024)]
+    public async Task<IActionResult> ReplaceImage(string t, int id, string data)
+    {
+        string? old;
+        if (t == "c")
+        {
+            var c = await _db.Customers.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id);
+            if (c == null) return NotFound();
+            old = c.ImagePath;
+            var np = await _img.SaveDataUrlAsync(data, "customers");
+            if (np == null) return BadRequest();
+            c.ImagePath = np;
+        }
+        else
+        {
+            var r = await _db.OrderRecords.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id);
+            if (r == null) return NotFound();
+            old = r.ImagePath;
+            var np = await _img.SaveDataUrlAsync(data, "orders");
+            if (np == null) return BadRequest();
+            r.ImagePath = np;
+        }
+        await _db.SaveChangesAsync();
+        _img.Delete(old);
+        return Json(new { ok = true });
+    }
+
+    async Task<long> DbSizeAsync()
+    {
+        try
+        {
+            if (_db.Database.IsSqlServer())
+                return await _db.Database.SqlQueryRaw<long>("SELECT CAST(ISNULL(SUM(CAST(size AS bigint)), 0) * 8192 AS bigint) AS [Value] FROM sys.database_files WHERE type = 0").SingleAsync();
+            var cs = _cfg.GetConnectionString("Sqlite") ?? "";
+            var file = cs.Split(';').Select(x => x.Split('=', 2)).FirstOrDefault(x => x.Length == 2 && x[0].Trim().Equals("Data Source", StringComparison.OrdinalIgnoreCase))?[1].Trim();
+            if (file != null)
+            {
+                var full = Path.IsPathRooted(file) ? file : Path.Combine(_env.ContentRootPath, file);
+                if (System.IO.File.Exists(full)) return new FileInfo(full).Length;
+            }
+        }
+        catch { /* boyut bilinmiyorsa yalnızca resimler sayılır */ }
+        return 0;
+    }
+
+    static string FmtBytes(long n) =>
+        n <= 0 ? "0 KB" : n >= 1048576 ? (n / 1048576d).ToString("0.#", Tr) + " MB" : Math.Max(1, (int)Math.Round(n / 1024d)) + " KB";
+
+    // ======================= ARŞİV =======================
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Archive(int year)
+    {
+        if (year <= 0 || year >= Dates.Today.Year) { TempData["Error"] = "Arşivlenecek yılı seçin."; return Back("store"); }
+        try
+        {
+            var (json, _, _, _) = await _backup.ArchiveYearAsync(year, ArchiveDir);
+            // Dosyayı sayfa (fetch ile) indirir, sonra Ayarlar yenilenir ve bu mesaj görünür
+            TempData["Ok"] = $"{year} arşivlendi ve dosyaya kaydedildi.";
+            TempData["OpenCard"] = "store";
+            return File(json, "application/json", $"musteri-takip-arsiv-{year}.json");
+        }
+        catch (Exception ex)
+        {
+            var inner = ex; while (inner.InnerException != null) inner = inner.InnerException;
+            return StatusCode(500, "Arşivlenemedi; hiçbir şey silinmedi. " + inner.Message);
+        }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(512L * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 512L * 1024 * 1024)]
+    public async Task<IActionResult> ArchiveRestore(IFormFile? file)
+    {
+        if (file == null || file.Length == 0) { TempData["Error"] = "Lütfen bir arşiv dosyası (.json) seçin."; return Back("store"); }
+        try
+        {
+            await using var s = file.OpenReadStream();
+            var (r, p, e, y) = await _backup.MergeArchiveAsync(s);
+            TempData["Ok"] = $"{y} arşivi geri yüklendi: {r} sipariş, {p} ödeme, {e} gider.";
+        }
+        catch (Exception ex)
+        {
+            var inner = ex; while (inner.InnerException != null) inner = inner.InnerException;
+            TempData["Error"] = ex is InvalidDataException || ex is System.Text.Json.JsonException
+                ? "Bu dosya bir Müşteri Takip arşivi değil. Yıl arşivi olarak kaydedilmiş dosyayı seçin."
+                : "Arşiv geri yüklenemedi: " + inner.Message;
+        }
+        return Back("store");
+    }
+
+    /// <summary>Arşiv onay mesajı için sayılar (HTML: archBtn → showConfirm).</summary>
+    [HttpGet]
+    public async Task<IActionResult> ArchiveInfo(int year)
+    {
+        var (r, p, e) = await _backup.ArchiveCountsAsync(year);
+        return Json(new { recs = r, pays = p, exps = e });
+    }
+
+    // ======================= EXCEL'E AKTAR =======================
+
+    record Col(string H, char T, double W, bool Sum = false);   // T: s=metin, d=tarih, u=2 ondalık, g=3 ondalık, n=tam sayı
+
+    public async Task<IActionResult> Excel()
+    {
+        var cs = await _ledger.LoadCustomersAsync();
+        var ex = await _ledger.LoadExpensesAsync();
+        using var wb = new XLWorkbook();
+
+        // 1) Genel kasa
+        var kasa = LedgerService.Movements(cs, ex).OrderByDescending(m => m.Date).ThenByDescending(m => m.CreatedAt).Select(m => new object?[]
+        {
+            m.Date, m.TypeText, m.CustomerName,
+            m.Type == MovementType.Expense ? string.Join(" · ", new[] { m.Exp?.TagName, m.Exp?.Note }.Where(x => !string.IsNullOrWhiteSpace(x))) : m.Description,
+            m.Type is MovementType.Order or MovementType.Debt ? (decimal?)m.AmountUsd : null,
+            m.Type == MovementType.Payment ? (decimal?)m.AmountUsd : null,
+            m.Type == MovementType.Expense && !m.MissingRate ? (decimal?)m.AmountUsd : null,
+            m.Type == MovementType.Expense ? m.AmountTl : null,
+            m.Gold != 0 ? (decimal?)m.Gold : null
+        }).ToList();
+        Sheet(wb, "Genel Kasa", new[] { new Col("Tarih", 'd', 12), new Col("Tür", 's', 9), new Col("Müşteri / Gider", 's', 24), new Col("Açıklama", 's', 34), new Col("Borç ($)", 'u', 12, true), new Col("Ödeme ($)", 'u', 12, true), new Col("Gider ($)", 'u', 12, true), new Col("Gider (₺)", 'u', 13, true), new Col("Altın (gr)", 'g', 11, true) }, kasa);
+
+        // 2) Girdiler
+        var recRows = cs.SelectMany(c => c.Records.Select(r => (c, r))).OrderByDescending(x => x.r.Date).Select(x => new object?[]
+        {
+            x.c.Name, x.r.Code ?? "", Fmt.KindText(x.r.Kind), x.r.Model, x.r.Date, x.r.MumGram, x.r.MumIscilik, x.r.GumusGram, x.r.GumusUsd,
+            x.r.AltinGram, x.r.AltinMilyem, LedgerService.RecGoldOut(x.r) is var g && g > 0 ? (decimal?)g : null, x.r.AltinIscilik, x.r.Cizim,
+            x.r.Price, LedgerService.RecordCost(x.r), LedgerService.RecordProfit(x.r)
+        }).ToList();
+        Sheet(wb, "Girdiler", new[] { new Col("Müşteri", 's', 22), new Col("Kod", 's', 11), new Col("İşlem türü", 's', 10), new Col("Model", 's', 20), new Col("Tarih", 'd', 12), new Col("Mum gr", 'g', 10), new Col("Mum $", 'u', 10, true), new Col("Gümüş gr", 'g', 10), new Col("Gümüş $", 'u', 10, true), new Col("Altın gr", 'u', 10), new Col("Milyem", 'n', 9), new Col("Altın çıkış gr", 'g', 13, true), new Col("Altın $", 'u', 10, true), new Col("Çizim $", 'u', 10, true), new Col("Fiyat $", 'u', 11, true), new Col("Maliyet $", 'u', 11, true), new Col("Kâr $", 'u', 11, true) }, recRows);
+
+        // 3) Ödemeler
+        var payRows = cs.SelectMany(c => c.Payments.Select(p => (c, p))).OrderByDescending(x => x.p.Date).Select(x => new object?[]
+        {
+            x.c.Name, x.p.Date, Fmt.KindText(x.p.Kind),
+            x.p.Method == "Hurda altın" ? "Hurda altın" : x.p.PayType switch { OdemeTuru.Gram => "Altın (gr)", OdemeTuru.Usd => "Dolar ($)", OdemeTuru.Tl => "TL (₺)", OdemeTuru.Eur => "Euro (€)", _ => x.p.Method },
+            x.p.Gram, x.p.Tl, x.p.Rate, x.p.HurdaGr, x.p.HurdaMil, x.p.HurdaHas, x.p.Amount, x.p.Note ?? ""
+        }).ToList();
+        Sheet(wb, "Ödemeler", new[] { new Col("Müşteri", 's', 24), new Col("Tarih", 'd', 12), new Col("İşlem türü", 's', 10), new Col("Ödeme türü", 's', 14), new Col("Altın gr", 'g', 10, true), new Col("TL (₺)", 'u', 12, true), new Col("Kur", 'g', 9), new Col("Hurda gr", 'u', 10), new Col("Milyem", 'n', 9), new Col("Has gr", 'g', 10), new Col("Tutar ($)", 'u', 12, true), new Col("Açıklama", 's', 28) }, payRows);
+
+        // 4) Giderler
+        var expRows = ex.OrderByDescending(e => e.Date).Select(e => new object?[]
+        {
+            e.Name ?? "", e.TagName ?? "", e.Note ?? "", e.Date, e.Amount, e.Rate, LedgerService.ExpenseUsd(e)
+        }).ToList();
+        Sheet(wb, "Giderler", new[] { new Col("Gider", 's', 24), new Col("Gider türü", 's', 16), new Col("Açıklama", 's', 28), new Col("Tarih", 'd', 12), new Col("Tutar (₺)", 'u', 13, true), new Col("Dolar kuru", 'g', 11), new Col("Dolar ($)", 'u', 12, true) }, expRows);
+
+        // 5) Müşteriler
+        var custRows = cs.OrderBy(c => c.Name, StringComparer.Create(Tr, false)).Select(c =>
+        {
+            var t = LedgerService.CustomerTotals(c);
+            return new object?[] { c.Name, c.Phone ?? "", c.Records.Count, t.Ciro, t.Paid, t.Rest, t.GoldRest };
+        }).ToList();
+        Sheet(wb, "Müşteriler", new[] { new Col("Ad Soyad", 's', 24), new Col("Telefon", 's', 16), new Col("Girdi sayısı", 'n', 11), new Col("Toplam ciro ($)", 'u', 15, true), new Col("Ödenen ($)", 'u', 13, true), new Col("Kalan ($)", 'u', 13, true), new Col("Kalan altın (gr)", 'g', 15, true) }, custRows);
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", StampName("musteri-takip-excel", "xlsx"));
+    }
+
+    static void Sheet(XLWorkbook wb, string name, Col[] cols, List<object?[]> rows)
+    {
+        var ws = wb.Worksheets.Add(name);
+        for (int i = 0; i < cols.Length; i++)
+        {
+            ws.Cell(1, i + 1).Value = cols[i].H;
+            ws.Column(i + 1).Width = cols[i].W;
+        }
+        var head = ws.Range(1, 1, 1, cols.Length);
+        head.Style.Font.Bold = true; head.Style.Fill.BackgroundColor = XLColor.FromHtml("#E8EEF0");
+        int r = 2;
+        foreach (var row in rows)
+        {
+            for (int i = 0; i < cols.Length && i < row.Length; i++)
+            {
+                var v = row[i]; var cell = ws.Cell(r, i + 1);
+                switch (v)
+                {
+                    case null: break;
+                    case DateOnly d: cell.Value = d.ToDateTime(TimeOnly.MinValue); cell.Style.DateFormat.Format = "dd.mm.yyyy"; break;
+                    case decimal m: cell.Value = (double)m; break;
+                    case int n: cell.Value = n; break;
+                    default: cell.Value = v.ToString(); break;
+                }
+                if (v is decimal or int)
+                    cell.Style.NumberFormat.Format = cols[i].T switch { 'g' => "#,##0.000", 'n' => "0", _ => "#,##0.00" };
+            }
+            r++;
+        }
+        if (cols.Any(c => c.Sum))
+        {
+            ws.Cell(r, 1).Value = "Toplam";
+            for (int i = 0; i < cols.Length; i++)
+            {
+                if (!cols[i].Sum) continue;
+                var cell = ws.Cell(r, i + 1);
+                cell.FormulaA1 = rows.Count > 0 ? $"SUM({ws.Cell(2, i + 1).Address}:{ws.Cell(r - 1, i + 1).Address})" : "0";
+                cell.Style.NumberFormat.Format = cols[i].T == 'g' ? "#,##0.000" : "#,##0.00";
+            }
+            var tot = ws.Range(r, 1, r, cols.Length);
+            tot.Style.Font.Bold = true; tot.Style.Fill.BackgroundColor = XLColor.FromHtml("#E8EEF0");
+        }
+        ws.SheetView.FreezeRows(1);
+    }
+
+    /// <summary>"önek 05-10-2026 saat 06.20.19.uzantı" (HTML: stampName).</summary>
+    public static string StampName(string prefix, string ext)
+    {
+        var d = DateTime.Now;
+        return $"{prefix} {d:dd-MM-yyyy} saat {d:HH.mm.ss}.{ext}";
+    }
+
+    // ======================= GÜVENLİK =======================
+
+    /// <summary>Otomatik kilit ekranı: şifre doğrulama (HTML: lockForm).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Unlock(string? password)
+    {
+        var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
+        var user = await _db.Users.FindAsync(id);
+        var ok = user != null && _hasher.VerifyHashedPassword(user, user.PasswordHash, password ?? "") != PasswordVerificationResult.Failed;
+        return Json(new { ok });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -101,6 +411,49 @@ public class SettingsController : Controller
             await _db.SaveChangesAsync();
             TempData["Ok"] = "Şifre değiştirildi.";
         }
+        return Back("lock");
+    }
+
+    // ======================= VERİLERİ SIFIRLA =======================
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetEntries()
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var imgs = await _db.OrderRecords.IgnoreQueryFilters().Select(r => r.ImagePath).ToListAsync();
+        _db.OrderExpenses.RemoveRange(await _db.OrderExpenses.ToListAsync());
+        _db.OrderRecords.RemoveRange(await _db.OrderRecords.IgnoreQueryFilters().ToListAsync());
+        _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().ToListAsync());
+        _db.Expenses.RemoveRange(await _db.Expenses.IgnoreQueryFilters().ToListAsync());
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        foreach (var p in imgs) _img.Delete(p);
+        TempData["Ok"] = "Siparişler, ödemeler ve giderler silindi.";
+        return Back(null);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetAll()
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var imgs = await _db.OrderRecords.IgnoreQueryFilters().Select(r => r.ImagePath).ToListAsync();
+        imgs.AddRange(await _db.Customers.IgnoreQueryFilters().Select(c => c.ImagePath).ToListAsync());
+        _db.OrderExpenses.RemoveRange(await _db.OrderExpenses.ToListAsync());
+        _db.OrderRecords.RemoveRange(await _db.OrderRecords.IgnoreQueryFilters().ToListAsync());
+        _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().ToListAsync());
+        _db.Customers.RemoveRange(await _db.Customers.IgnoreQueryFilters().ToListAsync());
+        _db.Expenses.RemoveRange(await _db.Expenses.IgnoreQueryFilters().ToListAsync());
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        foreach (var p in imgs) _img.Delete(p);
+        TempData["Ok"] = "Tüm müşteriler ve giderler silindi.";
+        return Back(null);
+    }
+
+    /// <summary>İşlemden sonra Ayarlar'a, ilgili kart açık olarak dönülür.</summary>
+    IActionResult Back(string? open)
+    {
+        if (open != null) TempData["OpenCard"] = open;
         return RedirectToAction(nameof(Index));
     }
 }

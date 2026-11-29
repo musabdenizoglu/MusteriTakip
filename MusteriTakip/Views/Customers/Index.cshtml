@@ -46,7 +46,7 @@
                         {<span class="cl-bal credit">Alacaklı @Fmt.Usd(-it.Rest)</span>}<span class="muted cl-sub">@(it.LastDate is { } ld ? "son işlem " + Fmt.Date(ld) : "")</span></span>
                     <span class="cl-editcell">
                         <button type="button" class="cl-edit" data-href="@Url.Action("Edit", new { id = c.Id })" title="Müşteri bilgilerini düzenle" aria-label="Müşteri bilgilerini düzenle: @c.Name">✎</button>
-                        <form method="post" asp-action="Delete" asp-route-id="@c.Id" class="inline" data-confirm="&quot;@c.Name&quot; adlı müşteriyi ve tüm kayıtlarını silmek istediğinize emin misiniz? 30 gün içinde Ayarlar → Çöp Kutusu'ndan geri alabilirsiniz."><button type="submit" class="cl-del" title="Müşteriyi sil" aria-label="Müşteriyi sil">✕</button></form>
+                        <form method="post" asp-action="Delete" asp-route-id="@c.Id" class="inline" data-confirm="&quot;@c.Name&quot; adlı müşteriyi ve tüm kayıtlarını silmek istediğinize emin misiniz? 30 gün içinde Admin Paneli → Çöp Kutusu'ndan geri alabilirsiniz."><button type="submit" class="cl-del" title="Müşteriyi sil" aria-label="Müşteriyi sil">✕</button></form>
                     </span>
                 </li>
             }

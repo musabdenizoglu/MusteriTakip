@@ -210,7 +210,8 @@ window.mtHide = function (el, hide) {
         $('#bkChipT').textContent = t; bk.className = 'bk-chip ' + cls;
         bk.title = last ? 'Son yedek: ' + new Date(last).toLocaleString('tr-TR') + ' — tıklayınca şimdi yedek alır' : 'Henüz yedek alınmadı — tıklayınca şimdi yedek alır';
     }
-    $$('a[href*="/Backup/Export"]').forEach(function (a) { if (a !== bk) a.addEventListener('click', function () { store.set('mt_last_backup', String(Date.now())); setTimeout(renderBkChip, 50); }); });
+    $$('a[href*="/Backup/Export"]').forEach(function (a) { if (a !== bk) a.addEventListener('click', function () { if (window.mtBackup) window.mtBackup.markDone(); else store.set('mt_last_backup', String(Date.now())); setTimeout(renderBkChip, 50); }); });
+    window.mtRenderBkChip = renderBkChip;
     renderBkChip();
     // Yedek onay penceresi (HTML: bk-pop) — çipe tıklayınca çipin altında açılır; açılış/kapanış site.css'teki
     // .bk-pop → .bk-pop.open geçişiyle olur (yukarıdan 14px kayarak belirme, 0,18 sn).
@@ -221,7 +222,11 @@ window.mtHide = function (el, hide) {
             if (pop) { close(); return; }
             var last = Number(store.get('mt_last_backup')) || 0;
             pop = document.createElement('div'); pop.className = 'bk-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Yedek onayı');
-            pop.innerHTML = '<div class="bk-pop-t">Şimdi yedek alınsın mı?</div><div class="bk-pop-s">' + (last ? 'Son yedek: ' + new Date(last).toLocaleString('tr-TR') : 'Henüz yedek alınmadı.') + '</div><div class="bk-pop-a"><button type="button" class="btn secondary" id="bkPopNo">Vazgeç</button><button type="button" class="btn" id="bkPopYes">Yedek al</button></div>';
+            pop.innerHTML = '<div class="bk-pop-t">Şimdi yedek alınsın mı?</div><div class="bk-pop-s">' + (last ? 'Son yedek: ' + new Date(last).toLocaleString('tr-TR') : 'Henüz yedek alınmadı.') + '</div><div class="bk-pop-a"><button type="button" class="btn secondary" id="bkPopNo">Vazgeç</button><button type="button" class="btn" id="bkPopYes" aria-expanded="false" aria-controls="bkPopPick">Yedek al</button></div>' +
+                // "Yedek al"a basınca aşağı doğru açılan seçim: resimli / resimsiz
+                '<div class="bk-pop-pick" id="bkPopPick" aria-hidden="true"><div class="bk-pop-pick-in">' +
+                '<button type="button" class="btn" data-bk-img="true" tabindex="-1">Resimlerle</button>' +
+                '<button type="button" class="btn" data-bk-img="false" tabindex="-1">Resimsiz, küçük dosya</button></div></div>';
             document.body.appendChild(pop);
             var r = bk.getBoundingClientRect(), w = Math.min(290, window.innerWidth - 24);
             pop.style.width = w + 'px';
@@ -229,10 +234,27 @@ window.mtHide = function (el, hide) {
             pop.style.left = Math.max(12, Math.min(r.right - w, window.innerWidth - w - 12)) + 'px';
             requestAnimationFrame(function () { if (pop) pop.classList.add('open'); });
             $('#bkPopNo').addEventListener('click', close);
-            $('#bkPopYes').addEventListener('click', function () {
+            var pick = $('#bkPopPick', pop), yes = $('#bkPopYes', pop);
+            yes.addEventListener('click', function () {
+                var on = !pick.classList.contains('open'), inner = pick.firstElementChild;
+                pick.classList.toggle('open', on); pick.setAttribute('aria-hidden', on ? 'false' : 'true');
+                yes.setAttribute('aria-expanded', on ? 'true' : 'false');
+                $$('button', pick).forEach(function (b) { b.tabIndex = on ? 0 : -1; });
+                // Odak animasyon bittikten sonra verilir (ortada verilince akış takılıyordu)
+                if (on) inner.addEventListener('transitionend', function te(ev) {
+                    if (ev.target !== inner || ev.propertyName !== 'transform') return;
+                    inner.removeEventListener('transitionend', te);
+                    var f = $('button', pick); if (f && pop && pick.classList.contains('open')) f.focus({ preventScroll: true });
+                });
+            });
+            pick.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-bk-img]'); if (!b) return;
+                var noImg = b.dataset.bkImg === 'false';
                 close();
+                // Ayarlar → Yedekleme'de klasör seçildiyse oraya yazılır, yoksa İndirilenler'e iner (sayfa değişmez)
+                if (window.mtBackup) { window.mtBackup.now(false, noImg); return; }
                 store.set('mt_last_backup', String(Date.now())); setTimeout(renderBkChip, 50);
-                location.href = bk.href; // dosya iner, sayfa değişmez
+                location.href = bk.href + (noImg ? (bk.href.indexOf('?') < 0 ? '?' : '&') + 'images=false' : '');
             });
             $('#bkPopYes').focus();
         }
@@ -1806,4 +1828,412 @@ window.mtHide = function (el, hide) {
     window.addEventListener('resize', re); document.addEventListener('scroll', re, true);
     // Pencere kapanınca / kart yenilenince balonlar kalmasın
     setInterval(function () { marks.slice().forEach(function (m) { if (!document.contains(m.el)) unmark(m); else place(m); }); }, 300);
+})();
+
+// ================= AYARLAR'IN HER SAYFADA ÇALIŞAN PARÇALARI =================
+// HTML (musteritakip.html): toast, doBackup, OTOMATİK YEDEK, YEDEK KLASÖRÜ, GMAIL İLE GÖNDER, OTOMATİK KİLİT, KISAYOLLAR.
+// Bu ayarlar HTML'deki gibi tarayıcıda (localStorage) tutulur; Ayarlar sayfasındaki kontroller de burada bağlanır.
+(function () {
+    'use strict';
+    var $id = function (id) { return document.getElementById(id); };
+    if (!$id('mainScreen')) return;   // giriş sayfaları
+    function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+
+    // ---------- Bildirim (HTML: toast) ----------
+    var toastT = 0;
+    var toast = window.mtToast = function (msg) {
+        var t = $id('toast'); if (!t) return;
+        t.textContent = msg; t.classList.add('show');
+        clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 3500);
+    };
+    window.mtToken = function () { var i = document.querySelector('input[name="__RequestVerificationToken"]'); return i ? i.value : ''; };
+    // "önek 05-10-2026 saat 06.20.19.uzantı" (HTML: stampName / backupFilename)
+    function stampName(prefix, ext) { var d = new Date(); return prefix + ' ' + pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear() + ' saat ' + pad(d.getHours()) + '.' + pad(d.getMinutes()) + '.' + pad(d.getSeconds()) + '.' + ext; }
+    window.mtStampName = stampName;
+    // Sunucunun verdiği dosya adı (Content-Disposition)
+    window.mtFileNameOf = function (res) {
+        var cd = res.headers.get('Content-Disposition') || '', m = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+        if (m) { try { return decodeURIComponent(m[1]); } catch (e) { } }
+        m = /filename="?([^";]+)"?/i.exec(cd); return m ? m[1] : '';
+    };
+    window.mtSaveBlob = function (name, blob) {
+        var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 3000);
+    };
+
+    // ---------- Küçük anahtar-değer deposu (yedek klasörü tutamacı için IndexedDB) ----------
+    function idb() {
+        return new Promise(function (res) {
+            try { var r = indexedDB.open('mt-mvc', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { res(null); }; }
+            catch (e) { res(null); }
+        });
+    }
+    function idbGet(k) { return idb().then(function (db) { return db ? new Promise(function (res) { try { var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; } catch (e) { res(null); } }) : null; }); }
+    function idbPut(k, v) { return idb().then(function (db) { if (db) return new Promise(function (res) { try { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; } catch (e) { res(); } }); }); }
+
+    // ================= YEDEK AL / OTOMATİK YEDEK =================
+    var LS_AB = 'mt_autobackup';
+    function getAB() {
+        var c = lsGet(LS_AB, null) || {}, chip = 0;
+        try { chip = Number(localStorage.getItem('mt_last_backup')) || 0; } catch (e) { }
+        return { mode: c.mode || 'off', time: c.time || '23:00', last: Math.max(c.last || 0, chip), from: c.from || 0, email: c.email || '' };
+    }
+    function setAB(c) { lsSet(LS_AB, c); }
+    function markDone() {
+        var c = getAB(); c.last = Date.now(); setAB(c);
+        try { localStorage.setItem('mt_last_backup', String(c.last)); } catch (e) { }
+        if (window.mtRenderBkChip) window.mtRenderBkChip();
+        renderAB();
+    }
+    function exportUrl(auto, noImages) {
+        var chip = $id('bkChip'), u = new URL(chip ? chip.getAttribute('href') : '/Backup/Export', location.href);
+        if (auto) u.searchParams.set('auto', 'true');
+        if (noImages) u.searchParams.set('images', 'false');
+        return u.pathname + u.search;
+    }
+
+    // ---- Yedek klasörü (ör. Google Drive) — HTML: backupDir ----
+    var backupDir = null, dirNeedsPerm = false, canPickDir = false;
+    try { canPickDir = typeof window.showDirectoryPicker === 'function' && window.self === window.top; } catch (e) { canPickDir = false; }
+    async function dirPermission(h, ask) {
+        var opts = { mode: 'readwrite' };
+        try {
+            if (await h.queryPermission(opts) === 'granted') return true;
+            if (ask && await h.requestPermission(opts) === 'granted') return true;
+        } catch (e) { }
+        return false;
+    }
+
+    // noImages: resimsiz (küçük) yedek
+    async function doBackup(auto, noImages) {
+        var url = exportUrl(auto, noImages), pre = auto ? 'Otomatik yedek' : 'Yedek', dirNote = '';
+        if (backupDir) {
+            var r = false, fname = '';
+            try {
+                if (!(await dirPermission(backupDir, !auto))) r = 'noperm';
+                else {
+                    var res = await fetch(url, { credentials: 'same-origin' });
+                    if (!res.ok || res.redirected) throw new Error(String(res.status));
+                    fname = window.mtFileNameOf(res) || stampName(auto ? 'musteri-takip-OTOMATIK-yedek' : 'musteri-takip-yedek', 'json');
+                    var blob = await res.blob();
+                    var fh = await backupDir.getFileHandle(fname, { create: true }), w = await fh.createWritable();
+                    await w.write(blob); await w.close();
+                    r = true;
+                }
+            } catch (e) { r = false; }
+            if (r === true) { dirNeedsPerm = false; renderDir(); markDone(); toast(pre + ' "' + backupDir.name + '" klasörüne kaydedildi: ' + fname); return fname; }
+            dirNeedsPerm = (r === 'noperm'); renderDir();
+            dirNote = ' (yedek klasörüne yazılamadı' + (dirNeedsPerm ? ", Admin Paneli'nden izin verin" : '') + ')';
+        }
+        // İndirilenler klasörüne: dosyayı tarayıcı sunucudan doğrudan indirir (sayfa değişmez)
+        try {
+            var a = document.createElement('a'); a.href = url; a.download = ''; document.body.appendChild(a); a.click(); a.remove();
+            markDone();
+            var fn = stampName(auto ? 'musteri-takip-OTOMATIK-yedek' : 'musteri-takip-yedek', 'json');
+            toast(pre + " İndirilenler'e kaydedildi: " + fn + dirNote);
+            return fn;
+        } catch (e) { toast(pre + ' alınamadı.'); return false; }
+    }
+
+    // Bir sonraki yedeğin zamanı (ms). Kapalıysa null.
+    function nextBackupAt(c) {
+        var ref = Math.max(c.last || 0, c.from || 0) || Date.now();
+        if (c.mode === '12h') return ref + 12 * 3600 * 1000;
+        if (c.mode === 'daily') {
+            var hm = (c.time || '23:00').split(':').map(function (n) { return parseInt(n, 10) || 0; });
+            var base = new Date(ref), d = new Date(base); d.setHours(hm[0], hm[1], 0, 0);
+            if (d.getTime() <= base.getTime()) d.setDate(d.getDate() + 1);
+            return d.getTime();
+        }
+        return null;
+    }
+    function fmtWhen(ms) {
+        var d = new Date(ms), now = new Date(), hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+        var day0 = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+        var diff = Math.round((day0(d) - day0(now)) / 86400000);
+        if (diff === 0) return 'bugün ' + hm;
+        if (diff === 1) return 'yarın ' + hm;
+        if (diff === -1) return 'dün ' + hm;
+        return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + hm;
+    }
+    function renderAB() {
+        var sel = $id('abMode'); if (!sel) return;
+        var c = getAB();
+        sel.value = c.mode;
+        $id('abTime').value = c.time;
+        $id('abTimeWrap').style.display = c.mode === 'daily' ? '' : 'none';
+        var parts = [c.last ? 'Son yedek: ' + fmtWhen(c.last) : 'Henüz yedek alınmadı'], nx = nextBackupAt(c);
+        if (nx) parts.push('Sonraki otomatik yedek: ' + (nx <= Date.now() ? 'şimdi' : fmtWhen(nx)));
+        $id('abStatus').textContent = parts.join(' · ');
+    }
+    var abBusy = false;
+    async function checkAutoBackup() {
+        if (abBusy) return;
+        var c = getAB(); if (c.mode === 'off') return;
+        var nx = nextBackupAt(c);
+        if (nx && Date.now() >= nx) { abBusy = true; try { await doBackup(true); } finally { abBusy = false; } }
+    }
+    function onAbChange() {
+        var c = getAB(), prev = c.mode;
+        c.mode = $id('abMode').value; c.time = $id('abTime').value || '23:00';
+        if (c.mode !== prev && c.mode !== 'off') c.from = Date.now();   // yeni açıldıysa sayaç şimdiden başlasın (hemen indirmesin)
+        setAB(c); renderAB();
+        toast(c.mode === 'off' ? 'Otomatik yedek kapatıldı.' : 'Otomatik yedek ayarlandı.');
+    }
+
+    function renderDir() {
+        var info = $id('abDirInfo'); if (!info) return;
+        var btn = $id('abDirBtn'), perm = $id('abDirPermBtn'), clr = $id('abDirClear');
+        if (!canPickDir) {
+            info.textContent = 'İndirilenler klasörü. (Klasör seçimi bu tarayıcıda desteklenmiyor; programı Chrome veya Edge ile açın.)';
+            btn.style.display = 'none'; perm.style.display = 'none'; clr.style.display = 'none';
+            return;
+        }
+        btn.style.display = '';
+        if (backupDir) {
+            info.innerHTML = '';
+            var b = document.createElement('b'); b.textContent = '📁 ' + backupDir.name;
+            info.append(b, document.createTextNode(dirNeedsPerm ? ' — yazma izni gerekiyor' : ' klasörü'));
+            btn.textContent = '📁 Başka klasör seç';
+            perm.style.display = dirNeedsPerm ? '' : 'none';
+            clr.style.display = '';
+        } else {
+            info.textContent = 'İndirilenler klasörü';
+            btn.textContent = '📁 Klasör seç (ör. Google Drive)';
+            perm.style.display = 'none'; clr.style.display = 'none';
+        }
+    }
+    async function loadBackupDir() {
+        try { backupDir = await idbGet('backupDir'); } catch (e) { backupDir = null; }
+        if (backupDir) { try { dirNeedsPerm = (await backupDir.queryPermission({ mode: 'readwrite' })) !== 'granted'; } catch (e) { dirNeedsPerm = true; } }
+        renderDir();
+    }
+
+    window.mtBackup = { now: doBackup, markDone: markDone, render: renderAB };
+    setInterval(function () { checkAutoBackup(); renderAB(); }, 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkAutoBackup(); });
+    loadBackupDir().then(function () { setTimeout(checkAutoBackup, 3000); });
+
+    // ---- Ayarlar → Yedekleme kontrolleri ----
+    if ($id('abMode')) {
+        $id('abMode').addEventListener('change', onAbChange);
+        $id('abTime').addEventListener('change', onAbChange);
+        // "Yedek al": resimli / resimsiz seçimi aşağı doğru açılır, seçince kapanır
+        var nowBtn = $id('abNowBtn'), pick = $id('abNowPick');
+        function setPick(on) {
+            pick.classList.toggle('open', on); pick.setAttribute('aria-hidden', on ? 'false' : 'true');
+            nowBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+            pick.querySelectorAll('button').forEach(function (b) { b.tabIndex = on ? 0 : -1; });
+        }
+        nowBtn.addEventListener('click', function () { setPick(!pick.classList.contains('open')); });
+        pick.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-bk-img]'); if (!b) return;
+            setPick(false);
+            doBackup(false, b.dataset.bkImg === 'false');
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pick.classList.contains('open')) setPick(false); });
+        document.addEventListener('mousedown', function (e) { if (pick.classList.contains('open') && !e.target.closest('.ab-now-wrap')) setPick(false); });
+        renderAB();
+        $id('abDirBtn').addEventListener('click', async function () {
+            var h;
+            try { h = await window.showDirectoryPicker({ id: 'mt-yedek', mode: 'readwrite' }); }
+            catch (e) { if (e && e.name !== 'AbortError') toast('Klasör seçilemedi: bu klasöre izin verilmiyor olabilir. Başka bir klasör deneyin.'); return; }
+            backupDir = h;
+            dirNeedsPerm = !(await dirPermission(h, true));
+            try { await idbPut('backupDir', h); } catch (e) { }
+            renderDir();
+            toast('Yedekler artık "' + h.name + '" klasörüne kaydedilecek.');
+        });
+        $id('abDirPermBtn').addEventListener('click', async function () {
+            if (!backupDir) return;
+            dirNeedsPerm = !(await dirPermission(backupDir, true));
+            renderDir();
+            toast(dirNeedsPerm ? 'İzin verilmedi.' : 'İzin verildi. Yedekler "' + backupDir.name + '" klasörüne yazılacak.');
+        });
+        $id('abDirClear').addEventListener('click', async function () {
+            backupDir = null; dirNeedsPerm = false;
+            try { await idbPut('backupDir', null); } catch (e) { }
+            renderDir();
+            toast("Yedekler yine İndirilenler klasörüne kaydedilecek.");
+        });
+        // ---- Gmail ile gönder ----
+        var em = $id('abEmail');
+        em.value = getAB().email || '';
+        em.addEventListener('change', function () { var c = getAB(); c.email = em.value.trim(); setAB(c); });
+        $id('abMailBtn').addEventListener('click', async function () {
+            var email = em.value.trim(), c = getAB(); c.email = email; setAB(c);
+            var d = new Date(), when = d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            var body = 'Müşteri Takip yedek dosyası ektedir (' + when + ').\n\nDosya adı: ' + stampName('musteri-takip-yedek', 'json') + '\n';
+            var url = 'https://mail.google.com/mail/?view=cm&fs=1' + (email ? '&to=' + encodeURIComponent(email) : '') +
+                '&su=' + encodeURIComponent('Müşteri Takip yedeği ' + when) + '&body=' + encodeURIComponent(body);
+            // Pencere açılır pencere engeline takılmasın diye tıklama anında açılır
+            var w = null; try { w = window.open(url, '_blank'); } catch (e) { w = null; }
+            var fn = await doBackup(false);
+            if (fn) toast('Gmail açıldı. "' + fn + '" dosyasını e-postaya sürükleyip gönderin.');
+            if (!w) toast("Gmail penceresi açılamadı. Yedek kaydedildi; Gmail'de yeni e-postaya dosyayı ekleyin.");
+        });
+    }
+
+    // ================= OTOMATİK KİLİT =================
+    var LS_LOCK = 'mt_lock', ls = $id('lockScreen');
+    function lockMinutes() { var v = lsGet(LS_LOCK, null); return v === null || v === undefined ? 10 : Number(v) || 0; }
+    function isLocked() { return !!ls && ls.classList.contains('open'); }
+    var lastAct = Date.now(), lastSaved = 0;
+    function otherAct() { try { return Number(localStorage.getItem('mt_act')) || 0; } catch (e) { return 0; } }
+    function touch() {
+        if (isLocked()) return;
+        lastAct = Date.now();
+        if (lastAct - lastSaved > 5000) { lastSaved = lastAct; try { localStorage.setItem('mt_act', String(lastAct)); } catch (e) { } }
+    }
+    function showLock(on) {
+        if (!ls) return;
+        ls.classList.toggle('open', on); ls.setAttribute('aria-hidden', on ? 'false' : 'true');
+        if (on) { $id('lockPass').value = ''; $id('lockError').textContent = ''; setTimeout(function () { $id('lockPass').focus(); }, 50); }
+    }
+    function lockApp() {
+        if (!ls || isLocked()) return;
+        var u = $id('fmUser'); if (u) u.classList.remove('open');
+        try { localStorage.setItem('mt_locked', '1'); } catch (e) { }
+        showLock(true);
+    }
+    function unlockApp() {
+        try { localStorage.removeItem('mt_locked'); } catch (e) { }
+        showLock(false); lastSaved = 0; touch();
+    }
+    if (ls) {
+        // Program kapalıyken süre dolduysa açılışta kilitli gelir
+        var m0 = lockMinutes(), prevAct = otherAct();
+        if (isLocked()) showLock(true);
+        else if (m0 > 0 && prevAct && Date.now() - prevAct > m0 * 60000) lockApp();
+        touch();
+        ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'].forEach(function (ev) { document.addEventListener(ev, touch, { passive: true, capture: true }); });
+        $id('lockForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var fd = new FormData(); fd.append('password', $id('lockPass').value); fd.append('__RequestVerificationToken', window.mtToken());
+            var ok = false;
+            try { var r = await fetch(ls.dataset.unlock, { method: 'POST', body: fd, credentials: 'same-origin' }); ok = r.ok && !r.redirected && (await r.json()).ok; } catch (x) { ok = false; }
+            if (ok) { unlockApp(); return; }
+            $id('lockError').textContent = 'Şifre yanlış. Tekrar deneyin.';
+            $id('lockPass').select();
+        });
+        $id('lockLogout').addEventListener('click', function () {
+            try { localStorage.removeItem('mt_locked'); } catch (e) { }
+            var f = $id('logoutForm'); if (f) f.submit(); else location.href = '/Account/Login';
+        });
+        var lb = $id('lockBtn'); if (lb) lb.addEventListener('click', function (e) { e.stopPropagation(); lockApp(); });
+        setInterval(function () {
+            var m = lockMinutes();
+            if (m > 0 && !isLocked() && Date.now() - Math.max(lastAct, otherAct()) > m * 60000) lockApp();
+        }, 15000);
+        // Başka sekmede kilitlenir / açılırsa bu sekme de uysun
+        window.addEventListener('storage', function (e) { if (e.key === 'mt_locked') showLock(e.newValue === '1'); });
+        // Kilitliyken klavye arka sayfaya ulaşmasın (Backspace ile geri gitme, kısayollar…)
+        document.addEventListener('keydown', function (e) {
+            if (isLocked() && !ls.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); }
+        }, true);
+    }
+    // Ayarlar → Güvenlik
+    var lm = $id('lockMin');
+    if (lm) {
+        lm.value = String(lockMinutes());
+        lm.addEventListener('change', function () {
+            lsSet(LS_LOCK, Number(this.value));
+            toast(Number(this.value) ? 'Program ' + this.value + ' dakika kullanılmazsa kilitlenecek.' : 'Otomatik kilit kapatıldı.');
+        });
+    }
+
+    // ================= KISAYOLLAR =================
+    function clickSel(sel) { var el = document.querySelector(sel); if (el) el.click(); }
+    function openModal(url) { var a = document.createElement('a'); a.href = url; a.setAttribute('data-modal', ''); a.hidden = true; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 0); }
+    var SC_ACTIONS = [
+        { id: 'order', name: 'Yeni Sipariş', def: 'Alt+N', run: function () { clickSel('#fmSide [data-k="order"]'); } },
+        { id: 'newcust', name: 'Müşteri Kaydı', def: 'Alt+M', run: function () { clickSel('#fmSide [data-k="newcust"]'); } },
+        { id: 'select', name: 'Müşteriler', def: 'Alt+S', run: function () { clickSel('#fmSide .fm-kid[data-k="cust"]'); } },
+        { id: 'kasa', name: 'Kasa', def: 'Alt+K', run: function () { clickSel('#fmSide [data-k="kasa"]'); } },
+        { id: 'gider', name: 'Giderler', def: 'Alt+G', run: function () { clickSel('#fmSide [data-k="gider"]'); } },
+        { id: 'rapor', name: 'Raporlar', def: 'Alt+R', run: function () { clickSel('#fmSide [data-k="rapor"]'); } },
+        { id: 'ayar', name: 'Admin Paneli', def: 'Alt+A', run: function () { clickSel('#fmSide [data-k="ayar"]'); } },
+        { id: 'home', name: 'Ana Sayfa', def: 'Alt+H', run: function () { clickSel('#fmSide .fm-item[data-k="home"]'); } },
+        {
+            id: 'odeme', name: 'Ödeme Ekle', def: 'Alt+O', run: function () {
+                var b = $id('openPayModalBtn') || $id('kasaOpenPayBtn');
+                if (b) b.click(); else openModal('/Payments/Create?fromKasa=true');
+            }
+        },
+        {
+            id: 'arama', name: 'Hızlı Aramaya Git', def: 'Alt+Q', run: function () {
+                var el = ['kasaSearch', 'homeRecentSearch', 'custSearch', 'gsInput'].map($id).filter(function (x) { return x && x.offsetParent; })[0];
+                if (el) { el.focus(); if (el.select) el.select(); }
+            }
+        },
+        { id: 'yedek', name: 'Yedek Al', def: 'Alt+Y', run: function () { doBackup(false); } }
+    ];
+    var LS_SC = 'mt_shortcuts';
+    function getShortcuts() {
+        var st = lsGet(LS_SC, null), out = {};
+        SC_ACTIONS.forEach(function (a) { out[a.id] = (st && Object.prototype.hasOwnProperty.call(st, a.id)) ? st[a.id] : a.def; });
+        return out;
+    }
+    function setShortcuts(map) { lsSet(LS_SC, map); }
+    function comboOf(e) {
+        var k = e.key;
+        if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph', 'CapsLock', 'Tab'].indexOf(k) >= 0) return null;
+        var key;
+        if (/^F\d{1,2}$/.test(k)) key = k;
+        else if (e.code && /^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
+        else if (e.code && /^Digit\d$/.test(e.code)) key = e.code.slice(5);
+        else if (k === ' ') key = 'Space';
+        else if (k.length === 1) key = k.toLocaleUpperCase('tr-TR');
+        else key = k;
+        return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + key;
+    }
+    var scWaiting = null;
+    function renderShortcuts() {
+        var wrap = $id('scList'); if (!wrap) return;
+        var map = getShortcuts(); wrap.innerHTML = '';
+        SC_ACTIONS.forEach(function (a) {
+            var nm = document.createElement('span'); nm.className = 'sc-name'; nm.textContent = a.name;
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'sc-key' + (map[a.id] ? '' : ' empty');
+            b.textContent = map[a.id] || 'Atanmadı';
+            b.addEventListener('click', function () { document.querySelectorAll('.sc-key.wait').forEach(function (x) { x.classList.remove('wait'); }); scWaiting = a.id; b.classList.add('wait'); b.textContent = 'Bir tuşa basın…'; });
+            var x = document.createElement('button'); x.type = 'button'; x.className = 'sc-clear'; x.title = 'Kısayolu kaldır'; x.textContent = '✕';
+            x.addEventListener('click', function () { var m = getShortcuts(); m[a.id] = ''; setShortcuts(m); scWaiting = null; renderShortcuts(); });
+            wrap.append(nm, b, x);
+        });
+    }
+    if ($id('scResetBtn')) $id('scResetBtn').addEventListener('click', function () {
+        try { localStorage.removeItem(LS_SC); } catch (e) { }
+        scWaiting = null; renderShortcuts(); toast('Varsayılan kısayollar geri yüklendi.');
+    });
+    renderShortcuts();
+    function typing(el) {
+        if (!el) return false;
+        var t = (el.tagName || '').toLowerCase();
+        return el.isContentEditable || t === 'textarea' || t === 'select' || (t === 'input' && !/^(button|submit|reset|checkbox|radio|file)$/i.test(el.type || ''));
+    }
+    document.addEventListener('keydown', function (e) {
+        if (scWaiting) {
+            e.preventDefault(); e.stopPropagation();
+            if (e.key === 'Escape') { scWaiting = null; renderShortcuts(); return; }
+            var m = getShortcuts();
+            if (e.key === 'Delete' || e.key === 'Backspace') { m[scWaiting] = ''; setShortcuts(m); scWaiting = null; renderShortcuts(); return; }
+            var combo = comboOf(e); if (!combo) return;
+            Object.keys(m).forEach(function (id) {
+                if (id !== scWaiting && m[id] === combo) { m[id] = ''; var a = SC_ACTIONS.filter(function (z) { return z.id === id; })[0]; toast(combo + ' artık "' + (a ? a.name : id) + '" için kullanılmıyor.'); }
+            });
+            m[scWaiting] = combo; setShortcuts(m); scWaiting = null; renderShortcuts();
+            return;
+        }
+        if (e.repeat || isLocked() || document.querySelector('.confirm-modal.open, .img-modal.open')) return;
+        var combo2 = comboOf(e); if (!combo2) return;
+        // Değiştirici tuşsuz kısayollar yazı yazarken çalışmasın
+        if (!e.ctrlKey && !e.altKey && !/^F\d/.test(e.key) && typing(document.activeElement)) return;
+        var map = getShortcuts();
+        var act = SC_ACTIONS.filter(function (a) { return map[a.id] && map[a.id] === combo2; })[0];
+        if (!act) return;
+        e.preventDefault(); e.stopPropagation();
+        act.run();
+    }, true);
 })();

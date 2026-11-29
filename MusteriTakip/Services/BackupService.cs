@@ -110,47 +110,8 @@ public class BackupService
             {
                 foreach (var r in recs.EnumerateArray())
                 {
-                    var rec = new OrderRecord
-                    {
-                        Code = Cut(Str(r, "code"), 24),
-                        Model = Cut(Str(r, "model") is { Length: > 0 } m ? m : "—", 160),
-                        Kind = ParseKind(Str(r, "kind")),
-                        Date = ParseDate(Str(r, "date")),
-                        Price = Dec(r, "price"),
-                        IsDebt = Bool(r, "debt"),
-                        IsOpening = Bool(r, "opening"),
-                        MumGram = Dec(r, "mumGram"),
-                        MumIscilik = Dec(r, "mumIscilik"),
-                        GumusGram = Dec(r, "gumusGram"),
-                        GumusUsd = Dec(r, "gumusUsd"),
-                        AltinGram = Dec(r, "altinGram"),
-                        AltinMilyem = Dec(r, "altinMilyem"),
-                        AltinCikis = Dec(r, "altinCikis"),
-                        AltinIscilik = Dec(r, "altinIscilik"),
-                        Cizim = Dec(r, "cizim"),
-                        Note = Cut(Str(r, "note"), 2000),
-                        EditNote = Cut(Str(r, "editNote"), 2000),
-                        ArchDevirYear = (int?)Dec(r, "archDevir"),
-                        LegacyId = Cut(Str(r, "id"), 40),
-                        CreatedAt = FromLegacyId(Str(r, "id")) ?? DateTime.UtcNow,
-                        EditedAt = FromMs(Dec(r, "editedAt")),
-                        UpdatedAt = FromMs(Dec(r, "updatedAt"))
-                    };
-                    if (r.TryGetProperty("calc", out var calc) && calc.ValueKind == JsonValueKind.Object)
-                    {
-                        rec.SnapMumGrFiyat = Dec(calc, "mumGrFiyat");
-                        rec.SnapGumusGrFiyat = Dec(calc, "gumusGrFiyat");
-                        rec.SnapAltinGrFiyat = Dec(calc, "altinGrFiyat");
-                        rec.SnapUsdTry = Dec(calc, "usdTry");
-                        rec.SnapGramAltinTl = Dec(calc, "gramAltinTl");
-                        var t = Str(calc, "tarih");
-                        if (!string.IsNullOrEmpty(t)) rec.SnapDate = ParseDate(t);
-                    }
-                    if (r.TryGetProperty("expenses", out var exs) && exs.ValueKind == JsonValueKind.Array)
-                        foreach (var e in exs.EnumerateArray())
-                            rec.Expenses.Add(new OrderExpense { Description = Cut(Str(e, "desc"), 160) ?? "", Amount = Dec(e, "amount") ?? 0m });
-                    var rimg = Str(r, "image");
-                    if (!string.IsNullOrEmpty(rimg)) { rec.ImagePath = await _img.SaveDataUrlAsync(rimg, "orders"); if (rec.ImagePath != null) res.Images++; }
+                    var rec = await ParseRecordAsync(r);
+                    if (rec.ImagePath != null) res.Images++;
                     cust.Records.Add(rec);
                     res.Records++;
                 }
@@ -160,33 +121,7 @@ public class BackupService
             {
                 foreach (var p in pays.EnumerateArray())
                 {
-                    var pt = Str(p, "payType");
-                    var pay = new Payment
-                    {
-                        Date = ParseDate(Str(p, "date")),
-                        Amount = Dec(p, "amount") ?? 0m,
-                        Kind = ParseKind(Str(p, "kind")) ?? (pt is "usd" or "tl" or "eur" && !(Dec(p, "goldEq") > 0) && p.TryGetProperty("kind", out _) ? null : IslemTuru.Altin),
-                        PayType = pt switch { "gr" => OdemeTuru.Gram, "hurda" => OdemeTuru.Gram, "tl" => OdemeTuru.Tl, "usd" => OdemeTuru.Usd, "eur" => OdemeTuru.Eur, _ => OdemeTuru.Yok },
-                        // Havale ödeme şekli kullanılmıyor: yedekte havale olarak gelen ödeme Nakit sayılır
-                        Method = Cut(Str(p, "method") is { Length: > 0 } me && !me.Contains("Havale", StringComparison.OrdinalIgnoreCase) ? me : "Nakit", 40),
-                        Gram = Dec(p, "gram"),
-                        GoldPrice = Dec(p, "goldPrice"),
-                        Tl = Dec(p, "tl"),
-                        Rate = Dec(p, "rate"),
-                        Eur = Dec(p, "eur"),
-                        EurRate = Dec(p, "eurRate"),
-                        HurdaGr = Dec(p, "hurdaGr"),
-                        HurdaMil = Dec(p, "hurdaMil"),
-                        HurdaHas = Dec(p, "hurdaHas"),
-                        GoldEq = Dec(p, "goldEq"),
-                        GoldEqPrice = Dec(p, "goldEqPrice"),
-                        Note = Cut(Str(p, "note"), 1000),
-                        ArchDevirYear = (int?)Dec(p, "archDevir"),
-                        LegacyId = Cut(Str(p, "id"), 40),
-                        CreatedAt = FromLegacyId(Str(p, "id")) ?? DateTime.UtcNow
-                    };
-                    if (pt == "hurda") pay.Method = "Hurda altın";
-                    cust.Payments.Add(pay);
+                    cust.Payments.Add(ParsePayment(p));
                     res.Payments++;
                 }
             }
@@ -201,26 +136,258 @@ public class BackupService
         {
             foreach (var e in exps.EnumerateArray())
             {
-                var tagName = Str(e, "tag");
-                var tag = EnsureTag(tags, tagName);
-                _db.Expenses.Add(new Expense
-                {
-                    Tag = tag,
-                    TagName = tag?.Name,
-                    Name = Cut(Str(e, "name"), 160),
-                    Note = Cut(Str(e, "note"), 500),
-                    Amount = Dec(e, "amount") ?? 0m,
-                    Rate = Dec(e, "rate"),
-                    Date = ParseDate(Str(e, "date")),
-                    LegacyId = Cut(Str(e, "id"), 40),
-                    CreatedAt = FromLegacyId(Str(e, "id")) ?? DateTime.UtcNow
-                });
+                _db.Expenses.Add(ParseExpense(e, tags));
                 res.Expenses++;
             }
         }
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
         return res;
+    }
+
+    async Task<OrderRecord> ParseRecordAsync(JsonElement r)
+    {
+        var rec = new OrderRecord
+        {
+            Code = Cut(Str(r, "code"), 24),
+            Model = Cut(Str(r, "model") is { Length: > 0 } m ? m : "—", 160),
+            Kind = ParseKind(Str(r, "kind")),
+            Date = ParseDate(Str(r, "date")),
+            Price = Dec(r, "price"),
+            IsDebt = Bool(r, "debt"),
+            IsOpening = Bool(r, "opening"),
+            MumGram = Dec(r, "mumGram"),
+            MumIscilik = Dec(r, "mumIscilik"),
+            GumusGram = Dec(r, "gumusGram"),
+            GumusUsd = Dec(r, "gumusUsd"),
+            AltinGram = Dec(r, "altinGram"),
+            AltinMilyem = Dec(r, "altinMilyem"),
+            AltinCikis = Dec(r, "altinCikis"),
+            AltinIscilik = Dec(r, "altinIscilik"),
+            Cizim = Dec(r, "cizim"),
+            Note = Cut(Str(r, "note"), 2000),
+            EditNote = Cut(Str(r, "editNote"), 2000),
+            ArchDevirYear = (int?)Dec(r, "archDevir"),
+            LegacyId = Cut(Str(r, "id"), 40),
+            CreatedAt = FromMs(Dec(r, "createdAt")) ?? FromLegacyId(Str(r, "id")) ?? DateTime.UtcNow,
+            EditedAt = FromMs(Dec(r, "editedAt")),
+            UpdatedAt = FromMs(Dec(r, "updatedAt"))
+        };
+        if (r.TryGetProperty("calc", out var calc) && calc.ValueKind == JsonValueKind.Object)
+        {
+            rec.SnapMumGrFiyat = Dec(calc, "mumGrFiyat");
+            rec.SnapGumusGrFiyat = Dec(calc, "gumusGrFiyat");
+            rec.SnapAltinGrFiyat = Dec(calc, "altinGrFiyat");
+            rec.SnapUsdTry = Dec(calc, "usdTry");
+            rec.SnapGramAltinTl = Dec(calc, "gramAltinTl");
+            var t = Str(calc, "tarih");
+            if (!string.IsNullOrEmpty(t)) rec.SnapDate = ParseDate(t);
+        }
+        if (r.TryGetProperty("expenses", out var exs) && exs.ValueKind == JsonValueKind.Array)
+            foreach (var e in exs.EnumerateArray())
+                rec.Expenses.Add(new OrderExpense { Description = Cut(Str(e, "desc"), 160) ?? "", Amount = Dec(e, "amount") ?? 0m });
+        var rimg = Str(r, "image");
+        if (!string.IsNullOrEmpty(rimg)) rec.ImagePath = await _img.SaveDataUrlAsync(rimg, "orders");
+        return rec;
+    }
+
+    static Payment ParsePayment(JsonElement p)
+    {
+        var pt = Str(p, "payType");
+        var pay = new Payment
+        {
+            Date = ParseDate(Str(p, "date")),
+            Amount = Dec(p, "amount") ?? 0m,
+            Kind = ParseKind(Str(p, "kind")) ?? (pt is "usd" or "tl" or "eur" && !(Dec(p, "goldEq") > 0) && p.TryGetProperty("kind", out _) ? null : IslemTuru.Altin),
+            PayType = pt switch { "gr" => OdemeTuru.Gram, "hurda" => OdemeTuru.Gram, "tl" => OdemeTuru.Tl, "usd" => OdemeTuru.Usd, "eur" => OdemeTuru.Eur, _ => OdemeTuru.Yok },
+            // Havale ödeme şekli kullanılmıyor: yedekte havale olarak gelen ödeme Nakit sayılır
+            Method = Cut(Str(p, "method") is { Length: > 0 } me && !me.Contains("Havale", StringComparison.OrdinalIgnoreCase) ? me : "Nakit", 40)!,
+            Gram = Dec(p, "gram"),
+            GoldPrice = Dec(p, "goldPrice"),
+            Tl = Dec(p, "tl"),
+            Rate = Dec(p, "rate"),
+            Eur = Dec(p, "eur"),
+            EurRate = Dec(p, "eurRate"),
+            HurdaGr = Dec(p, "hurdaGr"),
+            HurdaMil = Dec(p, "hurdaMil"),
+            HurdaHas = Dec(p, "hurdaHas"),
+            GoldEq = Dec(p, "goldEq"),
+            GoldEqPrice = Dec(p, "goldEqPrice"),
+            Note = Cut(Str(p, "note"), 1000),
+            ArchDevirYear = (int?)Dec(p, "archDevir"),
+            LegacyId = Cut(Str(p, "id"), 40),
+            CreatedAt = FromMs(Dec(p, "createdAt")) ?? FromLegacyId(Str(p, "id")) ?? DateTime.UtcNow
+        };
+        if (pt == "hurda") pay.Method = "Hurda altın";
+        return pay;
+    }
+
+    Expense ParseExpense(JsonElement e, List<ExpenseTag> tags)
+    {
+        var tag = EnsureTag(tags, Str(e, "tag"));
+        return new Expense
+        {
+            Tag = tag,
+            TagName = tag?.Name,
+            Name = Cut(Str(e, "name"), 160),
+            Note = Cut(Str(e, "note"), 500),
+            Amount = Dec(e, "amount") ?? 0m,
+            Rate = Dec(e, "rate"),
+            Date = ParseDate(Str(e, "date")),
+            LegacyId = Cut(Str(e, "id"), 40),
+            CreatedAt = FromMs(Dec(e, "createdAt")) ?? FromLegacyId(Str(e, "id")) ?? DateTime.UtcNow
+        };
+    }
+
+    // ======================= YIL ARŞİVİ =======================
+
+    static string RecKey(OrderRecord r) => r.LegacyId ?? "r_" + r.Id;
+    static string PayKey(Payment p) => p.LegacyId ?? "p_" + new DateTimeOffset(DateTime.SpecifyKind(p.CreatedAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+    static string ExpKey(Expense e) => e.LegacyId ?? "e_" + e.Id;
+    static string CustKey(Customer c) => c.LegacyId ?? "c_" + c.Id;
+
+    /// <summary>Arşivlenebilecek yıllar: içinde devir olmayan sipariş/ödeme ya da gider bulunan, bu yıldan önceki yıllar.</summary>
+    public async Task<List<int>> ArchiveYearsAsync()
+    {
+        var cy = Dates.Today.Year;
+        var ys = new HashSet<int>();
+        ys.UnionWith(await _db.OrderRecords.Where(r => r.ArchDevirYear == null && r.Date.Year < cy).Select(r => r.Date.Year).Distinct().ToListAsync());
+        ys.UnionWith(await _db.Payments.Where(p => p.ArchDevirYear == null && p.Date.Year < cy).Select(p => p.Date.Year).Distinct().ToListAsync());
+        ys.UnionWith(await _db.Expenses.Where(e => e.Date.Year < cy).Select(e => e.Date.Year).Distinct().ToListAsync());
+        return ys.OrderBy(y => y).ToList();
+    }
+
+    /// <summary>Arşivlenecek kayıt sayıları (onay mesajı için).</summary>
+    public async Task<(int recs, int pays, int exps)> ArchiveCountsAsync(int year) =>
+        (await _db.OrderRecords.CountAsync(r => r.ArchDevirYear == null && r.Date.Year == year),
+         await _db.Payments.CountAsync(p => p.ArchDevirYear == null && p.Date.Year == year),
+         await _db.Expenses.CountAsync(e => e.Date.Year == year));
+
+    /// <summary>
+    /// HTML: archBtn — yılın siparişleri, ödemeleri ve giderleri bir dosyaya yazılıp programdan çıkarılır;
+    /// her müşterinin o yıldan kalan bakiyesi (dolar ve altın hesabı ayrı ayrı) 31 Aralık tarihli "Devir" olarak kalır.
+    /// </summary>
+    public async Task<(byte[] json, int recs, int pays, int exps)> ArchiveYearAsync(int year, string saveDir)
+    {
+        var customers = await _db.Customers
+            .Include(c => c.Records.Where(r => r.ArchDevirYear == null && r.Date.Year == year)).ThenInclude(r => r.Expenses)
+            .Include(c => c.Payments.Where(p => p.ArchDevirYear == null && p.Date.Year == year))
+            .AsSplitQuery().ToListAsync();
+        var expenses = await _db.Expenses.Where(e => e.Date.Year == year).ToListAsync();
+
+        var outCustomers = new List<object>();
+        int nR = 0, nP = 0;
+        foreach (var c in customers.Where(c => c.Records.Count > 0 || c.Payments.Count > 0))
+        {
+            var recs = new List<object>();
+            foreach (var r in c.Records) recs.Add(await RecordJsonAsync(r, true));
+            outCustomers.Add(new Dictionary<string, object?>
+            {
+                ["id"] = CustKey(c), ["name"] = c.Name, ["phone"] = c.Phone ?? "", ["image"] = null,
+                ["records"] = recs, ["payments"] = c.Payments.Select(PaymentJson).ToList()
+            });
+            nR += c.Records.Count; nP += c.Payments.Count;
+        }
+        var data = new Dictionary<string, object?>
+        {
+            ["app"] = "musteri-takip", ["version"] = 1, ["archive"] = year.ToString(CultureInfo.InvariantCulture),
+            ["exportedAt"] = DateTime.UtcNow.ToString("o"),
+            ["customers"] = outCustomers,
+            ["expenses"] = expenses.Select(ExpenseJson).ToList()
+        };
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(data);
+
+        // Dosya indirilmeden önce sunucuda da bir kopyası saklanır: indirme yarım kalsa bile arşiv kaybolmaz
+        Directory.CreateDirectory(saveDir);
+        await File.WriteAllBytesAsync(Path.Combine(saveDir, $"musteri-takip-arsiv-{year}_{DateTime.Now:yyyyMMdd-HHmmss}.json"), bytes);
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var images = new List<string?>();
+        var stamp = DateTime.UtcNow;
+        foreach (var c in customers.Where(c => c.Records.Count > 0 || c.Payments.Count > 0))
+        {
+            var net = Math.Round(c.Records.Sum(r => r.Price ?? 0m) - c.Payments.Sum(LedgerService.PayUsd), 2);
+            var gold = Math.Round(c.Records.Sum(LedgerService.RecGoldOut) - c.Payments.Sum(LedgerService.GoldPaid), 3);
+            images.AddRange(c.Records.Select(r => r.ImagePath));
+            _db.OrderRecords.RemoveRange(c.Records.ToList());
+            _db.Payments.RemoveRange(c.Payments.ToList());
+
+            var date = new DateOnly(year, 12, 31);
+            var model = $"Devir ({year} arşivi)";
+            decimal? debtUsd = net > 0.004m ? net : null, debtGold = gold > 0.0004m ? gold : null;
+            if (debtUsd != null || debtGold != null)
+                _db.OrderRecords.Add(new OrderRecord { CustomerId = c.Id, Model = model, IsDebt = true, Date = date, Price = debtUsd, AltinCikis = debtGold, ArchDevirYear = year, CreatedAt = stamp });
+            if (net < -0.004m)
+                _db.Payments.Add(new Payment { CustomerId = c.Id, Date = date, Amount = -net, Kind = null, PayType = OdemeTuru.Usd, Method = "Nakit", Note = model, ArchDevirYear = year, CreatedAt = stamp });
+            if (gold < -0.0004m)
+                _db.Payments.Add(new Payment { CustomerId = c.Id, Date = date, Amount = 0m, Kind = IslemTuru.Altin, PayType = OdemeTuru.Gram, Gram = -gold, Method = "Nakit", Note = model, ArchDevirYear = year, CreatedAt = stamp });
+        }
+        _db.Expenses.RemoveRange(expenses);
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        foreach (var p in images) _img.Delete(p);
+        return (bytes, nR, nP, expenses.Count);
+    }
+
+    /// <summary>Dosyanın yıl arşivi olup olmadığını ve yılını döndürür (geçersizse null).</summary>
+    public static string? ArchiveYearOf(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Object && Str(root, "app") == "musteri-takip" && root.TryGetProperty("customers", out var c) && c.ValueKind == JsonValueKind.Array
+            ? Str(root, "archive") is { Length: > 0 } y ? y : null : null;
+
+    /// <summary>HTML: mergeArchive — arşivdeki kayıtlar mevcutların yanına eklenir, o yılın devir kayıtları kaldırılır; hiçbir şey silinmez.</summary>
+    public async Task<(int recs, int pays, int exps, string year)> MergeArchiveAsync(Stream json)
+    {
+        using var doc = await JsonDocument.ParseAsync(json, new JsonDocumentOptions { AllowTrailingCommas = true });
+        var root = doc.RootElement;
+        var ys = ArchiveYearOf(root) ?? throw new InvalidDataException("Bu dosya bir Müşteri Takip arşivi değil. Yıl arşivi olarak kaydedilmiş dosyayı seçin.");
+        int.TryParse(ys, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year);
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var all = await _db.Customers.IgnoreQueryFilters().Include(c => c.Records).Include(c => c.Payments).AsSplitQuery().ToListAsync();
+        var tags = await _db.ExpenseTags.ToListAsync();
+        int nR = 0, nP = 0, nE = 0;
+        foreach (var ac in root.GetProperty("customers").EnumerateArray())
+        {
+            var id = Str(ac, "id");
+            var name = Fmt.Upper(Str(ac, "name"));
+            var c = all.FirstOrDefault(x => id != null && CustKey(x) == id && x.DeletedAt == null)
+                    ?? all.FirstOrDefault(x => x.Name == name && x.DeletedAt == null);
+            if (c == null)
+            {
+                if (name == "") continue;
+                c = new Customer { Name = Cut(name, 120)!, Phone = Cut(Str(ac, "phone"), 40), LegacyId = Cut(id, 40), CreatedAt = FromLegacyId(id) ?? DateTime.UtcNow };
+                _db.Customers.Add(c); all.Add(c);
+            }
+            // O yılın devir kayıtları kaldırılır (arşivdeki asıl kayıtlar geri geliyor)
+            foreach (var r in c.Records.Where(r => r.ArchDevirYear == year).ToList()) { _db.OrderRecords.Remove(r); c.Records.Remove(r); }
+            foreach (var p in c.Payments.Where(p => p.ArchDevirYear == year).ToList()) { _db.Payments.Remove(p); c.Payments.Remove(p); }
+            var rk = c.Records.Select(RecKey).ToHashSet();
+            var pk = c.Payments.Select(PayKey).ToHashSet();
+            if (ac.TryGetProperty("records", out var recs) && recs.ValueKind == JsonValueKind.Array)
+                foreach (var r in recs.EnumerateArray())
+                {
+                    if (Str(r, "id") is { } rid && !rk.Add(rid)) continue;
+                    c.Records.Add(await ParseRecordAsync(r)); nR++;
+                }
+            if (ac.TryGetProperty("payments", out var pays) && pays.ValueKind == JsonValueKind.Array)
+                foreach (var p in pays.EnumerateArray())
+                {
+                    if (Str(p, "id") is { } pid && !pk.Add(pid)) continue;
+                    c.Payments.Add(ParsePayment(p)); nP++;
+                }
+        }
+        if (root.TryGetProperty("expenses", out var exps) && exps.ValueKind == JsonValueKind.Array)
+        {
+            var ek = (await _db.Expenses.IgnoreQueryFilters().ToListAsync()).Select(ExpKey).ToHashSet();
+            foreach (var e in exps.EnumerateArray())
+            {
+                if (Str(e, "id") is { } eid && !ek.Add(eid)) continue;
+                _db.Expenses.Add(ParseExpense(e, tags)); nE++;
+            }
+        }
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return (nR, nP, nE, ys);
     }
 
     ExpenseTag? EnsureTag(List<ExpenseTag> tags, string? name)
@@ -259,67 +426,11 @@ public class BackupService
         {
             var recs = new List<object>();
             foreach (var r in c.Records.OrderByDescending(r => r.Date))
-            {
-                recs.Add(new Dictionary<string, object?>
-                {
-                    ["id"] = r.LegacyId ?? "r_" + r.Id,
-                    ["image"] = includeImages ? await _img.ReadAsDataUrlAsync(r.ImagePath) : null,
-                    ["code"] = r.Code,
-                    ["model"] = r.Model,
-                    ["kind"] = r.Kind == null ? null : Fmt.KindText(r.Kind),
-                    ["date"] = Fmt.InputDate(r.Date),
-                    ["price"] = r.Price,
-                    ["debt"] = r.IsDebt ? true : null,
-                    ["opening"] = r.IsOpening ? true : null,
-                    ["mumGram"] = r.MumGram,
-                    ["mumIscilik"] = r.MumIscilik,
-                    ["gumusGram"] = r.GumusGram,
-                    ["gumusUsd"] = r.GumusUsd,
-                    ["altinGram"] = r.AltinGram,
-                    ["altinMilyem"] = r.AltinMilyem,
-                    ["altinCikis"] = r.AltinCikis,
-                    ["altinIscilik"] = r.AltinIscilik,
-                    ["cizim"] = r.Cizim,
-                    ["note"] = r.Note,
-                    ["editNote"] = r.EditNote,
-                    ["archDevir"] = r.ArchDevirYear,
-                    ["expenses"] = r.Expenses.Select(e => new { desc = e.Description, amount = e.Amount }).ToList(),
-                    ["calc"] = new
-                    {
-                        mumGrFiyat = r.SnapMumGrFiyat,
-                        gumusGrFiyat = r.SnapGumusGrFiyat,
-                        altinGrFiyat = r.SnapAltinGrFiyat,
-                        tarih = Fmt.InputDate(r.SnapDate),
-                        usdTry = r.SnapUsdTry,
-                        gramAltinTl = r.SnapGramAltinTl
-                    }
-                });
-            }
-            var pays = c.Payments.OrderByDescending(p => p.Date).Select(p => new Dictionary<string, object?>
-            {
-                ["id"] = p.LegacyId ?? "p_" + new DateTimeOffset(DateTime.SpecifyKind(p.CreatedAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds(),
-                ["amount"] = p.Amount,
-                ["date"] = Fmt.InputDate(p.Date),
-                ["kind"] = Fmt.KindText(p.Kind),
-                ["note"] = p.Note ?? "",
-                ["method"] = p.Method,
-                ["payType"] = p.PayType switch { OdemeTuru.Gram => "gr", OdemeTuru.Tl => "tl", OdemeTuru.Usd => "usd", OdemeTuru.Eur => "eur", _ => null },
-                ["gram"] = p.Gram,
-                ["tl"] = p.Tl,
-                ["rate"] = p.Rate,
-                ["eur"] = p.Eur,
-                ["eurRate"] = p.EurRate,
-                ["goldPrice"] = p.GoldPrice,
-                ["hurdaGr"] = p.HurdaGr,
-                ["hurdaMil"] = p.HurdaMil,
-                ["hurdaHas"] = p.HurdaHas,
-                ["goldEq"] = p.GoldEq,
-                ["goldEqPrice"] = p.GoldEqPrice,
-                ["archDevir"] = p.ArchDevirYear
-            }).ToList();
+                recs.Add(await RecordJsonAsync(r, includeImages));
+            var pays = c.Payments.OrderByDescending(p => p.Date).Select(PaymentJson).ToList();
             outCustomers.Add(new Dictionary<string, object?>
             {
-                ["id"] = c.LegacyId ?? "c_" + c.Id,
+                ["id"] = CustKey(c),
                 ["name"] = c.Name,
                 ["phone"] = c.Phone ?? "",
                 ["email"] = c.Email ?? "",
@@ -337,16 +448,7 @@ public class BackupService
             ["version"] = 1,
             ["exportedAt"] = DateTime.UtcNow.ToString("o"),
             ["customers"] = outCustomers,
-            ["expenses"] = expenses.Select(e => new
-            {
-                id = e.LegacyId ?? "e_" + e.Id,
-                name = e.Name ?? "",
-                note = e.Note ?? "",
-                tag = e.TagName ?? "",
-                amount = e.Amount,
-                rate = e.Rate,
-                date = Fmt.InputDate(e.Date)
-            }).ToList(),
+            ["expenses"] = expenses.Select(ExpenseJson).ToList(),
             ["settings"] = new
             {
                 mumGrFiyat = settings.MumGrFiyat,
@@ -358,6 +460,82 @@ public class BackupService
         };
         return JsonSerializer.SerializeToUtf8Bytes(data, new JsonSerializerOptions { WriteIndented = false });
     }
+
+    async Task<Dictionary<string, object?>> RecordJsonAsync(OrderRecord r, bool includeImages) => new()
+    {
+        ["id"] = RecKey(r),
+        ["image"] = includeImages ? await _img.ReadAsDataUrlAsync(r.ImagePath) : null,
+        ["code"] = r.Code,
+        ["model"] = r.Model,
+        ["kind"] = r.Kind == null ? null : Fmt.KindText(r.Kind),
+        ["date"] = Fmt.InputDate(r.Date),
+        ["price"] = r.Price,
+        ["debt"] = r.IsDebt ? true : null,
+        ["opening"] = r.IsOpening ? true : null,
+        ["mumGram"] = r.MumGram,
+        ["mumIscilik"] = r.MumIscilik,
+        ["gumusGram"] = r.GumusGram,
+        ["gumusUsd"] = r.GumusUsd,
+        ["altinGram"] = r.AltinGram,
+        ["altinMilyem"] = r.AltinMilyem,
+        ["altinCikis"] = r.AltinCikis,
+        ["altinIscilik"] = r.AltinIscilik,
+        ["cizim"] = r.Cizim,
+        ["note"] = r.Note,
+        ["editNote"] = r.EditNote,
+        ["archDevir"] = r.ArchDevirYear,
+        ["createdAt"] = Ms(r.CreatedAt),
+        ["editedAt"] = r.EditedAt is { } ed ? Ms(ed) : null,
+        ["updatedAt"] = r.UpdatedAt is { } ud ? Ms(ud) : null,
+        ["expenses"] = r.Expenses.Select(e => new { desc = e.Description, amount = e.Amount }).ToList(),
+        ["calc"] = new
+        {
+            mumGrFiyat = r.SnapMumGrFiyat,
+            gumusGrFiyat = r.SnapGumusGrFiyat,
+            altinGrFiyat = r.SnapAltinGrFiyat,
+            tarih = Fmt.InputDate(r.SnapDate),
+            usdTry = r.SnapUsdTry,
+            gramAltinTl = r.SnapGramAltinTl
+        }
+    };
+
+    static Dictionary<string, object?> PaymentJson(Payment p) => new()
+    {
+        ["id"] = PayKey(p),
+        ["amount"] = p.Amount,
+        ["date"] = Fmt.InputDate(p.Date),
+        ["kind"] = Fmt.KindText(p.Kind),
+        ["note"] = p.Note ?? "",
+        ["method"] = p.Method,
+        ["payType"] = p.PayType switch { OdemeTuru.Gram => "gr", OdemeTuru.Tl => "tl", OdemeTuru.Usd => "usd", OdemeTuru.Eur => "eur", _ => null },
+        ["gram"] = p.Gram,
+        ["tl"] = p.Tl,
+        ["rate"] = p.Rate,
+        ["eur"] = p.Eur,
+        ["eurRate"] = p.EurRate,
+        ["goldPrice"] = p.GoldPrice,
+        ["hurdaGr"] = p.HurdaGr,
+        ["hurdaMil"] = p.HurdaMil,
+        ["hurdaHas"] = p.HurdaHas,
+        ["goldEq"] = p.GoldEq,
+        ["goldEqPrice"] = p.GoldEqPrice,
+        ["archDevir"] = p.ArchDevirYear,
+        ["createdAt"] = Ms(p.CreatedAt)
+    };
+
+    static long Ms(DateTime utc) => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+
+    static object ExpenseJson(Expense e) => new
+    {
+        id = ExpKey(e),
+        name = e.Name ?? "",
+        note = e.Note ?? "",
+        tag = e.TagName ?? "",
+        amount = e.Amount,
+        rate = e.Rate,
+        date = Fmt.InputDate(e.Date),
+        createdAt = Ms(e.CreatedAt)
+    };
 
     // ======================= JSON yardımcıları =======================
 

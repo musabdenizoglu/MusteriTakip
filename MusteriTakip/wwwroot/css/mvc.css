@@ -96,3 +96,43 @@ html body :is(.cust-head, .cust-toolbar .cust-tools) .trash-qa .qa-i svg { width
 html body #activeCustBox.in-cari .cust-tools .trash-qa { display: none !important; }
 @media (max-width: 760px) { html body .cust-toolbar .cust-tools:has(.trash-qa) { width: auto; margin-left: auto; } }
 html[data-skin="kurumsal"] body #panelSelectCust .cust-head .trash-qa { order: 2; margin: 0 !important; }
+
+/* ---- Ayarlar (HTML: #panelAyarlar) ---- */
+/* Kilit ekranı açık pencerelerin ve sol menünün de üstünde dursun */
+html body #lockScreen { z-index: 10100; }
+html body #toast { z-index: 10060; pointer-events: none; }
+/* Ayarlar'daki formlar HTML'deki div'lerin yerini tutar: düzeni bozmasın */
+#panelAyarlar form.settings-row, #panelAyarlar form.reset-form, #panelAyarlar .tr-b form, #panelAyarlar form.exptag-chip { margin: 0; }
+#panelAyarlar form.exptag-chip { display: inline-flex; }
+#panelAyarlar .reset-actions form { display: flex; }
+#panelAyarlar .store-row form { display: contents; }
+/* Bu sürümün sayfa düzeni Kurumsal Mavi'ye göre hazırlandı: diğer temalar seçilemez */
+#panelAyarlar .theme-opt:disabled { opacity: .5; cursor: not-allowed; }
+#panelAyarlar .theme-opt:disabled:hover { border-color: var(--line); }
+#panelAyarlar .pw-box .settings-row .field { max-width: 240px; }
+/* Yedekleme → "Yedek al": iki seçenek aşağı doğru kayarak açılır */
+/* Yedekleme → "Yedek al": iki seçenek düğmenin hemen altında, alt alta, aşağı doğru kayarak açılır */
+#panelAyarlar .ab-now-wrap { position: relative; }
+#panelAyarlar .ab-pick { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+    opacity: 0; visibility: hidden; transform: translateY(-10px); clip-path: inset(0 0 100% 0); pointer-events: none;
+    transition: opacity .2s ease, transform .28s ease, clip-path .28s ease, visibility 0s linear .28s; }
+#panelAyarlar .ab-pick.open { opacity: 1; visibility: visible; transform: none; clip-path: inset(0 -20px -20px -20px); pointer-events: auto;
+    transition: opacity .2s ease, transform .28s ease, clip-path .28s ease, visibility 0s; }
+#panelAyarlar .ab-pick .btn { margin: 0; white-space: nowrap; justify-content: flex-start; box-shadow: 0 6px 16px rgba(0, 0, 0, .14); }
+/* Üst çubuk yedek kartı (bk-pop) → "Yedek al": resimli / resimsiz seçimi aşağı doğru kayarak açılır */
+/* Kartın boyu hiç değişmez (yeniden düzen/gölge çizimi yok): seçenekler kartın hemen altında ayrı bir küçük
+   kart olarak durur ve yalnızca transform + opacity ile (ekran kartında) yukarıdan aşağı kayarak açılır.
+   Dış kutu sabit boyutlu bir "pencere"dir (overflow:hidden); içteki kart onun içinde -100%'den 0'a kayar. */
+html body .bk-pop .bk-pop-pick { position: absolute; left: -19px; right: -19px; top: calc(100% + 1px); padding: 6px 18px 26px;
+    overflow: hidden; pointer-events: none; visibility: hidden; transition: visibility 0s linear .36s; }
+html body .bk-pop .bk-pop-pick.open { pointer-events: auto; visibility: visible; transition: visibility 0s; }
+html body .bk-pop .bk-pop-pick-in { display: flex; flex-direction: column; gap: 8px; padding: 0;
+    background: none; border: 0; border-radius: 0; box-shadow: none;
+    transform: translate3d(0, calc(-100% - 8px), 0); opacity: 0; backface-visibility: hidden; will-change: transform, opacity;
+    transition: transform .36s cubic-bezier(.22, 1, .36, 1), opacity .24s ease; }
+html body .bk-pop .bk-pop-pick.open .bk-pop-pick-in { transform: translate3d(0, 0, 0); opacity: 1; }
+html body .bk-pop .bk-pop-pick .btn { margin: 0; width: 100%; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { html body .bk-pop .bk-pop-pick-in { transition-duration: .001ms !important; } }
+/* Açılan seçim kartın kenarında kesilmesin */
+#panelAyarlar .card.acc.open > .acc-body > .acc-inner:has(.ab-pick.open) { overflow: visible; }
+#panelAyarlar #abNowBtn[aria-expanded="true"] { border-color: var(--fm-blue, var(--teal)); color: var(--fm-blue, var(--teal)); }

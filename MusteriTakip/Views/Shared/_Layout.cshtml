@@ -85,7 +85,8 @@
                     <span class="av">@(display.Length > 0 ? display[..1] : "?")</span><span class="car"></span>
                     <div class="fm-umenu">
                         <b>@display</b><small>Yönetici</small>
-                        <form method="post" asp-controller="Account" asp-action="Logout"><button type="submit" data-a="out">Çıkış yap</button></form>
+                        <button type="button" data-a="lock" id="lockBtn" title="Programı kilitle (şifreyle açılır)">🔒 Kilitle</button>
+                        <form method="post" asp-controller="Account" asp-action="Logout" id="logoutForm"><button type="submit" data-a="out">Çıkış yap</button></form>
                     </div>
                 </div>
             </div>
@@ -137,7 +138,7 @@
                 <a class="fm-kid@(On("rapor"))" data-k="rapor" asp-controller="Reports" asp-action="Index">Raporlar</a>
             </div>
         </div>
-        <a class="fm-item@(On("ayar"))" data-k="ayar" asp-controller="Settings" asp-action="Index"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"></path></svg><span class="fm-lbl">Ayarlar</span></a>
+        <a class="fm-item@(On("ayar"))" data-k="ayar" asp-controller="Settings" asp-action="Index"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"></path></svg><span class="fm-lbl">Admin Paneli</span></a>
         <div class="fm-sp"></div>
         <a class="fm-item small" asp-controller="Backup" asp-action="Index"><svg viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"></path></svg><span class="fm-lbl">Yedeği Yükle</span></a>
     </nav>
@@ -181,6 +182,25 @@
     <div class="note-pop follow note2" id="noteFollow2" hidden aria-hidden="true"></div>
     <div class="note-pop note2" id="notePop2" hidden role="tooltip"></div>
     <div class="note-pop" id="notePop" hidden role="tooltip"><button type="button" class="np-x" id="notePopX" aria-label="Kapat">✕</button><div id="notePopText"></div></div>
+
+    @* Otomatik kilit (HTML: #lockScreen) — Ayarlar → Güvenlik'teki süre boyunca kullanılmazsa açılır *@
+    <div class="lock-screen" id="lockScreen" aria-hidden="true" data-unlock="@Url.Action("Unlock", "Settings")">
+        <form class="login-card lock-card-box" id="lockForm" autocomplete="off">
+            <div class="lock-ico" aria-hidden="true">🔒</div>
+            <h1>Program kilitlendi</h1>
+            <p class="sub" id="lockUser">Kullanıcı: @userName</p>
+            <label for="lockPass">Şifre</label>
+            <input type="password" id="lockPass" autocomplete="current-password">
+            <div class="error" id="lockError"></div>
+            <button type="submit" class="btn block">Kilidi aç</button>
+            <div class="switch-mode"><button type="button" id="lockLogout">Başka kullanıcıyla giriş yap</button></div>
+        </form>
+    </div>
+    <script>
+        // Kilitliyken sayfa açıldıysa (yenileme / başka sayfaya geçiş) içerik görünmeden kilit ekranı açılır
+        try { if (localStorage.getItem("mt_locked") === "1") { var ls = document.getElementById("lockScreen"); ls.classList.add("open"); ls.setAttribute("aria-hidden", "false"); } } catch (e) { }
+    </script>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/ui-polish.js" asp-append-version="true"></script>

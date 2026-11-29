@@ -24,6 +24,7 @@ builder.Services.AddScoped<CodeService>();
 builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<BackupService>();
 builder.Services.AddScoped<SettingsService>();
+builder.Services.AddScoped<TrashService>();
 
 // ---- Giriş (çerez) ----
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

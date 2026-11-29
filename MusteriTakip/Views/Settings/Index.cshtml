@@ -1,83 +1,460 @@
 @model SettingsVm
 @{
-    ViewData["Title"] = "Ayarlar";
+    // musteritakip.html → #panelAyarlar: Genel Ayarlar · Arşiv ve Yedekleme · Tema · Güvenlik · Çöp Kutusu · Kısayol Ata · Verileri Sıfırla
+    ViewData["Title"] = "Admin Paneli";
+    var open = TempData["OpenCard"] as string ?? Context.Request.Query["open"].ToString();
+    var openCard = open switch { "prices" or "tags" or "shop" => "general", "" => "", var x => x };
+    var pricesSaved = TempData["PricesSaved"] as string == "1";
+    var here = Url.Action("Index") + "?open=trash";
+    string Kind(string t) => t switch { "customer" => "Müşteri", "record" => "Sipariş", "debt" => "Borç", "payment" => "Ödeme", _ => "Gider" };
+    var trashN = Model.Trash.Count;
 }
-<div class="card">
-    <h2>Genel Ayarlar</h2>
+<div class="home-panel active" id="panelAyarlar" data-open="@openCard">
 
-    <div class="gs-box">
-        <div class="gs-head">Fiyatlar ve İşçilikler</div>
-        <form method="post" asp-action="SavePrices" class="settings-row">
-            <div class="wcell set-cell"><label for="mumGrFiyat">Mum gr fiyatı ($)</label><input type="number" id="mumGrFiyat" name="mumGrFiyat" value="@Fmt.Input(Model.MumGrFiyat)" min="0" step="0.01" placeholder="0,00" /></div>
-            <div class="wcell set-cell"><label for="gumusGrFiyat">Gümüş gr fiyatı ($)</label><input type="number" id="gumusGrFiyat" name="gumusGrFiyat" value="@Fmt.Input(Model.GumusGrFiyat)" min="0" step="0.01" placeholder="0,00" /></div>
-            <div class="wcell set-cell"><label for="altinGrFiyat">Altın işçilik ($/gr)</label><input type="number" id="altinGrFiyat" name="altinGrFiyat" value="@Fmt.Input(Model.AltinGrFiyat)" min="0" step="0.01" placeholder="0,00" /></div>
-            <button type="submit" class="btn settings-save">Kaydet</button>
-        </form>
-        <p class="field-hint">Siparişte Mum/Gümüş/Altın gramı girildiğinde dolar karşılığı bu fiyatlarla otomatik hesaplanır; fiyat bir üst tam dolara yuvarlanır. Her sipariş, kayıt anındaki fiyatları saklar.</p>
-    </div>
-
-    <div class="gs-box">
-        <div class="gs-head">Gider Etiketleri</div>
-        <form method="post" asp-action="AddTag" class="settings-row">
-            <div class="field ab-field"><label for="tagName">Yeni gider etiketi</label><input type="text" id="tagName" name="name" placeholder="Örn. Kira, Fatura, Malzeme" autocomplete="off" /></div>
-            <button type="submit" class="btn settings-save">Ekle</button>
-        </form>
-        <div class="exptag-list">
-            @foreach (var t in Model.Tags)
-            {
-                <form method="post" asp-action="DeleteTag" asp-route-id="@t.Id" class="kind-tag exptag-chip" data-confirm="“@t.Name” etiketi silinsin mi? (Eski giderlerde adı kalır.)">
-                    @t.Name <button type="submit" title="Sil">✕</button>
+    <div class="card" data-card="general">
+        <h2>Genel Ayarlar</h2>
+        <div class="gs-box">
+            <div class="gs-head">Fiyatlar ve İşçilikler</div>
+            <div class="gs-body">
+                <form method="post" asp-action="SavePrices" class="settings-row" id="pricesForm">
+                    <div class="wcell set-cell"><label for="setMumGrFiyat">Mum gr fiyatı ($)</label><input type="number" id="setMumGrFiyat" name="mumGrFiyat" value="@Fmt.Input(Model.MumGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
+                    <div class="wcell set-cell"><label for="setGumusGrFiyat">Gümüş gr fiyatı ($)</label><input type="number" id="setGumusGrFiyat" name="gumusGrFiyat" value="@Fmt.Input(Model.GumusGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
+                    <div class="wcell set-cell"><label for="setAltinGrFiyat">Altın işçilik ($)</label><input type="number" id="setAltinGrFiyat" name="altinGrFiyat" value="@Fmt.Input(Model.AltinGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
+                    <button type="submit" class="btn save-record settings-save" id="settingsSaveBtn">Kaydet</button>
                 </form>
-            }
+                <p class="field-hint" id="settingsSaved">@(pricesSaved ? "✓ Kaydedildi" : "")</p>
+            </div>
+        </div>
+        <div class="gs-box">
+            <div class="gs-head">Gider Etiketleri</div>
+            <div class="gs-body">
+                <p class="field-hint">Buraya eklediğiniz her etiket Giderler sayfasında <b>Gider türü</b> olarak seçilebilir.</p>
+                <form method="post" asp-action="AddTag" class="settings-row">
+                    <div class="field ab-field"><label for="expTagInput">Yeni gider etiketi</label><input type="text" id="expTagInput" name="name" placeholder="Örn. Kira, Fatura, Malzeme" autocomplete="off" maxlength="60"></div>
+                    <button type="submit" class="btn save-record settings-save" id="expTagAddBtn">Ekle</button>
+                </form>
+                <div class="exptag-list" id="expTagList">@foreach (var t in Model.Tags)
+                    {<form method="post" asp-action="DeleteTag" asp-route-id="@t.Id" class="kind-tag k-gider exptag-chip">@t.Name<button type="submit" aria-label="@t.Name etiketini sil">✕</button></form>}</div>
+            </div>
+        </div>
+        <div class="gs-box">
+            <div class="gs-head">İşyeri Adı</div>
+            <div class="gs-body">
+                <form method="post" asp-action="SaveShop" class="settings-row">
+                    <div class="field" style="max-width:340px;"><label for="setShopName" style="font-weight:600;">Üst başlıkta görünecek ad</label><input type="text" id="setShopName" name="shopName" value="@Model.ShopName" placeholder="Örn. Selim Kuyumculuk" maxlength="60"></div>
+                    <div class="field" style="max-width:240px;"><label for="setWatermark" style="font-weight:600;">Fotoğraf filigranı</label><input type="text" id="setWatermark" name="watermarkBrand" value="@Model.WatermarkBrand" placeholder="ARTE DESIGN" maxlength="40"></div>
+                    <button type="submit" class="btn save-record settings-save" id="shopSaveBtn">Kaydet</button>
+                </form>
+                <p class="field-hint">Üst başlıkta, sekme adında ve yazdırılan hesap ekstrelerinde görünür. Boş bırakırsanız "Müşteri Takip" yazar.</p>
+            </div>
         </div>
     </div>
 
-    <div class="gs-box">
-        <div class="gs-head">İşyeri Adı ve Filigran</div>
-        <form method="post" asp-action="SaveShop" class="settings-row">
-            <div class="field"><label for="shopName">Üst başlıkta görünecek ad</label><input type="text" id="shopName" name="shopName" value="@Model.ShopName" maxlength="60" placeholder="Örn. Selim Kuyumculuk" /></div>
-            <div class="field"><label for="watermarkBrand">Fotoğraf filigranı</label><input type="text" id="watermarkBrand" name="watermarkBrand" value="@Model.WatermarkBrand" maxlength="40" placeholder="ARTE DESIGN" /></div>
-            <button type="submit" class="btn settings-save">Kaydet</button>
-        </form>
+    <div class="card store-card" data-card="store">
+        <h2>Arşiv ve Yedekleme</h2>
+        <div class="gs-box">
+            <div class="gs-head">Depolama</div>
+            <div class="gs-body">
+                <div class="store-stats" id="storeStats">
+                    <div><span>Toplam veri</span><b>@Model.TotalData</b></div>
+                    <div><span>Resimler</span><b>@Model.ImageText</b></div>
+                    <div><span>Kayıt</span><b>@Model.EntryCount</b></div>
+                    <div><span>Çöp kutusu</span><b>@trashN</b></div>
+                </div>
+                <div class="store-row">
+                    <button type="button" class="btn secondary" id="shrinkImgBtn" data-list="@Url.Action("Images")" data-put="@Url.Action("ReplaceImage")">🗜 Resimleri küçült</button>
+                    <span class="field-hint" id="shrinkInfo">Eski resimleri yeniden sıkıştırır (en fazla 800 piksel). Ekranda fark edilmez, yer yarı yarıya azalır.</span>
+                </div>
+            </div>
+        </div>
+        <div class="gs-box">
+            <div class="gs-head">Arşiv</div>
+            <div class="gs-body">
+                <div class="store-row">
+                    <select id="archYear" aria-label="Arşivlenecek yıl">
+                        @if (Model.ArchiveYears.Count == 0)
+                        {
+                            <option value="">Eski yıl yok</option>
+                        }
+                        @foreach (var y in Model.ArchiveYears)
+                        {
+                            <option value="@y">@y</option>
+                        }
+                    </select>
+                    <button type="button" class="btn secondary" id="archBtn" disabled="@(Model.ArchiveYears.Count == 0)" data-info="@Url.Action("ArchiveInfo")" data-post="@Url.Action("Archive")">📦 Yılı arşivle</button>
+                    <button type="button" class="btn secondary" id="archRestoreBtn">↩ Arşivi geri yükle</button>
+                    <form method="post" asp-action="ArchiveRestore" enctype="multipart/form-data" id="archForm"><input type="file" id="archFile" name="file" accept=".json,application/json" style="display:none;"></form>
+                </div>
+                <p class="field-hint">Arşivlenen yılın siparişleri, ödemeleri ve giderleri ayrı bir dosyaya kaydedilip programdan çıkarılır. Müşterilerin o yıldan kalan borcu "Devir" olarak kalır. Çöp kutusundakiler 30 gün sonra kendiliğinden temizlenir.</p>
+            </div>
+        </div>
+        <div class="gs-box">
+            <div class="gs-head">Yedekleme</div>
+            <div class="gs-body">
+                <p class="field-hint">Uygulama açıkken seçtiğiniz zamanda yedek dosyası kendiliğinden aşağıdaki yedek klasörüne (seçilmediyse İndirilenler'e) kaydedilir. O saatte uygulama kapalıysa, bir sonraki açılışta hemen alınır.</p>
+                <div class="settings-row">
+                    <div class="field ab-field">
+                        <label for="abMode">Sıklık</label>
+                        <select id="abMode">
+                            <option value="off">Kapalı</option>
+                            <option value="12h">12 saatte bir</option>
+                            <option value="daily">Her gün</option>
+                        </select>
+                    </div>
+                    <div class="field ab-field" id="abTimeWrap"><label for="abTime">Saat</label><input type="time" id="abTime" value="23:00"></div>
+                    <div class="ab-now-wrap">
+                        <button type="button" class="btn secondary settings-save" id="abNowBtn" aria-expanded="false" aria-controls="abNowPick">⬇ Yedek al</button>
+                        @* "Yedek al"a basınca altında aşağı doğru açılan seçim *@
+                        <div class="ab-pick" id="abNowPick" aria-hidden="true">
+                            <button type="button" class="btn" data-bk-img="true" tabindex="-1">⬇ Yedek Al (resimlerle)</button>
+                            <button type="button" class="btn" data-bk-img="false" tabindex="-1">⬇ Yedek Al (resimsiz, küçük dosya)</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn secondary settings-save" id="abLoadBtn">⬆ Yedeği yükle</button>
+                    <form method="post" asp-controller="Backup" asp-action="Import" enctype="multipart/form-data" id="bkLoadForm" hidden>
+                        <input type="file" name="file" id="bkLoadFile" accept=".json,application/json" multiple>
+                        <input type="hidden" name="replaceAll" value="true">
+                        <input type="hidden" name="returnUrl" value="@(Url.Action("Index") + "?open=store")">
+                    </form>
+                    <button type="button" class="btn secondary settings-save" id="setXlsxBtn" data-xlsx="@Url.Action("Excel")">⬇ Tüm verileri Excel'e aktar</button>
+                </div>
+                <p class="field-hint" id="abStatus"></p>
+                <div class="restore-opt ab-box">
+                    <div class="restore-h">Yedeklerin kaydedileceği yer</div>
+                    <div class="restore-info" id="abDirInfo">İndirilenler klasörü</div>
+                    <div class="ab-btns">
+                        <button type="button" class="btn secondary" id="abDirBtn">📁 Klasör seç (ör. Google Drive)</button>
+                        <button type="button" class="btn save-record" id="abDirPermBtn" style="display:none;">Klasöre izin ver</button>
+                        <button type="button" class="btn secondary" id="abDirClear" style="display:none;">İndirilenler'e geri dön</button>
+                    </div>
+                    <p class="field-hint">Google Drive'a otomatik yedek için bilgisayara <b>Google Drive</b> masaüstü uygulamasını kurun. Sonra burada Drive klasörünü (ör. <b>G:\Drive'ım</b>) seçin. Yedekler o klasöre yazılır, Drive uygulaması da onları hesabınıza yükler.</p>
+                </div>
+                <div class="restore-opt ab-box">
+                    <div class="restore-h">E-postayla gönder (Gmail)</div>
+                    <div class="ab-btns">
+                        <input type="email" id="abEmail" placeholder="ornek@gmail.com" autocomplete="email">
+                        <button type="button" class="btn secondary" id="abMailBtn">✉ Yedeği Gmail ile gönder</button>
+                    </div>
+                    <p class="field-hint">Yedek dosyası kaydedilir ve Gmail'de bu adrese hazır bir e-posta açılır. Kaydedilen dosyayı e-postaya sürükleyip <b>Gönder</b>'e basın.</p>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="gs-box">
-        <div class="gs-head">Görünüm</div>
+    <div class="card theme-card" data-card="theme">
+        <h2>Tema</h2>
+        <p class="field-hint">Seçtiğiniz tasarım hemen uygulanır ve hatırlanır.</p>
+        @* HTML: MT_THEMES. Bu sürümün sayfa düzeni (sol menü, üst çubuk) Kurumsal Mavi'ye göre kuruludur. *@
         <div class="theme-grid" id="themeGrid">
-            <button type="button" class="theme-opt" data-theme-key="orijinal"><span class="theme-sw" style="background:#F6F3EC"><i style="background:#2E6F5E"></i><i style="background:#C98A2B"></i></span><span class="theme-name">Orijinal <span class="tick">✓</span></span></button>
-            <button type="button" class="theme-opt" data-theme-key="lacivert"><span class="theme-sw" style="background:#F2F4F8"><i style="background:#1F3B70"></i><i style="background:#C08A2E"></i></span><span class="theme-name">Lacivert <span class="tick">✓</span></span></button>
-            <button type="button" class="theme-opt" data-theme-key="kurumsal"><span class="theme-sw" style="background:#EFF0F3"><i style="background:#0072BC"></i><i style="background:#005A96"></i></span><span class="theme-name">Kurumsal Mavi <span class="tick">✓</span></span></button>
-            <button type="button" class="theme-opt" data-theme-key="zumrut"><span class="theme-sw" style="background:#EEF2EF"><i style="background:#0F5A47"></i><i style="background:#9C5E40"></i></span><span class="theme-name">Zümrüt <span class="tick">✓</span></span></button>
+            <button type="button" class="theme-opt" data-theme="orijinal" aria-pressed="false" disabled title="Bu sürümün sayfa düzeni Kurumsal Mavi temasına göre hazırlandı"><span class="theme-sw" style="background:#F6F3EC"><i style="background:#22282A;width:60%"></i><i style="background:#2E6F5E;width:85%"></i><i style="background:#C98A2B;width:40%"></i></span><span class="theme-name"><span>Orijinal</span><span class="tick">✓</span></span></button>
+            <button type="button" class="theme-opt" data-theme="lacivert" aria-pressed="false" disabled title="Bu sürümün sayfa düzeni Kurumsal Mavi temasına göre hazırlandı"><span class="theme-sw" style="background:#F2F4F8"><i style="background:#16213A;width:60%"></i><i style="background:#1F3B70;width:85%"></i><i style="background:#C08A2E;width:40%"></i></span><span class="theme-name"><span>Lacivert</span><span class="tick">✓</span></span></button>
+            <button type="button" class="theme-opt active" data-theme="kurumsal" aria-pressed="true"><span class="theme-sw" style="background:#EFF0F3"><i style="background:#4A4A4A;width:60%"></i><i style="background:#0072BC;width:85%"></i><i style="background:#005A96;width:40%"></i></span><span class="theme-name"><span>Kurumsal Mavi</span><span class="tick">✓</span></span></button>
         </div>
         <h3 class="fs-title">Yazı boyutu</h3>
-        <div class="fs-seg" id="fsSeg">
-            <button type="button" class="fs-opt" data-fs="n"><span>A</span> Normal</button>
-            <button type="button" class="fs-opt" data-fs="l"><span>A</span> Büyük</button>
-            <button type="button" class="fs-opt" data-fs="xl"><span>A</span> Çok büyük</button>
+        <div class="fs-seg" id="fsSeg" role="group" aria-label="Yazı boyutu">
+            <button type="button" class="fs-opt" data-fs="n"><span style="font-size:15px">A</span> Normal</button>
+            <button type="button" class="fs-opt" data-fs="l"><span style="font-size:19px">A</span> Büyük</button>
+            <button type="button" class="fs-opt" data-fs="xl"><span style="font-size:23px">A</span> Çok büyük</button>
+        </div>
+    </div>
+
+    <div class="card lock-card" data-card="lock">
+        <h2>Güvenlik</h2>
+        <div class="settings-row">
+            <div class="field ab-field">
+                <label for="lockMin">Otomatik kilit</label>
+                <select id="lockMin">
+                    <option value="0">Kapalı</option>
+                    <option value="5">5 dakika kullanılmazsa</option>
+                    <option value="10">10 dakika kullanılmazsa</option>
+                    <option value="30">30 dakika kullanılmazsa</option>
+                </select>
+            </div>
+        </div>
+        <p class="field-hint">Program bu süre boyunca kullanılmazsa kilitlenir; açmak için şifrenizi girersiniz. Kayıtlar ve otomatik yedek kilitliyken de korunur. Sağ üstteki kullanıcı menüsünden <b>🔒 Kilitle</b> ile hemen kilitleyebilirsiniz.</p>
+        <div class="gs-box pw-box">
+            <div class="gs-head">Şifre değiştir</div>
+            <div class="gs-body">
+                <form method="post" asp-action="ChangePassword" class="settings-row">
+                    <div class="field"><label for="current">Mevcut şifre</label><input type="password" id="current" name="current" autocomplete="current-password"></div>
+                    <div class="field"><label for="next">Yeni şifre</label><input type="password" id="next" name="next" autocomplete="new-password" minlength="4"></div>
+                    <button type="submit" class="btn save-record settings-save">Değiştir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" data-card="trash">
+        <h2>Çöp Kutusu<span id="trashSetCnt">@(trashN > 0 ? $" ({trashN})" : "")</span> <span class="field-hint" style="font-family:var(--font-body); font-weight:400;">(son 30 gün)</span></h2>
+        <p class="field-hint">Silinen siparişler, borçlar, ödemeler, giderler ve müşteriler 30 gün burada durur; "Geri al" ile eski yerine döner.</p>
+        <div id="trashList" class="trash-list">
+            @if (trashN == 0)
+            {
+                <div class="empty-note">Çöp kutusu boş. Sildiğiniz kayıtlar 30 gün burada kalır ve geri alınabilir.</div>
+            }
+            @foreach (var t in Model.Trash)
+            {
+                var left = TrashService.Days - (int)Math.Floor((DateTime.UtcNow - t.DeletedAt).TotalDays);
+                <div class="trash-row">
+                    <span class="tr-k">@Kind(t.Type)</span>
+                    <span class="tr-t" title="@t.Title">@t.Title</span>
+                    <span class="tr-v">@t.Value</span>
+                    <span class="tr-d" title="Silindiği tarih">@t.DeletedAt.ToLocalTime().ToString("dd.MM.yyyy", Fmt.Tr) · @left gün kaldı</span>
+                    <span class="tr-b">
+                        <form method="post" asp-controller="Trash" asp-action="Restore" asp-route-type="@t.Type" asp-route-id="@t.Id" asp-route-returnUrl="@here"><button type="submit" class="btn secondary sm tr-restore">Geri al</button></form>
+                        <form method="post" asp-controller="Trash" asp-action="Purge" asp-route-type="@t.Type" asp-route-id="@t.Id" asp-route-returnUrl="@here" data-confirm="Bu kayıt kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-confirm-ok="Kalıcı sil"><button type="submit" class="btn secondary sm tr-del" title="Kalıcı olarak sil">Kalıcı sil</button></form>
+                    </span>
+                </div>
+            }
+        </div>
+        @if (trashN > 0)
+        {
+            <form method="post" asp-controller="Trash" asp-action="Empty" asp-route-returnUrl="@here" class="sc-actions" data-confirm="Çöp kutusundaki her şey kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-confirm-ok="Çöp kutusunu boşalt"><button type="submit" class="btn secondary settings-save" id="trashEmptyBtn">Çöp kutusunu boşalt</button></form>
+        }
+    </div>
+
+    <div class="card" data-card="shortcuts">
+        <h2>Kısayol Ata</h2>
+        <p class="field-hint">Bir siparişin yanındaki kutuya tıklayın, sonra atamak istediğiniz tuşa ya da tuş birleşimine basın (ör. Alt+N, F2). Silmek için kutuya tıklayıp Delete'e basın, iptal için Esc.</p>
+        <div class="sc-list" id="scList"></div>
+        <div class="sc-actions"><button type="button" class="btn secondary settings-save" id="scResetBtn">Varsayılan kısayollara dön</button></div>
+    </div>
+
+    <div class="card danger-card">
+        <h2>Verileri Sıfırla</h2>
+        <p class="field-hint">Bu işlemler geri alınamaz. Önce sağ üstteki <b>⬇ Yedek Al</b> ile yedek almanız önerilir. Kullanıcı girişi ve ayarlar silinmez.</p>
+        <div class="reset-actions">
+            <form method="post" asp-action="ResetEntries" data-confirm="@Model.RecordCount sipariş, @Model.PaymentCount ödeme ve @Model.ExpenseCount gider KALICI olarak silinecek. @Model.CustomerCount müşteri (isim, telefon, profil resmi) kalacak. Emin misiniz?" data-confirm-ok="Evet, sil">
+                <button type="submit" class="btn danger" id="resetEntriesBtn">Siparişleri, ödemeleri ve giderleri sil<br><small>(müşteriler kalsın)</small></button>
+            </form>
+            <form method="post" asp-action="ResetAll" data-confirm="@Model.CustomerCount müşteri (tüm girdi ve ödemeleriyle) ve @Model.ExpenseCount gider KALICI olarak silinecek. Emin misiniz?" data-confirm-ok="Evet, hepsini sil">
+                <button type="submit" class="btn danger" id="resetAllBtn">Her şeyi sil<br><small>(müşteriler dahil)</small></button>
+            </form>
         </div>
     </div>
 </div>
 
-<div class="card store-card">
-    <h2>Veriler</h2>
-    <div class="store-stats">
-        <div><span>Müşteri</span><b>@Model.CustomerCount</b></div>
-        <div><span>Sipariş / borç</span><b>@Model.RecordCount</b></div>
-        <div><span>Ödeme</span><b>@Model.PaymentCount</b></div>
-        <div><span>Gider</span><b>@Model.ExpenseCount</b></div>
-    </div>
-    <div class="store-row">
-        <a class="btn yellow" asp-controller="Backup" asp-action="Export">⬇ Yedek Al</a>
-        <a class="btn yellow" asp-controller="Backup" asp-action="Index">⬆ Yedeği yükle</a>
-        <a class="btn secondary" asp-controller="Trash" asp-action="Index">🗑 Çöp Kutusu</a>
+@* Yedeği yükle penceresi (HTML: #restoreModal) *@
+<div class="confirm-modal" id="restoreModal">
+    <div class="confirm-card restore-card" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+        <h2 id="restoreTitle">Yedeği yükle</h2>
+        <div class="restore-opt">
+            <div class="restore-h">En son alınan yedek</div>
+            <div class="restore-info" id="restoreLastInfo">Henüz yedek alınmadı.</div>
+            <form method="post" asp-controller="Backup" asp-action="RestoreLast" id="restoreLastForm" data-info="@Url.Action("LastInfo", "Backup")">
+                <input type="hidden" name="returnUrl" value="@(Url.Action("Index") + "?open=store")">
+                <button class="btn save-record" id="restoreLastBtn" type="button" style="display:none;">Bu yedeği yükle</button>
+            </form>
+        </div>
+        <div class="restore-opt">
+            <div class="restore-h">Dosyadan yükle</div>
+            <div class="restore-info">İndirilenler klasöründe yedek dosyalarının hepsini birlikte seçebilirsiniz (Ctrl+A). İçlerinden <b>en yenisi</b> otomatik bulunur.</div>
+            <button class="btn save-record" id="restoreFileBtn" type="button">Yedek dosyası seç…</button>
+        </div>
+        <div class="confirm-actions"><button class="btn secondary" id="restoreClose" type="button">Kapat</button></div>
     </div>
 </div>
 
-<div class="card">
-    <h2>Şifre değiştir</h2>
-    <form method="post" asp-action="ChangePassword" class="settings-row">
-        <div class="field"><label for="current">Mevcut şifre</label><input type="password" id="current" name="current" autocomplete="current-password" /></div>
-        <div class="field"><label for="next">Yeni şifre</label><input type="password" id="next" name="next" autocomplete="new-password" /></div>
-        <button type="submit" class="btn settings-save">Değiştir</button>
-    </form>
-</div>
+@section Scripts {
+<script>
+(function () {
+    'use strict';
+    var $id = function (id) { return document.getElementById(id); };
+    var panel = $id('panelAyarlar');
+    var toast = function (m) { if (window.mtToast) window.mtToast(m); };
+    var ask = function (msg, ok, label) { if (window.mtAsk) window.mtAsk(msg, { okLabel: label || 'Tamam', cancelLabel: 'Vazgeç', onOk: ok }); else if (confirm(msg)) ok(); };
+
+    // ---------- AYARLAR: AÇILIR MENÜLER (HTML'deki gibi; aynı anda tek kart açık) ----------
+    panel.querySelectorAll(':scope > .card:not(.danger-card)').forEach(function (card) {
+        var h = card.querySelector(':scope > h2'); if (!h) return;
+        var body = document.createElement('div'); body.className = 'acc-body';
+        var inner = document.createElement('div'); inner.className = 'acc-inner';
+        while (h.nextSibling) inner.appendChild(h.nextSibling);
+        body.appendChild(inner); card.appendChild(body); card.classList.add('acc');
+        h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', 'false');
+        var toggle = function () {
+            var on = card.classList.toggle('open'); h.setAttribute('aria-expanded', on ? 'true' : 'false');
+            if (on) panel.querySelectorAll(':scope > .card.acc.open').forEach(function (o) {
+                if (o !== card) { o.classList.remove('open'); var oh = o.querySelector(':scope > h2'); if (oh) oh.setAttribute('aria-expanded', 'false'); }
+            });
+        };
+        card.__toggle = toggle;
+        h.addEventListener('click', toggle);
+        h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+    // İşlemden sonra dönülünce ilgili kart açık gelsin (geçişsiz)
+    var oc = panel.dataset.open && panel.querySelector(':scope > .card.acc[data-card="' + panel.dataset.open + '"]');
+    if (oc) {
+        oc.style.transition = 'none'; oc.querySelectorAll('.acc-body, .acc-inner').forEach(function (x) { x.style.transition = 'none'; });
+        oc.__toggle();
+        requestAnimationFrame(function () { requestAnimationFrame(function () { oc.style.transition = ''; oc.querySelectorAll('.acc-body, .acc-inner').forEach(function (x) { x.style.transition = ''; }); }); });
+    }
+
+    // ---------- FİYATLAR: kaydedilmemiş değişiklik uyarısı ----------
+    ['setMumGrFiyat', 'setGumusGrFiyat', 'setAltinGrFiyat'].forEach(function (id) {
+        $id(id).addEventListener('input', function () {
+            var s = $id('settingsSaved'); s.textContent = 'Değişiklikler henüz kaydedilmedi.'; s.classList.add('dirty');
+        });
+    });
+    // Boş etiket eklenmesin (HTML: boşsa kutuya odaklan)
+    $id('expTagInput').form.addEventListener('submit', function (e) { var i = $id('expTagInput'); if (!i.value.trim()) { e.preventDefault(); i.focus(); } });
+
+    // ---------- YAZI BOYUTU: seçili düğme (site.js data-fs) ----------
+    function renderFs() {
+        var cur = document.documentElement.getAttribute('data-fs') || 'n';
+        document.querySelectorAll('#fsSeg .fs-opt').forEach(function (b) { var on = b.dataset.fs === cur; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    document.querySelectorAll('#fsSeg .fs-opt').forEach(function (b) { b.addEventListener('click', function () { setTimeout(function () { renderFs(); if (window.mtFit) window.mtFit(); }, 0); }); });
+    renderFs();
+
+    // ---------- DEPOLAMA: RESİMLERİ KÜÇÜLT (HTML: compressImage — profil 300, sipariş 800 piksel) ----------
+    function fmtBytes(n) { return n <= 0 ? '0 KB' : n >= 1048576 ? (n / 1048576).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+    function shrink(src, maxSide, quality) {
+        return new Promise(function (res) {
+            var img = new Image();
+            img.onload = function () {
+                var sc = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                var w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+                try {
+                    var c = document.createElement('canvas'); c.width = w; c.height = h;
+                    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+                    res(c.toDataURL('image/jpeg', quality));
+                } catch (e) { res(null); }
+            };
+            img.onerror = function () { res(null); };
+            img.src = src + (src.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now();
+        });
+    }
+    function b64Size(dataUrl) { var i = dataUrl.indexOf(','); return Math.floor((dataUrl.length - i - 1) * 3 / 4); }
+    $id('shrinkImgBtn').addEventListener('click', async function () {
+        var btn = this, info = $id('shrinkInfo'); if (btn.disabled) return; btn.disabled = true;
+        var list = [];
+        try { list = await (await fetch(btn.dataset.list, { credentials: 'same-origin' })).json(); } catch (e) { info.textContent = 'Resim listesi alınamadı.'; btn.disabled = false; return; }
+        var before = 0, after = 0, done = 0, fail = 0;
+        for (var i = 0; i < list.length; i++) {
+            var it = list[i]; before += it.size;
+            var nw = await shrink(it.src, it.profile ? 300 : 800, it.profile ? 0.75 : 0.7);
+            var ns = nw ? b64Size(nw) : it.size;
+            if (nw && ns < it.size) {
+                var fd = new FormData(); fd.append('t', it.t); fd.append('id', it.id); fd.append('data', nw); fd.append('__RequestVerificationToken', window.mtToken());
+                try { var r = await fetch(btn.dataset.put, { method: 'POST', body: fd, credentials: 'same-origin' }); if (!r.ok) { fail++; ns = it.size; } } catch (e) { fail++; ns = it.size; }
+            } else ns = it.size;   // zaten küçük: olduğu gibi kalır
+            after += ns; done++;
+            if (done % 5 === 0) info.textContent = 'Küçültülüyor… ' + done + ' / ' + list.length;
+        }
+        btn.disabled = false;
+        info.textContent = list.length + ' resim işlendi: ' + fmtBytes(before) + ' → ' + fmtBytes(after) + ' (' + fmtBytes(Math.max(0, before - after)) + ' kazanıldı).' + (fail ? ' ' + fail + ' resim kaydedilemedi.' : '');
+        var st = $id('storeStats'); if (st) { var b = st.querySelectorAll('b')[1]; if (b) b.textContent = list.length + ' adet · ' + fmtBytes(after); }
+    });
+
+    // ---------- ARŞİV ----------
+    $id('archBtn').addEventListener('click', async function () {
+        var btn = this, y = $id('archYear').value; if (!y) return;
+        var n = { recs: 0, pays: 0, exps: 0 };
+        try { n = await (await fetch(btn.dataset.info + '?year=' + encodeURIComponent(y), { credentials: 'same-origin' })).json(); } catch (e) { }
+        ask(y + ' yılına ait ' + n.recs + ' sipariş, ' + n.pays + ' ödeme ve ' + n.exps + ' gider "musteri-takip-arsiv-' + y + '.json" dosyasına kaydedilip programdan çıkarılacak. Müşterilerin ' + y + ' sonundaki bakiyesi "Devir" olarak kalır. Devam edilsin mi?', async function () {
+            btn.disabled = true;
+            var fd = new FormData(); fd.append('year', y); fd.append('__RequestVerificationToken', window.mtToken());
+            try {
+                var r = await fetch(btn.dataset.post, { method: 'POST', body: fd, credentials: 'same-origin' });
+                if (!r.ok || r.redirected) { btn.disabled = false; toast(r.ok ? 'Arşivlenemedi.' : (await r.text()) || 'Arşiv dosyası kaydedilemedi; hiçbir şey silinmedi.'); return; }
+                window.mtSaveBlob(window.mtFileNameOf(r) || ('musteri-takip-arsiv-' + y + '.json'), await r.blob());
+                setTimeout(function () { location.href = location.pathname + '?open=store'; }, 600);
+            } catch (e) { btn.disabled = false; toast('Arşiv dosyası kaydedilemedi; hiçbir şey silinmedi.'); }
+        }, 'Arşivle');
+    });
+    $id('archRestoreBtn').addEventListener('click', function () { $id('archFile').click(); });
+    $id('archFile').addEventListener('change', function (e) {
+        var f = (e.target.files || [])[0]; if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+            var data = null; try { data = JSON.parse(rd.result); } catch (x) { data = null; }
+            if (!data || data.app !== 'musteri-takip' || !Array.isArray(data.customers) || !data.archive) {
+                e.target.value = ''; toast('Bu dosya bir Müşteri Takip arşivi değil. Yıl arşivi olarak kaydedilmiş dosyayı seçin.'); return;
+            }
+            ask('Bu dosya ' + data.archive + ' yılının arşivi. İçindeki kayıtlar mevcut kayıtlarınıza eklenecek, hiçbir şey silinmeyecek. Devam edilsin mi?', function () { $id('archForm').submit(); }, 'Geri yükle');
+        };
+        rd.onerror = function () { e.target.value = ''; toast('Dosya okunamadı.'); };
+        rd.readAsText(f);
+    });
+
+    // ---------- YEDEĞİ YÜKLE: dosya seç → onayla → yükle (HTML: importFile / askRestore) ----------
+    var rm = $id('restoreModal');
+    document.body.appendChild(rm);   // sayfa içeriğinin (açılır kartların) üstünde dursun
+    function closeRestore() { rm.classList.remove('open'); }
+    async function openRestore() {
+        var info = $id('restoreLastInfo'), btn = $id('restoreLastBtn'), l = null;
+        try { l = await (await fetch($id('restoreLastForm').dataset.info, { credentials: 'same-origin', cache: 'no-store' })).json(); } catch (e) { l = null; }
+        if (l && l.has) {
+            var d = new Date(l.at), b = document.createElement('b');
+            b.textContent = d.toLocaleDateString('tr-TR') + ' · saat ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            info.innerHTML = '';
+            info.append(b, document.createTextNode(' — ' + l.nC + ' müşteri, ' + l.nE + ' gider'), document.createElement('br'), document.createTextNode(l.name || ''));
+            btn.style.display = '';
+            btn.__last = l;
+        } else {
+            info.textContent = 'Henüz yedek alınmadı. Bir yedek dosyası seçebilirsiniz.';
+            btn.style.display = 'none';
+        }
+        rm.classList.add('open');
+        setTimeout(function () { (btn.style.display === 'none' ? $id('restoreFileBtn') : btn).focus(); }, 30);
+    }
+    $id('abLoadBtn').addEventListener('click', openRestore);
+    $id('restoreClose').addEventListener('click', closeRestore);
+    rm.addEventListener('click', function (e) { if (e.target === rm) closeRestore(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && rm.classList.contains('open') && !document.querySelector('#mtAskModal.open')) closeRestore(); });
+    // Bu yedeği yükle (HTML: restoreLastBtn → askRestore)
+    $id('restoreLastBtn').addEventListener('click', function () {
+        var l = this.__last; if (!l) return;
+        closeRestore();
+        ask('Yedekte ' + l.nC + ' müşteri ve ' + l.nE + ' gider var (' + new Date(l.at).toLocaleString('tr-TR') + '). Mevcut tüm kayıtlar silinip yedektekilerle değiştirilecek. Devam edilsin mi?', function () {
+            toast('Yedek yükleniyor, lütfen bekleyin…'); $id('restoreLastForm').submit();
+        }, 'Evet, yükle');
+    });
+    // Dosyadan yükle: birden çok dosya seçilebilir, en yenisi kullanılır (HTML: importFile)
+    $id('restoreFileBtn').addEventListener('click', function () { $id('bkLoadFile').value = ''; $id('bkLoadFile').click(); });
+    function readText(f) { return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { res(null); }; r.readAsText(f); }); }
+    function only(file) { var dt = new DataTransfer(); dt.items.add(file); return dt.files; }
+    $id('bkLoadFile').addEventListener('change', async function (e) {
+        var inp = e.target, files = Array.prototype.slice.call(inp.files || []); if (!files.length) return;
+        closeRestore();
+        var best = null, bestF = null, bestT = -1, valid = 0;
+        for (var i = 0; i < files.length; i++) {
+            var data = null; try { data = JSON.parse(await readText(files[i])); } catch (x) { data = null; }
+            if (!data || data.app !== 'musteri-takip' || !Array.isArray(data.customers) || !Array.isArray(data.expenses)) continue;
+            valid++;
+            var t = Date.parse(data.exportedAt) || files[i].lastModified || 0;
+            if (t > bestT) { bestT = t; best = data; bestF = files[i]; }
+        }
+        if (!best) { inp.value = ''; toast(files.length > 1 ? 'Seçilen dosyalarda geçerli bir Müşteri Takip yedeği yok.' : 'Bu dosya geçerli bir Müşteri Takip yedeği değil.'); return; }
+        // Yıl arşivi seçildiyse arşiv olarak geri yüklenir (mevcutlara eklenir)
+        if (best.archive) {
+            ask('Bu dosya ' + best.archive + ' yılının arşivi. İçindeki kayıtlar mevcut kayıtlarınıza eklenecek, hiçbir şey silinmeyecek. Devam edilsin mi?', function () {
+                $id('archFile').files = only(bestF); toast('Arşiv yükleniyor…'); $id('archForm').submit();
+            }, 'Geri yükle');
+            return;
+        }
+        var extra = valid > 1 ? valid + ' yedek dosyası içinden en yenisi seçildi. ' : '';
+        var when = best.exportedAt ? new Date(best.exportedAt).toLocaleString('tr-TR') : '';
+        ask(extra + 'Yedekte ' + best.customers.length + ' müşteri ve ' + best.expenses.length + ' gider var' + (when ? ' (' + when + ')' : '') + '. Mevcut tüm kayıtlar silinip yedektekilerle değiştirilecek. Devam edilsin mi?', function () {
+            inp.files = only(bestF);
+            toast('Yedek yükleniyor, lütfen bekleyin…');
+            $id('bkLoadForm').submit();
+        }, 'Evet, yükle');
+    });
+
+    // ---------- EXCEL'E AKTAR ----------
+    $id('setXlsxBtn').addEventListener('click', async function () {
+        var btn = this; if (btn.disabled) return; btn.disabled = true;
+        try {
+            var r = await fetch(btn.dataset.xlsx, { credentials: 'same-origin' });
+            if (!r.ok || r.redirected) throw new Error(String(r.status));
+            var fn = window.mtFileNameOf(r) || window.mtStampName('musteri-takip-excel', 'xlsx');
+            window.mtSaveBlob(fn, await r.blob());
+            toast('Excel dosyası kaydedildi: ' + fn);
+        } catch (e) { toast('Excel dosyası oluşturulamadı. Tekrar deneyin.'); }
+        btn.disabled = false;
+    });
+})();
+</script>
+}
