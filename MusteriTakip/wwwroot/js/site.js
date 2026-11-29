@@ -1009,7 +1009,9 @@ window.mtHide = function (el, hide) {
         // "Güncel kur" düğmeleri: data-live-rate="hedefId" (boşsa aynı alandaki number input)
         $$('[data-live-rate]', root).forEach(function (b) {
             b.addEventListener('click', async function () {
-                var target = b.dataset.liveRate ? document.getElementById(b.dataset.liveRate) : b.parentElement.querySelector('input[type=number]');
+                // Hedef önce aynı formda aranır (Giderler sayfasında yan kart ile düzenleme penceresi aynı kimlikleri taşır)
+                var bf = b.closest('form');
+                var target = b.dataset.liveRate ? ((bf && bf.querySelector('#' + b.dataset.liveRate)) || document.getElementById(b.dataset.liveRate)) : b.parentElement.querySelector('input[type=number]');
                 b.disabled = true; var old = b.textContent; b.textContent = '…';
                 var d = await liveData();
                 b.disabled = false; b.textContent = old;
@@ -1210,7 +1212,7 @@ window.mtHide = function (el, hide) {
         // ---------------- Gider formu: ₺ ÷ kur = $ önizleme ----------------
         var ef = $('[data-expense-form]', root);
         if (ef) {
-            var ea = $('[data-exp="amount"]', ef), er = $('[data-exp="rate"]', ef), ep = $('#expenseUsdPreview');
+            var ea = $('[data-exp="amount"]', ef), er = $('[data-exp="rate"]', ef), ep = $('#expenseUsdPreview', ef);
             var autoRate = null;
             var prev = function () {
                 var a = num(ea), r = num(er);
@@ -1363,7 +1365,7 @@ window.mtHide = function (el, hide) {
     // Sırada yalnız görünen, yazılabilir kutular var (mikrofon vb. düğmeler atlanır); son kutudan sonra Kaydet'e gelinir.
     document.addEventListener('keydown', function (e) {
         if ((e.key !== 'Enter' && e.key !== 'Tab') || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-        var el = e.target, m = el.closest && el.closest('.confirm-modal'); if (!m) return;
+        var el = e.target, m = el.closest && el.closest('.confirm-modal, [data-inline-form]'); if (!m) return;
         var t = (el.tagName || '').toLowerCase();
         if (t === 'textarea' || t === 'button' || (t === 'input' && /^(submit|button|checkbox|radio|file)$/i.test(el.type))) return;
         if (t !== 'input' && t !== 'select') return;
@@ -1388,7 +1390,8 @@ window.mtHide = function (el, hide) {
     document.addEventListener('submit', function (e) {
         var f = e.target;
         if (e.defaultPrevented || !f.querySelector || !f.querySelector('input[data-return-url]')) return;
-        var m = f.closest('.confirm-modal'); if (!m || m.hasAttribute('data-standalone')) return;
+        // Pencere ya da sayfaya gömülü form kartı (Giderler: "Gider Ekle" yan kartı)
+        var m = f.closest('.confirm-modal, [data-inline-form]'); if (!m || m.hasAttribute('data-standalone')) return;
         e.preventDefault();
         ajaxSave(f, m);
     });
@@ -1396,6 +1399,7 @@ window.mtHide = function (el, hide) {
         // Bu sayfada yenilenecek alan yoksa (ör. Giderler) klasik gönderim: sayfa yenilenir
         if (!document.querySelector('[data-sync]')) { HTMLFormElement.prototype.submit.call(f); return; }
         if (f.__saving) return; f.__saving = true;
+        var inline = m.hasAttribute('data-inline-form');
         var btns = $$('button[type=submit], button:not([type])', f); btns.forEach(function (b) { b.disabled = true; });
         var saved = false;
         try {
@@ -1406,7 +1410,8 @@ window.mtHide = function (el, hide) {
                 saved = true;
                 if (u.origin !== location.origin || u.pathname + u.search !== here) { location.href = res.url; return; }
                 syncPage(doc);
-                if (m.__close) m.__close(); else m.remove();
+                if (inline) { var fresh = doc.getElementById(m.id); if (fresh) swapInline(m, fresh.querySelector('form').parentElement); exitInlineEdit(m, false); }
+                else if (m.__close) m.__close(); else m.remove();
                 var fl = doc.querySelector('.flash.ok'), host = document.querySelector('.home-content');
                 if (fl && host) { $$('.flash', host).forEach(function (x) { x.remove(); }); host.insertBefore(fl, host.firstChild); } else fl = null;
                 window.mtOkPulse(fl, doc.body.dataset.editedRec);
@@ -1414,6 +1419,8 @@ window.mtHide = function (el, hide) {
             }
             var nm = res.ok && doc.querySelector('.confirm-modal');
             if (!nm) throw new Error('beklenmeyen yanıt');
+            // Kayıt hatası: gömülü kartta form hata mesajlarıyla yerinde yenilenir
+            if (inline) { var nf = nm.querySelector('form'); if (!nf) throw new Error('form yok'); swapInline(m, nf.parentElement); return; }
             // Kayıt hatası: pencere hata mesajlarıyla yeniden açılır
             nm = document.importNode(nm, true);
             m.remove(); mountModal(nm);
@@ -1424,6 +1431,58 @@ window.mtHide = function (el, hide) {
             f.__saving = false; btns.forEach(function (b) { b.disabled = false; });
         }
     }
+    // Gömülü form kartının içeriğini (form + betiği) sunucudan gelen yenisiyle değiştirir
+    function swapInline(box, src) {
+        var body = box.querySelector('form').parentElement;
+        body.innerHTML = src.innerHTML;
+        body.querySelectorAll('script').forEach(function (old) { var s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s); });
+        // Kayıttan sonra bu sayfaya dönülsün (düzenleme formu ReturnUrl'siz gelir)
+        body.querySelectorAll('input[data-return-url]').forEach(function (i) { if (!i.value) i.value = location.pathname + location.search; });
+        initForms(body);
+        var f = body.querySelector('form'); if (f) f.submit = function () { ajaxSave(f, box); };
+        var first = body.querySelector('select, input:not([type=hidden])'); if (first) try { first.focus(); } catch (e) { }
+    }
+
+    // ---------------- Giderler: ✎ Düzenle, ayrı pencere yerine soldaki sabit kartta ----------------
+    // Kart giderin bilgileriyle dolar, başlık "Gideri Düzenle", düğme "Kaydet" olur; kartın dışı bulanıklaşır.
+    // Kayıttan sonra (ya da ✕ / Esc / dışarı tıklayınca vazgeçilirse) kart "Gider Ekle" hâline döner.
+    function exitInlineEdit(box, restore) {
+        if (!box || !box.classList.contains('editing')) return;
+        box.classList.remove('editing'); document.documentElement.classList.remove('exp-editing');
+        var t = box.querySelector('#expSideTitle'); if (t) t.textContent = 'Gider Ekle';
+        if (restore && box.__blank != null) { var d = document.createElement('div'); d.innerHTML = box.__blank; swapInline(box, d); }
+        box.__blank = null;
+    }
+    (function () {
+        var box = document.getElementById('expSideCard'); if (!box) return;
+        var editing = function () { return box.classList.contains('editing'); };
+        // Düzenleme sırasında kartın dışına tıklama: vazgeç (açık onay pencereleri hariç)
+        window.addEventListener('click', function (e) {
+            if (!editing() || !e.target.closest || e.target.closest('#expSideCard, .confirm-modal')) return;
+            e.preventDefault(); e.stopImmediatePropagation();
+            exitInlineEdit(box, true);
+        }, true);
+        box.addEventListener('click', function (e) { if (e.target.closest('.exp-edit-x')) { e.preventDefault(); exitInlineEdit(box, true); } });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && editing() && !document.querySelector('.confirm-modal.open')) { e.preventDefault(); exitInlineEdit(box, true); }
+        });
+        // ✎ Düzenle: data-modal'ın pencere açmasından önce yakalanır (window, yakalama aşaması)
+        window.addEventListener('click', async function (e) {
+            var b = e.target.closest && e.target.closest('#expenseList .edit[data-href]'); if (!b) return;
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault(); e.stopImmediatePropagation();
+            try {
+                var res = await fetch(b.dataset.href, { headers: { 'X-Modal': '1' }, credentials: 'same-origin' });
+                if (!res.ok || res.redirected) throw new Error('yanıt');
+                var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                var src = doc.getElementById('expModalBody'); if (!src || !src.querySelector('form')) throw new Error('form yok');
+                if (!editing()) box.__blank = box.querySelector('form').parentElement.innerHTML;   // vazgeçilince dönülecek boş kart
+                swapInline(box, src);
+                box.classList.add('editing'); document.documentElement.classList.add('exp-editing');
+                var t = box.querySelector('#expSideTitle'); if (t) t.textContent = 'Gideri Düzenle';
+            } catch (err) { location.href = b.dataset.href; }
+        }, true);
+    })();
     function syncPage(doc) {
         // Kaydırma konumlarını sakla (sayfa ve kaydırılan kutular)
         var scrolls = [[document.scrollingElement, document.scrollingElement.scrollTop]];
@@ -1450,6 +1509,25 @@ window.mtHide = function (el, hide) {
         if (window.mtFit) window.mtFit();
         scrolls.forEach(function (x) { x[0].scrollTop = x[1]; });
     }
+
+    // ---------------- Giderler: fare tekerleği yalnızca Giderler listesini kaydırır ----------------
+    // Sayfanın geri kalanı (üst satır, "Gider Ekle" kartı) sabit kalır. Telefonda (≤760px) sayfa normal kayar.
+    (function () {
+        var hc = document.querySelector('.home-content.exp-mode'); if (!hc) return;
+        hc.addEventListener('wheel', function (e) {
+            if (window.innerWidth <= 760 || e.ctrlKey) return;   // Ctrl+tekerlek: yakınlaştırma serbest
+            if (e.target.closest && e.target.closest('.exp-list-card, .confirm-modal')) return;
+            e.preventDefault();
+        }, { passive: false });
+    })();
+    // Pencere ile sayfadaki kart aynı kimlikleri taşıyabilir (Giderler: yan kart + düzenleme penceresi):
+    // etikete tıklanınca kendi kutusundaki alana odaklanılsın
+    document.addEventListener('click', function (e) {
+        var l = e.target.closest && e.target.closest('label[for]'); if (!l) return;
+        var box = l.closest('.confirm-modal, [data-inline-form]'); if (!box) return;
+        var t = box.querySelector('#' + CSS.escape(l.htmlFor));
+        if (t && document.getElementById(l.htmlFor) !== t) { e.preventDefault(); t.focus(); }
+    });
 
     // ---------------- Silme: sayfa yenilenmeden çöp kutusuna taşı ----------------
     // Aynı sayfaya dönülüyorsa [data-sync] alanları güncellenir ve "Geri al" çubuğu animasyonla açılır.
@@ -1665,4 +1743,46 @@ window.mtHide = function (el, hide) {
         e.preventDefault();
         window.mtBack();
     });
+})();
+
+// ---------------- Boş zorunlu kutu uyarısı (sipariş kartındaki görünüm) ----------------
+// mtReqMark([el | {el, msg}]): kutu kırmızımsı olur, altında "Lütfen bu alanı doldurun." balonu çıkar,
+// ilk kutuya odaklanılır. Kutuya yazılınca / seçim yapılınca o kutunun uyarısı kalkar.
+// Renkler satır içi !important ile verilir: temaların kutu rengi kurallarını her zaman geçer.
+(function () {
+    var marks = [];
+    function place(m) {
+        var r = m.el.getBoundingClientRect();
+        m.b.hidden = !m.el.offsetParent;
+        m.b.style.left = Math.max(8, r.left) + 'px'; m.b.style.top = (r.bottom + 9) + 'px';
+    }
+    function unmark(m) {
+        ['background-color', 'border-color', 'box-shadow'].forEach(function (p) { m.el.style.removeProperty(p); });
+        m.el.classList.remove('rf-bad'); m.b.remove();
+        m.el.removeEventListener('input', m.h); m.el.removeEventListener('change', m.h);
+        var i = marks.indexOf(m); if (i > -1) marks.splice(i, 1);
+    }
+    window.mtReqUnmark = function (el) { marks.slice().forEach(function (m) { if (m.el === el) unmark(m); }); };
+    window.mtReqClear = function () { marks.slice().forEach(unmark); };
+    window.mtReqMark = function (items) {
+        window.mtReqClear();
+        items.forEach(function (it) {
+            var el = it && it.el || it; if (!el || !el.style) return;
+            el.classList.add('rf-bad');
+            el.style.setProperty('background-color', 'var(--rf-bad-bg)', 'important');
+            el.style.setProperty('border-color', 'var(--rf-bad-bd)', 'important');
+            el.style.setProperty('box-shadow', 'none', 'important');
+            var b = document.createElement('div'); b.className = 'rf-bubble'; b.setAttribute('role', 'alert');
+            b.innerHTML = '<i>!</i><span></span>'; b.lastChild.textContent = it.msg || 'Lütfen bu alanı doldurun.';
+            document.body.appendChild(b);
+            var m = { el: el, b: b }; m.h = function () { unmark(m); };
+            el.addEventListener('input', m.h); el.addEventListener('change', m.h);
+            marks.push(m); place(m);
+        });
+        var f = items[0] && (items[0].el || items[0]); if (f && f.focus) try { f.focus(); } catch (e) { }
+    };
+    var re = function () { marks.forEach(place); };
+    window.addEventListener('resize', re); document.addEventListener('scroll', re, true);
+    // Pencere kapanınca / kart yenilenince balonlar kalmasın
+    setInterval(function () { marks.slice().forEach(function (m) { if (!document.contains(m.el)) unmark(m); else place(m); }); }, 300);
 })();

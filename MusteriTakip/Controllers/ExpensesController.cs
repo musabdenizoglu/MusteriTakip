@@ -19,7 +19,10 @@ public class ExpensesController : Controller
         // Eski "?edit=" bağlantıları: düzenleme artık ayrı pencere (Edit) ile açılır
         if (edit != null) return RedirectToAction(nameof(Edit), new { id = edit.Value, returnUrl = Url.Action(nameof(Index)) });
         var vm = new ExpensesVm { Period = period };
+        vm.Form.Date = Fmt.InputDate(Dates.Today);
         await FillAsync(vm);
+        // Yan "Gider Ekle" kartı: kayıttan sonra bu sayfaya (aynı dönem filtresiyle) dönülsün
+        ViewData["ReturnUrl"] = Request.Path + Request.QueryString;
         return View(vm);
     }
 

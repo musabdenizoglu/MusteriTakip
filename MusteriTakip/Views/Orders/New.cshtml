@@ -93,17 +93,18 @@
             function pick(li) {
                 inp.value = li.dataset.name; hid.value = li.dataset.id;
                 err.textContent = ''; close(); syncClr();
+                if (window.mtReqUnmark) window.mtReqUnmark(inp);   // listeden seçildi: uyarı kalksın
                 go.focus();   // Devam'a geç — Enter işlemi tamamlar
             }
 
             function syncClr() { clr.hidden = inp.value === ''; }
-            inp.addEventListener('click', function () { open(true); });   // kutuya tıklayınca kayıtlı müşteriler listelenir
-            caret.addEventListener('mousedown', function (e) { e.preventDefault(); if (list.hidden) { inp.focus(); open(true); } else close(); });
+            inp.addEventListener('click', function () { if (window.mtReqUnmark) window.mtReqUnmark(inp); open(true); });   // balon açılan listenin üstünde kalmasın   // kutuya tıklayınca kayıtlı müşteriler listelenir
+            caret.addEventListener('mousedown', function (e) { e.preventDefault(); if (window.mtReqUnmark) window.mtReqUnmark(inp); if (list.hidden) { inp.focus(); open(true); } else close(); });
             // × : müşteri adını sil
             clr.addEventListener('mousedown', function (e) { e.preventDefault(); });
             clr.addEventListener('click', function (e) {
                 e.preventDefault(); e.stopPropagation();
-                inp.value = ''; hid.value = ''; err.textContent = ''; syncClr(); inp.focus(); open();
+                inp.value = ''; hid.value = ''; err.textContent = ''; syncClr(); if (window.mtReqUnmark) window.mtReqUnmark(inp); inp.focus(); open();
             });
             list.addEventListener('mousedown', function (e) { e.preventDefault(); var li = e.target.closest('li'); if (li) pick(li); });
             inp.addEventListener('blur', function () { setTimeout(close, 120); });
@@ -142,10 +143,13 @@
                 }
             });
 
+            // Seçim yapılmadan Devam: kutu kırmızımsı olur, altında uyarı balonu çıkar (sipariş kartındaki gibi)
             function showErr() {
                 var v = up(inp.value);
-                err.textContent = v ? 'Bu isimde kayıtlı müşteri yok. Listeden bir müşteri seçin.' : 'Lütfen müşteriyi seçin.';
-                inp.focus();
+                var msg = v ? 'Bu isimde kayıtlı müşteri yok. Listeden bir müşteri seçin.' : 'Lütfen bu alanı doldurun.';
+                close();
+                if (window.mtReqMark) { err.textContent = ''; window.mtReqMark([{ el: inp, msg: msg }]); }
+                else { err.textContent = msg; inp.focus(); }
             }
 
             f.addEventListener('submit', function (e) {
