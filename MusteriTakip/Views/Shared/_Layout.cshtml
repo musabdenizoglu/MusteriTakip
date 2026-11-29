@@ -44,16 +44,17 @@
                 var f = localStorage.getItem("mt_fs"); if (f === "l" || f === "xl") h.setAttribute("data-fs", f);
                 if (localStorage.getItem("mt_fmcol") === "1") h.classList.add("fm-col");
             } catch (e) { }
-            // Klasik tablo görünümü (deneme): varsayılan açık, Alt+T ile aç/kapat
+            // Klasik tablo görünümü: program her açılışta klasik görünümle başlar.
+            // Alt+T ile geçiş yalnızca o oturum boyunca hatırlanır (sekme/tarayıcı kapanınca sıfırlanır).
             var tbl = "klasik";
-            try { if (localStorage.getItem("mt_tbl") === "off") tbl = null; } catch (e) { }
+            try { localStorage.removeItem("mt_tbl"); if (sessionStorage.getItem("mt_tbl") === "off") tbl = null; } catch (e) { }
             if (tbl) h.setAttribute("data-tbl", tbl);
             document.addEventListener("keydown", function (ev) {
                 if (!ev.altKey || ev.ctrlKey || (ev.key || "").toLowerCase() !== "t") return;
                 ev.preventDefault();
                 var on = h.getAttribute("data-tbl") === "klasik";
                 if (on) h.removeAttribute("data-tbl"); else h.setAttribute("data-tbl", "klasik");
-                try { localStorage.setItem("mt_tbl", on ? "off" : "on"); } catch (e) { }
+                try { sessionStorage.setItem("mt_tbl", on ? "off" : "on"); } catch (e) { }
             });
         })();
     </script>

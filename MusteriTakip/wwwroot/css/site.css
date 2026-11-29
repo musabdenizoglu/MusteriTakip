@@ -3881,8 +3881,8 @@ html{--au-bg:rgba(242,194,0,.28);--au-ink:#7a5f00;--au-line:rgba(214,170,0,.7);-
 html[data-theme="dark"]{--au-bg:rgba(242,194,0,.18);--au-ink:#F5CF3A;--au-line:rgba(242,194,0,.55);--au-amt:#F5CF3A}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]):not([data-skin]){--au-bg:rgba(242,194,0,.18);--au-ink:#F5CF3A;--au-line:rgba(242,194,0,.55);--au-amt:#F5CF3A}}
 html:not(.zz) body #historyList .hist-row .badge.rz.k-orange{background:var(--au-bg) !important;color:var(--au-ink) !important;border:1px solid var(--au-line) !important}
-/* Ana sayfa son eklenenler: ödeme simgeleri müşteri hesap hareketlerindekiyle aynı renkte (₺ mor, € pembe, $ yeşil, Havale mavi) */
-html:not(.zz) body #homeRecentList .ev-ic.ev-pay:is(.k-purple, .k-eur, .k-green, .k-blue){background:var(--k) !important;color:#fff !important;font-size:.74rem !important;box-shadow:0 3px 8px color-mix(in srgb, var(--k) 30%, transparent) !important}
+/* Ana sayfa son eklenenler: ödeme simgeleri müşteri hesap hareketlerindekiyle aynı renkte (₺ mor, € pembe, $ yeşil) */
+html:not(.zz) body #homeRecentList .ev-ic.ev-pay:is(.k-purple, .k-eur, .k-green){background:var(--k) !important;color:#fff !important;font-size:.74rem !important;box-shadow:0 3px 8px color-mix(in srgb, var(--k) 30%, transparent) !important}
 /* Gider simgesi: "Gider Ekle" butonundaki simge (aşağı inen ok, açık kırmızı zemin) — yuvarlak zeminde */
 html:not(.zz) body #homeRecentList .ev-ic.ev-exp.k-red{background:color-mix(in srgb, var(--k) 13%, transparent) !important;color:var(--k) !important;border:0 !important;box-shadow:none !important;border-radius:50% !important}
 html:not(.zz) body #homeRecentList .ev-ic.ev-exp.k-red svg{width:18px;height:18px;display:block}

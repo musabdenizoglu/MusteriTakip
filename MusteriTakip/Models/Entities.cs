@@ -178,7 +178,7 @@ public class Payment : ISoftDelete
 
     public OdemeTuru PayType { get; set; } = OdemeTuru.Yok;
 
-    /// <summary>Nakit, Havale / EFT, Kredi kartı, Hurda altın.</summary>
+    /// <summary>Nakit ya da Hurda altın. (Havale kullanılmıyor; yedekten gelen havale kayıtları Nakit'e çevrilir.)</summary>
     [MaxLength(40)]
     public string Method { get; set; } = "Nakit";
 

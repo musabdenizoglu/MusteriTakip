@@ -62,7 +62,7 @@ public static class Ui
         OdemeTuru.Tl => "₺",
         OdemeTuru.Eur => "€",
         OdemeTuru.Gram => "Au",
-        _ => p.Method == "Havale / EFT" ? "H" : "$"
+        _ => "$"
     };
 
     /// <summary>HTML: rzCls() — ödeme kodunun renk sınıfı.</summary>
@@ -71,7 +71,7 @@ public static class Ui
         OdemeTuru.Tl => "k-purple",
         OdemeTuru.Eur => "k-eur",
         OdemeTuru.Gram => "k-orange",
-        _ => p.Method == "Havale / EFT" ? "k-blue" : "k-green"
+        _ => "k-green"
     };
 
     /// <summary>HTML: payDescParts().main — ödemenin ana açıklaması.</summary>

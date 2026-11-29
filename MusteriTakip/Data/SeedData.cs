@@ -84,10 +84,10 @@ public static class SeedData
         b.Entity<Payment>().HasData(
             new Payment { Id = 1, CustomerId = 1, Date = new DateOnly(2026, 9, 20), Kind = IslemTuru.Altin, PayType = OdemeTuru.Usd, Method = "Nakit", Amount = 35m, Rate = 41.90m, Note = "Yüzük işçiliği", CreatedAt = T0.AddDays(19) },
             new Payment { Id = 2, CustomerId = 1, Date = new DateOnly(2026, 10, 20), Kind = IslemTuru.Altin, PayType = OdemeTuru.Gram, Method = "Nakit", Gram = 3.744m, GoldPrice = 105.00m, Amount = 393.12m, Note = "Has altın", CreatedAt = T0.AddDays(49) },
-            new Payment { Id = 3, CustomerId = 2, Date = new DateOnly(2026, 10, 15), Kind = IslemTuru.Kalip, PayType = OdemeTuru.Yok, Method = "Havale / EFT", Amount = 40m, CreatedAt = T0.AddDays(44) },
+            new Payment { Id = 3, CustomerId = 2, Date = new DateOnly(2026, 10, 15), Kind = IslemTuru.Kalip, PayType = OdemeTuru.Yok, Method = "Nakit", Amount = 40m, CreatedAt = T0.AddDays(44) },
             new Payment { Id = 4, CustomerId = 3, Date = new DateOnly(2026, 11, 12), Kind = IslemTuru.Altin, PayType = OdemeTuru.Tl, Method = "Nakit", Tl = 4250m, Rate = 42.50m, Amount = 100m, CreatedAt = T0.AddDays(72) },
             new Payment { Id = 5, CustomerId = 3, Date = new DateOnly(2026, 11, 12), Kind = IslemTuru.Altin, PayType = OdemeTuru.Gram, Method = "Hurda altın", HurdaGr = 6.00m, HurdaMil = 585m, HurdaHas = 3.510m, Gram = 3.510m, GoldPrice = 105.00m, Amount = 368.55m, CreatedAt = T0.AddDays(72).AddMinutes(5) },
-            new Payment { Id = 6, CustomerId = 4, Date = new DateOnly(2026, 11, 18), Kind = IslemTuru.Altin, PayType = OdemeTuru.Usd, Method = "Havale / EFT", Amount = 20m, Rate = 42.45m, CreatedAt = T0.AddDays(78) }
+            new Payment { Id = 6, CustomerId = 4, Date = new DateOnly(2026, 11, 18), Kind = IslemTuru.Altin, PayType = OdemeTuru.Usd, Method = "Nakit", Amount = 20m, Rate = 42.45m, CreatedAt = T0.AddDays(78) }
         );
 
         // ---- Giderler (₺) ----

@@ -167,7 +167,8 @@ public class BackupService
                         Amount = Dec(p, "amount") ?? 0m,
                         Kind = ParseKind(Str(p, "kind")) ?? (pt is "usd" or "tl" or "eur" && !(Dec(p, "goldEq") > 0) && p.TryGetProperty("kind", out _) ? null : IslemTuru.Altin),
                         PayType = pt switch { "gr" => OdemeTuru.Gram, "hurda" => OdemeTuru.Gram, "tl" => OdemeTuru.Tl, "usd" => OdemeTuru.Usd, "eur" => OdemeTuru.Eur, _ => OdemeTuru.Yok },
-                        Method = Cut(Str(p, "method") is { Length: > 0 } me ? me : "Nakit", 40),
+                        // Havale ödeme şekli kullanılmıyor: yedekte havale olarak gelen ödeme Nakit sayılır
+                        Method = Cut(Str(p, "method") is { Length: > 0 } me && !me.Contains("Havale", StringComparison.OrdinalIgnoreCase) ? me : "Nakit", 40),
                         Gram = Dec(p, "gram"),
                         GoldPrice = Dec(p, "goldPrice"),
                         Tl = Dec(p, "tl"),
