@@ -50,7 +50,10 @@ public class PortalVm
     public string ShopName { get; set; } = "";
     public Totals Totals { get; set; } = new();
     public List<OrderRecord> Records { get; set; } = new();
-    public List<StatementRow> Rows { get; set; } = new();
+    /// <summary>Hesap hareketleri (yönetici müşteri sayfasındaki listeyle aynı).</summary>
+    public List<Movement> History { get; set; } = new();
+    /// <summary>İşlem türü süzgeci: null / "Altın" / "Kalıp".</summary>
+    public string? KindFilter { get; set; }
     public string Tab { get; set; } = "records";
 }
 
@@ -247,6 +250,8 @@ public class OrderFormVm
     [Required(ErrorMessage = "Fiyat gerekli.")]
     public decimal? Price { get; set; }
     [MaxLength(2000)] public string? Note { get; set; }
+    /// <summary>Müşterinin dosyayı indireceği link (yalnız http/https).</summary>
+    [MaxLength(1000, ErrorMessage = "İndirme linki en fazla 1000 karakter olabilir.")] public string? DownloadUrl { get; set; }
     public List<OrderExpenseVm> Expenses { get; set; } = new();
 
     /// <summary>Düzenleme notu: yalnızca sipariş düzenlenirken girilir.</summary>

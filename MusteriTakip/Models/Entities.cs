@@ -139,6 +139,11 @@ public class OrderRecord : ISoftDelete
     [MaxLength(260)]
     public string? ImagePath { get; set; }
 
+    /// <summary>Müşterinin siparişe ait dosyayı indirebileceği link (Google Drive, WeTransfer…; yalnız http/https).
+    /// Müşteri girişinde "İndirme Linki" sütununda görünür, "Mail Gönder" ile müşterinin e-postasına gönderilir.</summary>
+    [MaxLength(1000)]
+    public string? DownloadUrl { get; set; }
+
     // Fiyat ayarlarının kayıt anındaki kopyası (HTML'deki r.calc)
     [Precision(18, 4)] public decimal? SnapMumGrFiyat { get; set; }
     [Precision(18, 4)] public decimal? SnapGumusGrFiyat { get; set; }

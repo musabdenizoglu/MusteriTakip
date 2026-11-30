@@ -123,7 +123,14 @@ try {
       h.style.width = (list.clientWidth - pl - pr) + 'px'; h.style.marginLeft = pl + 'px';
       var out = '';
       defs.forEach(function(d, i){
-        out += '<span class="' + (i === 0 ? 'first' : '') + (d[3] ? ' nb' : '') + '" style="grid-column:' + d[0] + (d[2] > 1 ? ' / span ' + d[2] : '') + ';grid-row:1">' + d[1] + '</span>';
+        // Sayfa isterse sütun başlığını değiştirebilir: listede data-col{sütun no}="Başlık" (örn. müşteri girişi)
+        var lbl = list.getAttribute('data-col' + d[0]); if (lbl === null) lbl = d[1];
+        out += '<span class="' + (i === 0 ? 'first' : '') + (d[3] ? ' nb' : '') + '" style="grid-column:' + d[0] + (d[2] > 1 ? ' / span ' + d[2] : '') + ';grid-row:1">' + lbl + '</span>';
+      });
+      // Sayfa ek sütun başlıkları da verebilir: data-col-extra="9:Başlık|10:Başlık" (örn. müşteri girişi)
+      (list.getAttribute('data-col-extra') || '').split('|').forEach(function(x){
+        var k = x.indexOf(':'); if(k < 1) return;
+        out += '<span class="pt-xh" style="grid-column:' + parseInt(x.slice(0, k), 10) + ';grid-row:1">' + x.slice(k + 1) + '</span>';
       });
       h.innerHTML = out;
       if(listId === 'homeRecentList') fitHomeCust(list, h);

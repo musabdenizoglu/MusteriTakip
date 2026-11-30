@@ -3,6 +3,8 @@
 @{
     var r = Model;
     var kind = Ui.RecKind(r);
+    // Müşteri girişi: masraf kalemleri ve hesaplama ayarları (işletmenin iç bilgisi) gösterilmez
+    var portal = ViewData["PortalView"] is true;
     string G3(decimal v) => v.ToString("N3", Fmt.Tr) + " gr";
     string Nm(decimal v) => v.ToString("#,##0.##", Fmt.Tr);
     var specs = new List<(string l, string v)>();
@@ -34,7 +36,7 @@
         {<span class="kind-tag@(Ui.RecKindCls(r))">@kind</span>}</div>
 </div>
 <div class="rd-body">
-    <div class="rd-img@(r.ImagePath != null ? " zoomable" : "")" data-note="@r.Note" data-note2="@r.EditNote">@if (r.ImagePath != null)
+    <div class="rd-img@(r.ImagePath != null ? " zoomable" : "")" data-note="@r.Note" data-note2="@(portal ? null : r.EditNote)">@if (r.ImagePath != null)
         {<img src="@r.ImagePath" alt="" data-zoom data-caption="@r.Model">}
         else
         {@Html.Raw(Ui.PhRing)}</div>
@@ -44,7 +46,7 @@
             {
                 <div><dt>@s.l</dt><dd>@s.v</dd></div>
             }
-            @if (exT > 0)
+            @if (exT > 0 && !portal)
             {
                 <div><dt>Masraf ($)</dt><dd>@Fmt.Usd(exT)</dd></div>
                 @foreach (var x in exps)
@@ -60,7 +62,7 @@
             {
                 <div class="rd-note">Kayıt günü: @string.Join(" · ", snap)</div>
             }
-            @if (calc.Count > 0)
+            @if (calc.Count > 0 && !portal)
             {
                 <div class="rd-note">Hesaplandığı ayarlar@(r.SnapDate != null ? " (" + Fmt.Date(r.SnapDate) + ")" : ""): @string.Join(" · ", calc)</div>
             }

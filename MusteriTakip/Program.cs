@@ -26,6 +26,9 @@ builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<BackupService>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<TrashService>();
+// E-posta (müşteri girişi → "Mail Gönder"): appsettings.json → "Mail" bölümü
+builder.Services.Configure<MailOptions>(builder.Configuration.GetSection("Mail"));
+builder.Services.AddScoped<MailService>();
 
 // ---- Giriş (çerez) ----
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -76,6 +79,8 @@ BEGIN
 END
 IF COL_LENGTH('OrderRecords', 'EditNote') IS NULL
     ALTER TABLE OrderRecords ADD EditNote nvarchar(2000) NULL;
+IF COL_LENGTH('OrderRecords', 'DownloadUrl') IS NULL
+    ALTER TABLE OrderRecords ADD DownloadUrl nvarchar(1000) NULL;
 IF COL_LENGTH('Payments', 'Eur') IS NULL
     ALTER TABLE Payments ADD Eur decimal(18,2) NULL, EurRate decimal(18,4) NULL;
 IF COLUMNPROPERTY(OBJECT_ID('Payments'), 'Kind', 'AllowsNull') = 0

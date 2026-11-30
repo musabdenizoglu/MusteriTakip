@@ -3171,7 +3171,7 @@ html[data-skin="kurumsal"] body .btn.secondary:hover{background:var(--fm-blue-l)
 html[data-skin="kurumsal"] body .seg-tabs{border-radius:3px !important; border:0 !important; box-shadow:0 1px 3px rgba(30,40,60,.08);}
 html[data-skin="kurumsal"] body .seg-tabs button{border-radius:3px !important; text-transform:uppercase; font-size:.78rem !important; letter-spacing:.3px;}
 html[data-skin="kurumsal"] body .seg-tabs button.on{background:var(--fm-blue) !important; color:#fff !important;}
-html[data-skin="kurumsal"] body input[type=text],
+html[data-skin="kurumsal"] body input[type=text]:not(.login-card input),
 html[data-skin="kurumsal"] body input[type=search],
 html[data-skin="kurumsal"] body input[type=number],
 html[data-skin="kurumsal"] body input[type=date],

@@ -93,6 +93,7 @@ public class OrdersController : Controller
             Price = r.Price,
             Note = r.Note,
             EditNote = r.EditNote,
+            DownloadUrl = r.DownloadUrl,
             ExistingImage = r.ImagePath,
             Expenses = r.Expenses.Select(e => new OrderExpenseVm { Desc = e.Description, Amount = e.Amount }).ToList()
         };
@@ -256,6 +257,8 @@ public class OrdersController : Controller
             ModelState.AddModelError(vm.AltinGram != null ? nameof(vm.AltinMilyem) : nameof(vm.AltinGram),
                 vm.AltinGram != null ? "Altın (gr) girildi; lütfen Altın Milyem de girin." : "Altın Milyem girildi; lütfen Altın (gr) de girin.");
         if (vm.Price < 0) ModelState.AddModelError(nameof(vm.Price), "Fiyat negatif olamaz.");
+        if (!string.IsNullOrWhiteSpace(vm.DownloadUrl) && CleanUrl(vm.DownloadUrl) == null)
+            ModelState.AddModelError(nameof(vm.DownloadUrl), "İndirme linki http:// ya da https:// ile başlayan geçerli bir adres olmalı.");
 
         var cc = CodeService.LettersOnly(vm.CustCode);
         if (cc == "") return null;
@@ -270,6 +273,14 @@ public class OrdersController : Controller
         if (await _codes.ModelCodeTakenAsync(c.Id, code, recordId))
             ModelState.AddModelError(nameof(vm.ModelNo), $"“{code}” numarası bu müşterinin başka bir kaydında kullanılıyor (sıradaki: {cc}-{await _codes.NextModelNoAsync(c.Id, cc)}).");
         return code;
+    }
+
+    /// <summary>İndirme linki: yalnız mutlak http/https adresi kabul edilir (javascript: vb. reddedilir); boşsa null.</summary>
+    internal static string? CleanUrl(string? s)
+    {
+        s = s?.Trim();
+        if (string.IsNullOrEmpty(s) || s.Length > 1000) return null;
+        return Uri.TryCreate(s, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps) ? s : null;
     }
 
     private async Task ApplyAsync(OrderRecord r, OrderFormVm vm, string? code, bool snapshot)
@@ -290,6 +301,7 @@ public class OrdersController : Controller
         r.Kind = vm.AltinGram != null && vm.AltinMilyem != null ? IslemTuru.Altin : IslemTuru.Kalip;
         r.Price = vm.Price.HasValue ? Math.Round(vm.Price.Value, 2) : null;
         r.Note = string.IsNullOrWhiteSpace(vm.Note) ? null : vm.Note.Trim();
+        r.DownloadUrl = CleanUrl(vm.DownloadUrl);
         foreach (var e in vm.Expenses.Where(e => !string.IsNullOrWhiteSpace(e.Desc) || e.Amount > 0))
             r.Expenses.Add(new OrderExpense { Description = (e.Desc ?? "").Trim(), Amount = Math.Round(e.Amount ?? 0m, 2) });
 

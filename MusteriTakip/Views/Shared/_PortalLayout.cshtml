@@ -1,61 +1,216 @@
 @{
-    // Müşteri girişi iskeleti: yönetici menüsü, arama, yedek vb. yoktur.
+    // Müşteri girişi iskeleti: yöneticinin sayfa iskeletiyle (_Layout) aynı görünüm —
+    // .topbar + #mainContent > ... > .home-content. Sol menü, arama, kur çubuğu, yedek ve kilit yoktur.
+    // site.js yüklenmez (otomatik yedek vb. yönetici işleri içerir); gereken küçük işler aşağıdadır.
+    // ui-polish.js yüklenir: liste sütun başlıklarını yöneticinin sayfasındaki gibi üretir.
     var shop = ViewData["Shop"] as string ?? "Müşteri Takip";
+    var contentCls = ViewData["ContentClass"] as string ?? "";
+    var userName = Ui.Cap(User.Identity?.Name ?? "");
 }
 <!DOCTYPE html>
-<html lang="tr" data-skin="kurumsal" data-theme="light">
+<html lang="tr" data-skin="kurumsal" data-theme="light" data-tbl="klasik" class="pt">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0072BC" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="robots" content="noindex" />
     <title>@(ViewData["Title"] != null ? ViewData["Title"] + " · " : "")@shop</title>
     <script>try { if (localStorage.getItem("mt_mode") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { }</script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/mvc.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tablo-klasik.css" asp-append-version="true" />
     <style>
-        body { background: var(--bg, #f5f6f8); }
-        .pt-top { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
-        .pt-top h1 { font-size: 1.1rem; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .pt-top .who { color: var(--ink-soft); font-size: .88rem; }
-        .pt-top form { margin: 0; }
-        .pt-main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; }
-        .pt-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
-        .pt-av { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 1.2rem; }
-        .pt-av img { width: 100%; height: 100%; object-fit: cover; }
-        .pt-head h2 { margin: 0; font-size: 1.3rem; }
-        .pt-head small { color: var(--ink-soft); }
-        .pt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
-        .pt-stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius, 10px); padding: 12px 14px; }
-        .pt-stat small { display: block; color: var(--ink-soft); font-size: .78rem; margin-bottom: 4px; }
-        .pt-stat b { font-size: 1.15rem; }
-        .pt-stat.res b { color: var(--teal); }
-        .pt-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
-        .pt-tabs a.on { background: var(--teal); color: #fff; border-color: var(--teal); }
-        .pt-tabs .sp { flex: 1; }
-        .pt-tbl-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius, 10px); }
-        .pt-tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
-        .pt-tbl th, .pt-tbl td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
-        .pt-tbl th { font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-soft); background: var(--panel); position: sticky; top: 0; }
-        .pt-tbl td.n, .pt-tbl th.n { text-align: right; white-space: nowrap; }
-        .pt-tbl tr:last-child td { border-bottom: 0; }
-        .pt-tbl tr.carry td { font-style: italic; color: var(--ink-soft); }
-        .pt-tbl .debt { color: var(--danger); }
-        .pt-tbl .pay { color: var(--teal); }
-        .pt-thumb { width: 46px; height: 46px; border-radius: 6px; overflow: hidden; background: var(--line); display: block; }
-        .pt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .pt-ro { font-size: .8rem; color: var(--ink-soft); margin-top: 10px; }
-        .mcode { font-weight: 700; }
+        /* Sol menü olmadığı için üst çubuk ve içerik sola yaslanır */
+        html[data-skin="kurumsal"].pt { --fm-w: 0px; }
+        html.pt body .topbar #appTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* Bilgi / hata mesajları: sayfa akışının dışında, üst çubuğun altında süzülür — açılıp kapanırken içerik yerinden oynamaz.
+           Yukarıdan kayarak gelir, 4 sn sonra solup kapanır. */
+        html.pt body .flash { position: fixed !important; top: 70px; left: 50%; z-index: 200; width: max-content; max-width: min(640px, calc(100vw - 32px)); margin: 0 !important; box-sizing: border-box; box-shadow: 0 6px 20px rgba(0,0,0,.18); transform: translate(-50%, 0); animation: ptFlashIn .3s ease-out; transition: opacity .4s ease, transform .4s ease; }
+        html.pt body .flash + .flash { top: 126px; }
+        html.pt body .flash.pt-out { opacity: 0; transform: translate(-50%, -10px); pointer-events: none; }
+        @@keyframes ptFlashIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+        @@media (prefers-reduced-motion: reduce) { html.pt body .flash { animation: none; transition: none; } }
     </style>
 </head>
 <body>
-    <header class="pt-top">
-        <h1>@shop</h1>
-        <span class="who">@User.Identity?.Name</span>
-        <form method="post" asp-controller="Account" asp-action="Logout"><button type="submit" class="btn secondary sm">Çıkış yap</button></form>
-    </header>
-    <main class="pt-main">
-        @RenderBody()
-    </main>
+    <div id="mainScreen" style="display:block">
+        <div class="topbar">
+            <h1 id="appTitle" data-i="@shop[..1]">@shop</h1>
+            <div class="fm-icons">
+                <button type="button" class="fm-ib" id="fmMode" title="Koyu görünüme geç" aria-label="Koyu / açık görünüm"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+                <div class="fm-user" id="fmUser">
+                    <span class="av">@(userName.Length > 0 ? userName[..1] : "?")</span><span class="car"></span>
+                    <div class="fm-umenu">
+                        <b>@userName</b><small>Müşteri</small>
+                        <form method="post" asp-controller="Account" asp-action="Logout"><button type="submit" data-a="out">Çıkış yap</button></form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="screen active" id="mainContent">
+            <div class="view-slot">
+                <div class="view active" id="homeView">
+                    <div class="home-layout">
+                        <div class="home-content @contentCls">
+                            @if (TempData["Ok"] is string ok)
+                            {
+                                <div class="flash ok" role="status">@ok</div>
+                            }
+                            @if (TempData["Error"] is string er)
+                            {
+                                <div class="flash err" role="alert">@er</div>
+                            }
+                            @RenderBody()
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="img-modal" id="imgModal">
+        <button type="button" class="modal-close" aria-label="Kapat">✕</button>
+        <div class="modal-inner">
+            <div class="img-stage" id="imgStage"><img id="imgModalImg" alt="Sipariş resmi önizleme" draggable="false" /></div>
+            <div class="modal-caption" id="imgModalCap"></div>
+            <div class="zoom-hint">Tıkla veya fare tekerleği ile yakınlaştır · sürükleyerek gezin · tekrar tıkla sıfırla</div>
+        </div>
+    </div>
+    <div class="note-pop" id="notePop" hidden role="tooltip"><button type="button" class="np-x" id="notePopX" aria-label="Kapat">✕</button><div id="notePopText"></div></div>
+
+    <script>
+        (function () {
+            var $ = function (id) { return document.getElementById(id); }, h = document.documentElement;
+            // Mesajlar 4 sn sonra animasyonla kapanır (üzerine gelinirse bekler). Sayfa akışında yer kaplamadıkları için içerik oynamaz.
+            function autoClose(f) {
+                var t = 0;
+                function close() { f.classList.add('pt-out'); setTimeout(function () { f.remove(); }, 450); }
+                function arm(ms) { clearTimeout(t); t = setTimeout(close, ms); }
+                f.addEventListener('mouseenter', function () { clearTimeout(t); });
+                f.addEventListener('mouseleave', function () { arm(2500); });
+                arm(4000);
+            }
+            document.querySelectorAll('.home-content > .flash').forEach(autoClose);
+            // Sayfa yenilenmeden mesaj göstermek için: ptFlash('metin', true|false)
+            window.ptFlash = function (msg, ok) {
+                var box = document.querySelector('.home-content'); if (!box) return;
+                box.querySelectorAll(':scope > .flash').forEach(function (x) { x.remove(); });   // önceki mesaj üst üste binmesin
+                var f = document.createElement('div');
+                f.className = 'flash ' + (ok ? 'ok' : 'err');
+                f.setAttribute('role', ok ? 'status' : 'alert');
+                f.textContent = msg;
+                box.insertBefore(f, box.firstChild);
+                autoClose(f);
+            };
+            // Koyu / açık görünüm (yönetici sayfasıyla aynı tercih)
+            function modeUi() { var d = h.getAttribute('data-theme') === 'dark'; $('fmMode').title = d ? 'Açık görünüme geç' : 'Koyu görünüme geç'; }
+            $('fmMode').addEventListener('click', function () {
+                var d = h.getAttribute('data-theme') !== 'dark';
+                h.setAttribute('data-theme', d ? 'dark' : 'light');
+                try { localStorage.setItem('mt_mode', d ? 'dark' : 'light'); } catch (e) { }
+                modeUi();
+            });
+            modeUi();
+            // Kullanıcı menüsü
+            var u = $('fmUser');
+            u.addEventListener('click', function (e) { if (e.target.closest('form')) return; u.classList.toggle('open'); });
+            document.addEventListener('click', function (e) { if (!u.contains(e.target)) u.classList.remove('open'); });
+            // Resim büyütme (yönetici sayfasındakiyle aynı): ortada açılır, altında sipariş notu.
+            // Tekerlek = yakınlaştır/uzaklaştır, tık = 1,75 kat / sıfırla, büyütülmüşken sol tuşla sürükle = gezin
+            var im = $('imgModal'), mImg = $('imgModalImg'), stage = $('imgStage'), cap = $('imgModalCap');
+            var imgZoom = 1, imgBase = 1, tZoom = 1, zAnim = 0, zAx, zAy, drag = null, dragMoved = false;
+            function fitBase() {
+                var nw = mImg.naturalWidth || 1, nh = mImg.naturalHeight || 1;
+                return Math.min(window.innerWidth * 0.94 / nw, window.innerHeight * 0.78 / nh, 2.5);
+            }
+            function applyZoom(ax, ay) {
+                var nw = mImg.naturalWidth || 1, nh = mImg.naturalHeight || 1, rx = 0.5, ry = 0.5, r = stage.getBoundingClientRect();
+                if (ax !== undefined && mImg.offsetWidth) {   // imlecin altındaki nokta yerinde kalsın
+                    rx = (stage.scrollLeft + ax - r.left) / mImg.offsetWidth;
+                    ry = (stage.scrollTop + ay - r.top) / mImg.offsetHeight;
+                }
+                mImg.style.width = (nw * imgBase * imgZoom).toFixed(2) + 'px';
+                mImg.style.height = (nh * imgBase * imgZoom).toFixed(2) + 'px';
+                stage.classList.toggle('zoomed', imgZoom > 1.001);
+                r = stage.getBoundingClientRect();
+                var px = ax !== undefined ? ax - r.left : stage.clientWidth / 2, py = ay !== undefined ? ay - r.top : stage.clientHeight / 2;
+                stage.scrollLeft = rx * mImg.offsetWidth - px;
+                stage.scrollTop = ry * mImg.offsetHeight - py;
+            }
+            function stopAnim() { if (zAnim) cancelAnimationFrame(zAnim); zAnim = 0; }
+            function zoomStep() {
+                var d = tZoom - imgZoom;
+                if (Math.abs(d) < 0.002) { imgZoom = tZoom; applyZoom(zAx, zAy); zAnim = 0; return; }
+                imgZoom += d * 0.2; applyZoom(zAx, zAy); zAnim = requestAnimationFrame(zoomStep);
+            }
+            function zoomTo(z, x, y) { tZoom = Math.min(Math.max(z, 1), 6); zAx = x; zAy = y; if (!zAnim) zAnim = requestAnimationFrame(zoomStep); }
+            function openImg(src, note) {
+                cap.innerHTML = '';
+                if (note) { var d = document.createElement('div'); d.className = 'mc-note'; d.textContent = note; cap.appendChild(d); }
+                stopAnim(); imgZoom = tZoom = 1; mImg.style.width = ''; mImg.style.height = '';
+                mImg.onload = function () { imgBase = fitBase(); imgZoom = 1; applyZoom(); };
+                mImg.src = src;
+                im.classList.add('open');
+                if (mImg.complete && mImg.naturalWidth) { imgBase = fitBase(); applyZoom(); }
+            }
+            function closeImg() {
+                if (!im.classList.contains('open')) return;
+                im.classList.remove('open'); mImg.onload = null; mImg.removeAttribute('src'); stopAnim(); imgZoom = tZoom = 1; drag = null;
+            }
+            document.addEventListener('click', function (e) {
+                var z = e.target.closest('[data-zoom]'); if (!z) return;
+                var th = z.closest('.thumb, .rd-img');
+                openImg(z.src, (th && th.dataset.note || '').trim());
+            });
+            im.addEventListener('click', function (e) {
+                if (e.target === im || e.target.classList.contains('modal-inner') || e.target.closest('.modal-close')) closeImg();
+            });
+            stage.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                var dy = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+                dy = Math.max(-150, Math.min(150, dy));
+                zoomTo(tZoom * Math.exp(-dy * 0.002), e.clientX, e.clientY);
+            }, { passive: false });
+            stage.addEventListener('click', function (e) {
+                if (dragMoved) { dragMoved = false; return; }
+                zoomTo(tZoom > 1.001 ? 1 : 1.75, e.clientX, e.clientY);
+            });
+            stage.addEventListener('mousedown', function (e) {
+                dragMoved = false;
+                if (e.button !== 0 || imgZoom <= 1.001) return;
+                e.preventDefault();
+                drag = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
+                stage.classList.add('dragging');
+            });
+            window.addEventListener('mousemove', function (e) {
+                if (!drag) return;
+                if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) dragMoved = true;
+                stage.scrollLeft = drag.sl - (e.clientX - drag.x);
+                stage.scrollTop = drag.st - (e.clientY - drag.y);
+            });
+            window.addEventListener('mouseup', function () { if (drag) { drag = null; stage.classList.remove('dragging'); } });
+            window.addEventListener('resize', function () { if (im.classList.contains('open')) { imgBase = fitBase(); applyZoom(); } });
+            // Sipariş notu
+            var np = $('notePop');
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest('.note-info');
+                if (!b) { if (!np.contains(e.target)) np.hidden = true; return; }
+                e.stopPropagation();
+                $('notePopText').textContent = [b.dataset.note, b.dataset.note2].filter(function (s) { return s && s.trim(); }).join('\n\n');
+                var r = b.getBoundingClientRect();
+                np.hidden = false;
+                np.style.position = 'fixed';
+                np.style.top = (r.bottom + 6) + 'px';
+                np.style.left = Math.max(12, Math.min(r.left, window.innerWidth - np.offsetWidth - 12)) + 'px';
+            });
+            $('notePopX').addEventListener('click', function () { np.hidden = true; });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (im.classList.contains('open')) closeImg(); np.hidden = true; } });
+        })();
+    </script>
+    @* Yalnız görünüm düzeltmeleri (liste sütun başlıkları vb.) — veri göndermez *@
+    <script src="~/js/ui-polish.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

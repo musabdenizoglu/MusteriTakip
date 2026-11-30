@@ -1,112 +1,377 @@
-@model PortalVm
+﻿@model PortalVm
 @{
-    // Müşteri girişi: yalnız okunur. Düzenleme / silme düğmesi yoktur.
+    // Müşteri girişi: görünüm yöneticinin müşteri sayfasıyla (Customers/Details) aynıdır, yalnız okunur.
+    // Yeni sipariş / borç / ödeme, düzenle / sil, seçim, WhatsApp ve yönetici özeti (takip önerisi) yoktur.
     Layout = "_PortalLayout";
     var c = Model.Customer;
     var t = Model.Totals;
     ViewData["Title"] = "Hesabım";
     ViewData["Shop"] = Model.ShopName;
+    ViewData["ContentClass"] = "cust-mode";
+    ViewData["PortalView"] = true;
+    var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
+    var both = c.PortalRecords && c.PortalMovements;
+    var hist = Model.History.Where(h => h.Type != MovementType.Expense && (h.Type == MovementType.Payment || h.Rec?.Price != null)).ToList();
 }
 
-<div class="pt-head">
-    <div class="pt-av" style="background:@Ui.AvColor(c.Name)">@if (c.ImagePath != null)
-        {<img src="@c.ImagePath" alt="">}
-        else
-        {@Ui.Initials(c.Name)}</div>
-    <div>
-        <h2>@c.Name</h2>
-        <small>@(string.IsNullOrWhiteSpace(c.Code) ? "" : "Müşteri kodu: " + c.Code)</small>
-    </div>
-</div>
+<style>
+    /* İsim sütunu kartın genişliğini kaplar; geri düğmesi isim satırının sağ ucuna yaslanır */
+    html body #activeCustBox .name-row .name-col { flex: 1 1 auto; }
+    html body #activeCustBox .name-row .name-col .name-top { align-self: stretch; flex-wrap: nowrap; }
+    html body #activeCustBox #ptBackBtn { margin-left: auto !important; flex: none; white-space: nowrap; }
+    /* Sağdaki "İşlem türü" alanı stillerde zaten gizli; boş yer kaplamasın */
+    html body #activeCustBox .name-row .phone-col { display: none; }
 
-@if (c.PortalMovements)
-{
-    <div class="pt-stats">
-        <div class="pt-stat"><small>Toplam borç</small><b>@Fmt.Usd(t.Ciro)</b></div>
-        <div class="pt-stat"><small>Ödenen</small><b>@Fmt.Usd(t.Paid)</b></div>
-        <div class="pt-stat res"><small>@(t.Rest < -0.005m ? "Alacak" : "Kalan bakiye")</small><b>@Fmt.Usd(Math.Abs(t.Rest))</b></div>
-        @if (Math.Abs(t.GoldTotal) > 0.0005m || Math.Abs(t.GoldPaid) > 0.0005m)
+    /* Tarih sütunu dar (yönetici sayfasında 112–120 px); tarih tek satırda, kenar boşluğu az */
+    /* Tarih hücrede ortalı: sol ve sağ ayraçlara eşit uzaklıkta; başlıktaki "Tarih" de ortalı */
+    html.pt body #recordsList .rec-row > .rec-date0,
+    html.pt body #historyList .hist-row > .hist-date { width: auto !important; flex: none !important; margin: 0 !important; padding: 0 !important; white-space: nowrap; display: flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; min-width: 0; }
+    html.pt body :is(.col-head#recordsListHead, .col-head#historyListHead) > span:first-child { justify-content: center !important; text-align: center !important; padding-left: 0 !important; padding-right: 0 !important; }
+    /* Müşteri sayfasında seçim kutusu (1. sütun) ve düzenle/sil düğmeleri (son sütun) yok: o sütunlar 0 genişlikte */
+    html.pt body :is(#recordsList .rec-row, #historyList .hist-row) > .hsel-cell,
+    html.pt body :is(#recordsList .rec-row .rec-top, #historyList .hist-row) > .row-actions { display: none !important; }
+    @@media (min-width:761px) {
+        /* 9: İndirme Linki, 10: Mail Gönder — Model İsmi / Açıklama sütunu (5) bu kadar daralır */
+        html.pt body #recordsList .rec-row, html.pt body .col-head#recordsListHead { grid-template-columns: 0px 90px 114px 130px minmax(0,1fr) auto 160px 0px 170px 360px !important; }
+        html.pt body #recordsList .rec-row .pt-dl { grid-column: 9 !important; }
+        html.pt body #recordsList .rec-row .pt-mail { grid-column: 10 !important; }
+        html.pt body .col-head#recordsListHead > .pt-xh { justify-content: center !important; text-align: center !important; }
+        html.pt body #historyList .hist-row, html.pt body .col-head#historyListHead { grid-template-columns: 0px 90px 72px 116px minmax(0,1fr) 94px 196px 0px !important; }
+    }
+    @@media (min-width:761px) and (max-width:1280px) {
+        html.pt body #historyList .hist-row, html.pt body .col-head#historyListHead { grid-template-columns: 0px 86px 60px 104px minmax(0,1fr) 94px 164px 0px !important; }
+    }
+    @@media (min-width:761px) and (max-width:1100px) {
+        html.pt body #historyList .hist-row, html.pt body .col-head#historyListHead { grid-template-columns: 0px 86px 60px minmax(90px,1fr) 0px 94px 164px 0px !important; }
+    }
+    @@media (min-width:761px) and (max-width:900px) {
+        html.pt body #historyList .hist-row, html.pt body .col-head#historyListHead { grid-template-columns: 0px 86px 60px minmax(84px,1fr) 0px 0px 136px 0px !important; }
+    }
+
+    /* Hesap hareketleri: başlık şeridi, arama ve tablo birlikte daraltılıp kartın ortasına alınır */
+    /* Bakiye / altın bakiye kutuları da aynı genişlikte ve ortalı: kenarları tabloyla hizalı */
+    html.pt body #cariSubView > .records.payment-section,
+    html.pt body #activeCustBox > #custBalanceBlock { width: 100%; max-width: 1280px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
+
+    /* Arama (ve dönem) kutuları başlık şeridinin içinde, sağa yaslı (varsa dönüş düğmesinin solunda) —
+       hem Sipariş geçmişi hem Hesap hareketleri */
+    html.pt body :is(#recordsSubView, #cariSubView) .records-head > .hist-selbar.pt-in-head { flex: 0 1 auto; margin: 0 0 0 auto !important; padding: 0 !important; border: 0 !important; background: none !important; min-width: 0; }
+    html.pt body :is(#recordsSubView, #cariSubView) .records-head > .hist-selbar.pt-in-head .hs-filter { display: flex; align-items: center; gap: 8px; margin: 0 !important; }
+    html.pt body :is(#recordsSubView, #cariSubView) .records-head > .hist-selbar.pt-in-head .hs-filter :is(input, select) { height: 34px !important; margin: 0 !important; }
+
+    /* İndirme Linki / Mail Gönder hücreleri: ortalı, solunda sütun ayracı */
+    html.pt body #recordsList .rec-row .pt-cell { align-self: stretch; display: flex; align-items: center; justify-content: center; padding: 0 8px; border-left: 1px solid var(--line); min-width: 0; }
+    html.pt body #recordsList .rec-row .pt-cell form { margin: 0; }
+    html.pt body #recordsList .rec-row .pt-cell .btn { white-space: nowrap; text-decoration: none; }
+    /* ".stl Dosyasını İndir" düğmesi mavi (kurumsal mavi) */
+    html.pt body #recordsList .rec-row .pt-cell .btn.pt-dl-btn { background: #1565C0 !important; border-color: #1565C0 !important; color: #fff !important; }
+    html.pt body #recordsList .rec-row .pt-cell .btn.pt-dl-btn:hover { background: #0D4F9E !important; border-color: #0D4F9E !important; }
+    html.pt body #recordsList .rec-row .pt-cell .btn[disabled] { opacity: .45; cursor: not-allowed; }
+    /* Mail Gönder hücresi: e-posta kutusu + düğme yan yana */
+    html.pt body #recordsList .rec-row .pt-mail-form { display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; }
+    html.pt body #recordsList .rec-row .pt-mail-form input { flex: 1 1 auto; min-width: 0; width: auto !important; height: 32px !important; min-height: 0 !important; margin: 0 !important; padding: 0 8px !important; font-size: .85rem !important; }
+    html.pt body #recordsList .rec-row .pt-mail-form .btn { flex: none; }
+
+    /* Hesap hareketleri: "Altın" etiketinin altındaki kur bilgisi gösterilmez */
+    html.pt body #historyList .tag-wrap:has(.kind-tag.k-altin) > .tag-rate { display: none !important; }
+
+    /* "Kalan Altın Bakiye" kutusu "Kalan Bakiye" kutusuyla aynı renkte (kutunun tüm renkleri --c'den türetilir) */
+    html.pt body .kasa-stats .kasa-stat.result:has(#activeCustGoldRemaining) { --c: #C0392B !important; }
+
+    /* Model ismi sütunu: isim · etiket · (i) — etiketler ve (i) tüm satırlarda aynı hizada.
+       --mn / --mk: en uzun isim ve en geniş etiket (aşağıdaki betik ölçer) */
+    html.pt body #recordsList .rec-row .model-line { display: grid !important; grid-template-columns: minmax(0, var(--mn, max-content)) var(--mk, auto) auto; align-items: center; column-gap: 8px; width: 100% !important; }
+    html.pt body #recordsList .rec-row .model-line > .mname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html.pt body #recordsList .rec-row .model-line > :is(.mk, .mi) { margin: 0 !important; display: flex; align-items: center; }
+</style>
+
+<div class="home-panel active" id="panelCustomer">
+    <div class="active-cust@(Model.Tab == "cari" ? " in-cari" : "")" id="activeCustBox">
+        <div class="name-row">
+            <div class="avatar" id="activeCustAvatar">@if (c.ImagePath != null)
+                {<img src="@c.ImagePath" alt="" data-zoom data-caption="@c.Name">}
+                else
+                {<span class="ini-av" style="background:@Ui.AvColor(c.Name)">@Ui.Initials(c.Name)</span>}</div>
+            <div class="name-col">
+                <div class="name-top"><h2 id="activeCustName">@c.Name</h2>@if (both)
+                    {
+                        @* Hesap hareketlerindeyken kartın sağ üst köşesinde, müşteri ismi hizasında görünür: bir önceki sayfaya (siparişlere) döner *@
+                        <button type="button" class="btn secondary" id="ptBackBtn" title="Geri: önceki sayfaya dön" style="@(Model.Tab == "cari" ? "" : "display:none;")">← Önceki Sayfaya Dön</button>
+                    }</div>
+                <span class="phone" id="activeCustPhone">@c.Phone</span>
+                <span class="cust-email" id="activeCustEmail">@c.Email</span>
+            </div>
+            @if (Model.Tab != "none")
+            {
+                <div class="phone-col">
+                    <form method="get" class="kind-row cust-kind-row">
+                        <input type="hidden" name="tab" id="kindTab" value="@Model.Tab">
+                        <label for="custBalKind">İşlem türü</label>
+                        <select id="custBalKind" name="kind" onchange="this.form.submit()">
+                            <option value="" selected="@(string.IsNullOrEmpty(Model.KindFilter))">Tümü</option>
+                            <option value="Altın" selected="@(Model.KindFilter == "Altın")">Altın</option>
+                            <option value="Kalıp" selected="@(Model.KindFilter == "Kalıp")">Kalıp</option>
+                        </select>
+                    </form>
+                </div>
+            }
+        </div>
+        @if (both || c.PortalStatement)
         {
-            <div class="pt-stat res"><small>Kalan altın</small><b>@Fmt.Gr(t.GoldRest)</b></div>
+            <div class="cust-toolbar">
+                <div class="rec-btns">
+                    @if (both)
+                    {<button type="button" class="btn secondary save-record" id="openCariBtn">Hesap hareketleri</button>}
+                </div>
+                <div class="cust-tools">
+                    @if (c.PortalStatement)
+                    {<a class="btn secondary sm" id="stmtBtn" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
+                </div>
+            </div>
         }
-    </div>
-}
+        @if (c.PortalMovements)
+        {
+            <div id="custBalanceBlock" style="@(Model.Tab == "cari" ? "" : "display:none;")">
+                <div class="kasa-stats cust-stats">
+                    <div class="kasa-stat"><span class="label">Bakiye</span><span class="amount" id="activeCustTotal">@Fmt.Usd(t.Ciro)</span></div>
+                    <div class="kasa-stat"><span class="label">Tahsilat</span><span class="amount" id="activeCustPaid">@Fmt.Usd(t.Paid)</span></div>
+                    <div class="kasa-stat result"><span class="label">Kalan Bakiye</span><span class="amount" id="activeCustRemaining">@Fmt.Usd(t.Rest)</span></div>
+                </div>
+                <div class="kasa-stats cust-stats gold-stats">
+                    <div class="kasa-stat"><span class="label">Altın Bakiye</span><span class="amount" id="activeCustGoldTotal">@Fmt.Gr(t.GoldTotal)</span></div>
+                    <div class="kasa-stat"><span class="label">Alınan Altın Ödeme</span><span class="amount" id="activeCustGoldPaid">@Fmt.Gr(t.GoldPaid)</span></div>
+                    <div class="kasa-stat result"><span class="label">Kalan Altın Bakiye</span><span class="amount" id="activeCustGoldRemaining">@Fmt.Gr(t.GoldRest)</span></div>
+                </div>
+            </div>
+        }
+        @if (c.PortalRecords)
+        {
+            <div class="cust-count" id="activeCustCount">@records.Count kayıt</div>
+        }
 
-<div class="pt-tabs">
-    @if (c.PortalRecords)
-    {<a class="btn secondary sm@(Model.Tab == "records" ? " on" : "")" asp-action="Index" asp-route-tab="records">Siparişlerim (@Model.Records.Count)</a>}
-    @if (c.PortalMovements)
-    {<a class="btn secondary sm@(Model.Tab == "cari" ? " on" : "")" asp-action="Index" asp-route-tab="cari">Hesap hareketleri</a>}
-    <span class="sp"></span>
-    @if (c.PortalStatement)
-    {<a class="btn secondary sm" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
+        <div class="sub-view-slot">
+            @if (c.PortalRecords)
+            {
+                @* ---------- Sipariş geçmişi ---------- *@
+                <div class="sub-view@(Model.Tab == "records" ? " active" : "")" id="recordsSubView">
+                    <div class="records">
+                        @* Başlık şeridi: başlık (solda) · arama kutusu (sağda) *@
+                        <div class="records-head kasa-head head-btns-row"><h3>Sipariş geçmişi <span class="rec-count" id="recCountInline">@records.Count</span></h3>@if (records.Count > 0)
+                            {
+                                <div id="recSelBar" class="hist-selbar pt-in-head">
+                                    <div class="hs-filter"><input type="text" id="recSearch" placeholder="Model, kod, tarih, tür…" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off"></div>
+                                </div>
+                            }</div>
+                        <div id="recordsList" data-col5="Model İsmi / Açıklama" data-col-extra="9:İndirme Linki|10:Mail Gönder">
+                            @foreach (var r in records)
+                            {
+                                var gc = Ui.GoldCalc(r);
+                                var kind = Fmt.KindText(r.Kind);
+                                var s = (r.Model + " " + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
+                                <div class="rec-row has-detail" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s">
+                                    <span class="hsel-cell hsel-none"></span>
+                                    <div class="rec-date0">@Fmt.Date(r.Date)</div>
+                                    <div class="thumb@(r.ImagePath != null ? " clickable" : "")" data-note="@r.Note">@if (r.ImagePath != null)
+                                        {<img src="@r.ImagePath" alt="" data-zoom data-caption="@(r.Code + " · " + r.Model)">}
+                                        else
+                                        {@Html.Raw(Ui.PhRing)}</div>
+                                    <div class="rec-main">
+                                        <div class="rec-top">
+                                            <div class="model rec-model">
+                                                <div class="mcode-col">@if (!string.IsNullOrEmpty(r.Code))
+                                                    {<span class="mcode">@r.Code</span>}
+                                                    else
+                                                    {<span class="mcode-none">—</span>}</div>
+                                                <div class="model-body">
+                                                    <div class="model-line">
+                                                        <span class="mname" title="@r.Model">@r.Model</span>
+                                                        <span class="mk">@if (kind != "")
+                                                            {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}</span>
+                                                        <span class="mi">@if (!string.IsNullOrWhiteSpace(r.Note))
+                                                            {<button type="button" class="note-info" data-note="@r.Note" aria-label="Notu göster" title="Not">i</button>}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="kalip-info"></div>
+                                            <div class="date">@Fmt.Date(r.Date)</div>
+                                            <div class="price-col"><div class="pc-in"><div class="price">@Fmt.Usd(r.Price)</div>@if (gc != null)
+                                                {<div class="gold-calc" title="Altın gr × milyem = altın çıkış">@gc</div>}</div></div>
+                                            <div class="row-actions"></div>
+                                            @* İndirme linki: yönetici siparişe girdiyse yeni sekmede açılır *@
+                                            <div class="pt-cell pt-dl">@if (!string.IsNullOrEmpty(r.DownloadUrl))
+                                                {<a class="btn sm pt-dl-btn" href="@r.DownloadUrl" target="_blank" rel="noopener noreferrer" title=".STL dosyasını indir">.STL Dosyasını İndir</a>}
+                                                else
+                                                {<span class="mcode-none">—</span>}</div>
+                                            @* Mail gönder: müşteri adresi yazar; geçerli bir adres yazılınca düğme soluktan normale döner *@
+                                            <div class="pt-cell pt-mail">@if (string.IsNullOrEmpty(r.DownloadUrl))
+                                                {<span class="mcode-none">—</span>}
+                                                else
+                                                {<form method="post" asp-action="SendLink" asp-route-id="@r.Id" class="pt-mail-form"><input type="email" name="to" maxlength="120" required autocomplete="email" inputmode="email" spellcheck="false" placeholder="E-posta adresi" aria-label="İndirme linkinin gönderileceği e-posta adresi"><button type="submit" class="btn secondary sm" disabled title="Önce e-posta adresini yazın">✉ Gönder</button></form>}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="empty-note" id="recordsEmptyNote" style="@(records.Count == 0 ? "" : "display:none;")">@(records.Count == 0 ? "Henüz sipariş kaydı yok." : "Sonuç bulunamadı.")</div>
+                    </div>
+                </div>
+            }
+
+            @if (c.PortalMovements)
+            {
+                @* ---------- Hesap hareketleri ---------- *@
+                <div class="sub-view@(Model.Tab == "cari" ? " active" : "")" id="cariSubView">
+                    <div class="records payment-section">
+                        @* Başlık şeridi: başlık · arama ve dönem kutuları (solda) · siparişlere dön (sağda) *@
+                        <div class="records-head kasa-head head-btns-row"><h3>Hesap Hareketleri</h3>@if (hist.Count > 0)
+                            {
+                                <div id="histSelBar" class="hist-selbar pt-in-head">
+                                    <div class="hs-filter">
+                                        <input type="text" id="histSearch" placeholder="Borç, ödeme, model, tarih, tür…" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off">
+                                        <select id="histPeriod" aria-label="Dönem">
+                                            <option value="">Dönem: Tümü</option>
+                                            <option value="m0">Bu ay</option>
+                                            <option value="m1">Geçen ay</option>
+                                            <option value="y0">Bu yıl</option>
+                                            <option value="y1">Geçen yıl</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            }@if (both)
+                            {<button type="button" class="btn secondary sm" id="closeCariBtn">← Siparişlere Dön</button>}</div>
+                        <div id="historyList">
+                            @foreach (var m in hist)
+                            {
+                                <partial name="_HistRow" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "cust", ["ReadOnly"] = true }' />
+                            }
+                        </div>
+                        <div class="empty-note" id="historyEmptyNote" style="@(hist.Count == 0 ? "" : "display:none;")">@(hist.Count == 0 ? "Henüz hesap hareketi yok." : "Sonuç bulunamadı.")</div>
+                    </div>
+                </div>
+            }
+
+            @if (Model.Tab == "none")
+            {
+                <div class="card"><p class="empty-note">Hesabınızda görüntülenecek bölüm açılmamış. Bilgi için işletmeyle iletişime geçin.</p></div>
+            }
+        </div>
+    </div>
 </div>
 
-@if (Model.Tab == "records")
+@if (c.PortalRecords)
 {
-    @if (Model.Records.Count == 0)
-    {
-        <div class="card"><p class="empty-note">Henüz sipariş kaydı yok.</p></div>
-    }
-    else
-    {
-        <div class="pt-tbl-wrap">
-            <table class="pt-tbl">
-                <thead><tr><th>Tarih</th><th></th><th>Kod</th><th>Model</th><th>Tür</th><th class="n">Fiyat</th></tr></thead>
-                <tbody>
-                    @foreach (var r in Model.Records)
-                    {
-                        var kind = Fmt.KindText(r.Kind);
-                        var gc = Ui.GoldCalc(r);
-                        <tr>
-                            <td>@Fmt.Date(r.Date)</td>
-                            <td>@if (r.ImagePath != null)
-                                {<a class="pt-thumb" href="@r.ImagePath" target="_blank" rel="noopener" title="Resmi büyüt"><img src="@r.ImagePath" alt="@r.Model" loading="lazy"></a>}</td>
-                            <td>@if (!string.IsNullOrEmpty(r.Code))
-                                {<span class="mcode">@r.Code</span>}
-                                else
-                                {<span>—</span>}</td>
-                            <td>@r.Model</td>
-                            <td>@if (kind != "")
-                                {<span class="kind-tag lead@(r.Kind == IslemTuru.Kalip ? " k-kalip" : "")">@kind</span>}</td>
-                            <td class="n">@Fmt.Usd(r.Price)@if (gc != null)
-                                {<div class="gold-calc" style="font-size:.78rem;color:var(--ink-soft)">@gc</div>}</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
+    @* ---------- Sipariş ayrıntı penceresi ---------- *@
+    <div id="rdTpls" hidden>@foreach (var r in records)
+        {<template id="rdt-@r.Id"><partial name="_RecDetail" model="r" /></template>}</div>
+    <partial name="_RecDetailModal" />
 }
-else if (Model.Tab == "cari")
-{
-    @if (Model.Rows.Count == 0)
-    {
-        <div class="card"><p class="empty-note">Henüz hesap hareketi yok.</p></div>
-    }
-    else
-    {
-        <div class="pt-tbl-wrap">
-            <table class="pt-tbl">
-                <thead><tr><th>Tarih</th><th>Açıklama</th><th class="n">Borç</th><th class="n">Ödeme</th><th class="n">Bakiye</th></tr></thead>
-                <tbody>
-                    @foreach (var r in Enumerable.Reverse(Model.Rows))
-                    {
-                        <tr class="@(r.IsCarry ? "carry" : "")">
-                            <td>@Fmt.Date(r.Date)</td>
-                            <td>@r.Description</td>
-                            <td class="n debt">@(r.Debt > 0 ? Fmt.Usd(r.Debt) : "")</td>
-                            <td class="n pay">@(r.Pay > 0 ? Fmt.Usd(r.Pay) : "")</td>
-                            <td class="n">@Fmt.Usd(r.Balance)</td>
-                        </tr>
+
+@section Scripts {
+    <script>
+        (function () {
+            var $ = function (id) { return document.getElementById(id); };
+            // Sipariş ayrıntı penceresi: satıra tıklanınca açılır
+            if ($('recordsList')) $('recordsList').addEventListener('click', function (e) {
+                if (e.target.closest('button, a, input, select, label, form, .thumb.clickable, .note-info')) return;
+                var row = e.target.closest('.rec-row[data-rec]');
+                if (row && window.mtRecDetail) window.mtRecDetail(row.dataset.rec);
+            });
+            // Siparişler ⇄ Hesap hareketleri (sayfa yenilemeden)
+            // Hesap hareketlerine geçiş tarayıcı geçmişine eklenir: geri düğmesi ve tarayıcının geri tuşu siparişlere döner
+            function show(tab, push) {
+                if (!$('recordsSubView') || !$('cariSubView')) return;
+                $('recordsSubView').classList.toggle('active', tab !== 'cari');
+                $('cariSubView').classList.toggle('active', tab === 'cari');
+                $('activeCustBox').classList.toggle('in-cari', tab === 'cari');
+                $('custBalanceBlock').style.display = tab === 'cari' ? '' : 'none';
+                if ($('ptBackBtn')) $('ptBackBtn').style.display = tab === 'cari' ? '' : 'none';
+                if ($('kindTab')) $('kindTab').value = tab === 'cari' ? 'cari' : 'records';
+                var u = new URL(location.href); if (tab === 'cari') u.searchParams.set('tab', 'cari'); else u.searchParams.delete('tab');
+                if (push) history.pushState({ ptCari: true }, '', u); else if (push !== null) history.replaceState(null, '', u);
+                window.scrollTo(0, 0);
+            }
+            function back() {
+                if (history.state && history.state.ptCari) history.back();   // geçmişte siparişler sayfası var
+                else show('records');                                         // sayfa doğrudan hesap hareketlerinde açıldı
+            }
+            window.addEventListener('popstate', function () {
+                show(new URL(location.href).searchParams.get('tab') === 'cari' ? 'cari' : 'records', null);
+            });
+            if ($('openCariBtn')) $('openCariBtn').addEventListener('click', function () { show('cari', true); });
+            if ($('closeCariBtn')) $('closeCariBtn').addEventListener('click', back);
+            if ($('ptBackBtn')) $('ptBackBtn').addEventListener('click', back);
+            // Anlık arama (virgülle birden fazla terim)
+            function filter(inp, list, extra, noteId) {
+                var q = inp.value.toLocaleLowerCase('tr-TR').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                var rows = list.querySelectorAll('[data-s]'), n = 0;
+                rows.forEach(function (r) {
+                    var ok = q.every(function (t) { return r.dataset.s.indexOf(t) >= 0; }) && (!extra || extra(r));
+                    // Satırlar stillerde display:…!important ile çizildiği için gizleme de !important olmalı
+                    r.hidden = !ok;
+                    if (ok) { r.style.removeProperty('display'); n++; } else r.style.setProperty('display', 'none', 'important');
+                });
+                if (rows.length) $(noteId).style.display = n ? 'none' : '';
+            }
+            // Mail Gönder: e-posta kutusuna geçerli bir adres yazılınca düğme açılır (soluk → normal)
+            document.querySelectorAll('.pt-mail-form').forEach(function (f) {
+                var inp = f.querySelector('input[name="to"]'), btn = f.querySelector('button[type="submit"]');
+                function upd() {
+                    var ok = inp.value.trim() !== '' && inp.checkValidity();
+                    btn.disabled = !ok;
+                    btn.title = ok ? 'İndirme linkini ' + inp.value.trim() + ' adresine gönder' : 'Önce e-posta adresini yazın';
+                }
+                inp.addEventListener('input', upd);
+                inp.addEventListener('change', upd);   // tarayıcının otomatik doldurması
+                // Arka planda gönderilir: sayfa yenilenmez, yerinden oynamaz; sonuç üstte mesaj olarak çıkar
+                f.addEventListener('submit', async function (e) {
+                    if (!window.fetch || !window.ptFlash) return;   // eski tarayıcı: normal form gönderimi
+                    e.preventDefault();
+                    if (btn.disabled) return;
+                    btn.disabled = true;                            // çift tıklamada iki kez gitmesin
+                    var old = btn.textContent; btn.textContent = 'Gönderiliyor…';
+                    try {
+                        var res = await fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
+                        var d = await res.json();
+                        window.ptFlash(d.msg || (d.ok ? 'Gönderildi.' : 'E-posta gönderilemedi.'), !!d.ok);
+                        if (d.login) setTimeout(function () { location.href = d.login; }, 1500);
+                    } catch (x) {
+                        window.ptFlash('E-posta gönderilemedi. Lütfen daha sonra tekrar deneyin.', false);
                     }
-                </tbody>
-            </table>
-        </div>
-        <p class="pt-ro">En yeni hareket en üstte. Tutarlar ABD doları ($) cinsindendir.</p>
-    }
-}
-else
-{
-    <div class="card"><p class="empty-note">Hesabınızda görüntülenecek bölüm açılmamış. Bilgi için işletmeyle iletişime geçin.</p></div>
+                    btn.textContent = old; upd();
+                });
+                upd();
+            });
+            if ($('recSearch')) $('recSearch').addEventListener('input', function () { filter($('recSearch'), $('recordsList'), null, 'recordsEmptyNote'); });
+            // Dönem süzgeci (bu ay, geçen ay, bu yıl, geçen yıl)
+            function inPeriod(r) {
+                var p = $('histPeriod').value; if (!p) return true;
+                var d = new Date(), y = d.getFullYear(), mo = d.getMonth(), from, to;
+                if (p === 'm0') { from = new Date(y, mo, 1); to = new Date(y, mo + 1, 1); }
+                else if (p === 'm1') { from = new Date(y, mo - 1, 1); to = new Date(y, mo, 1); }
+                else if (p === 'y0') { from = new Date(y, 0, 1); to = new Date(y + 1, 0, 1); }
+                else { from = new Date(y - 1, 0, 1); to = new Date(y, 0, 1); }
+                var x = new Date(r.dataset.d + 'T00:00:00'); return x >= from && x < to;
+            }
+            function hf() { filter($('histSearch'), $('historyList'), inPeriod, 'historyEmptyNote'); }
+            if ($('histSearch')) { $('histSearch').addEventListener('input', hf); $('histPeriod').addEventListener('change', hf); }
+            // Sipariş geçmişi: en uzun model ismi ve en geniş etiket ölçülür; etiketler ve (i) tüm satırlarda aynı hizaya gelir
+            function alignTags() {
+                var list = $('recordsList'); if (!list || !list.offsetParent) return;
+                var wn = 0, wk = 0, rg = document.createRange();
+                list.querySelectorAll('.model-line').forEach(function (l) {
+                    var n = l.querySelector('.mname'), k = l.querySelector('.mk');
+                    if (n) { rg.selectNodeContents(n); wn = Math.max(wn, rg.getBoundingClientRect().width); }
+                    if (k && k.firstElementChild) wk = Math.max(wk, k.firstElementChild.getBoundingClientRect().width);
+                });
+                list.style.setProperty('--mn', Math.ceil(wn + 1) + 'px');
+                list.style.setProperty('--mk', Math.ceil(wk) + 'px');
+            }
+            alignTags();
+            window.addEventListener('resize', alignTags);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignTags);
+            if ($('closeCariBtn')) $('closeCariBtn').addEventListener('click', function () { setTimeout(alignTags, 0); });
+            if ($('ptBackBtn')) $('ptBackBtn').addEventListener('click', function () { setTimeout(alignTags, 0); });
+            window.addEventListener('popstate', function () { setTimeout(alignTags, 0); });
+        })();
+    </script>
 }
