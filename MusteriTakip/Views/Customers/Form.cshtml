@@ -120,7 +120,7 @@
                 <h2 id="portalTitle">Müşteri girişi</h2>
                 <button type="button" class="x-close" aria-label="Kapat">✕</button>
             </div>
-            <p class="field-hint" style="margin:0 0 12px">Müşteri, <b>müşteri adı</b> ve şifresiyle giriş sayfasındaki <b>Müşteri girişi</b> sekmesinden girer.
+            <p class="field-hint" style="margin:0 0 12px">Müşteri giriş sayfasında <b>müşteri adı</b>, kayıtlıysa <b>cep telefonu</b> (başında 0 olmadan da olur) ya da <b>e-posta adresi</b> ve şifresiyle girer.
                 Yalnız kendi sayfasını, aşağıda izin verdiğiniz bölümleri görür; hiçbir kaydı değiştiremez.</p>
             <form method="post" asp-action="Portal" asp-route-id="@Model.Id" autocomplete="off">
                 <label class="chk"><input type="checkbox" name="Enabled" value="true" checked="@pt.Enabled" /> Müşteri girişine izin ver</label><input type="hidden" name="Enabled" value="false" />
@@ -133,10 +133,8 @@
                 <p class="field-hint" style="margin:0 0 6px">
                     @if (pt.HasPassword)
                     {<span>Şifre belirlenmiş.</span>}
-                    else if (pt.HasPhone)
-                    {<span>Henüz şifre yok. Müşteri giriş sayfasında <b>Şifre oluştur</b> ile (telefonunun son 4 hanesini doğrulayarak) kendisi oluşturabilir ya da aşağıdan siz belirleyebilirsiniz.</span>}
                     else
-                    {<span>Henüz şifre yok. Kayıtlı telefon olmadığı için müşteri şifresini kendisi oluşturamaz; aşağıdan siz belirleyin.</span>}
+                    {<span>Henüz şifre yok. Müşteri ilk girişte şifre olarak <b>1234</b> yazar, açılan pencerede kendi şifresini oluşturur. İsterseniz aşağıdan siz de belirleyebilirsiniz.</span>}
                     @if (pt.LastLogin is { } ll)
                     {<span> Son giriş: @ll.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>}
                 </p>
@@ -144,7 +142,7 @@
                 <input type="password" id="portalPw" name="NewPassword" minlength="4" maxlength="100" autocomplete="new-password" placeholder="En az 4 karakter" style="width:100%" />
                 @if (pt.HasPassword)
                 {
-                    <label class="chk"><input type="checkbox" name="ClearPassword" value="true" /> Şifreyi sil (müşteri yeniden oluştursun)</label>
+                    <label class="chk"><input type="checkbox" name="ClearPassword" value="true" /> Şifreyi sıfırla (müşteri 1234 ile girip yeni şifre oluştursun)</label>
                 }
                 <div class="confirm-actions" style="margin-top:14px">
                     <button type="submit" class="btn">Girişi kaydet</button>

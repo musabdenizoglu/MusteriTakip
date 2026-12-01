@@ -19,6 +19,8 @@
     html body #activeCustBox .name-row .name-col { flex: 1 1 auto; }
     html body #activeCustBox .name-row .name-col .name-top { align-self: stretch; flex-wrap: nowrap; }
     html body #activeCustBox #ptBackBtn { margin-left: auto !important; flex: none; white-space: nowrap; }
+    /* Hesap ekstresi düğmesi: site.css bunu her yerde gizliyor; müşteri girişinde (yetki verildiyse) görünsün */
+    html.pt body #activeCustBox #stmtBtn { display: inline-flex !important; }
     /* Sağdaki "İşlem türü" alanı stillerde zaten gizli; boş yer kaplamasın */
     html body #activeCustBox .name-row .phone-col { display: none; }
 
@@ -32,7 +34,7 @@
     html.pt body :is(#recordsList .rec-row .rec-top, #historyList .hist-row) > .row-actions { display: none !important; }
     @@media (min-width:761px) {
         /* 9: İndirme Linki, 10: Mail Gönder — Model İsmi / Açıklama sütunu (5) bu kadar daralır */
-        html.pt body #recordsList .rec-row, html.pt body .col-head#recordsListHead { grid-template-columns: 0px 90px 114px 130px minmax(0,1fr) auto 160px 0px 170px 360px !important; }
+        html.pt body #recordsList .rec-row, html.pt body .col-head#recordsListHead { grid-template-columns: 0px 90px 114px 130px minmax(0,1fr) auto 200px 0px 210px 420px !important; }
         html.pt body #recordsList .rec-row .pt-dl { grid-column: 9 !important; }
         html.pt body #recordsList .rec-row .pt-mail { grid-column: 10 !important; }
         html.pt body .col-head#recordsListHead > .pt-xh { justify-content: center !important; text-align: center !important; }

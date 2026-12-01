@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,9 @@ public class AccountController : Controller
     private readonly IPasswordHasher<AppUser> _hasher = new PasswordHasher<AppUser>();
     private readonly IPasswordHasher<Customer> _custHasher = new PasswordHasher<Customer>();
 
-    public AccountController(AppDbContext db) { _db = db; }
+    private readonly IDataProtectionProvider _dp;
+
+    public AccountController(AppDbContext db, IDataProtectionProvider dp) { _db = db; _dp = dp; }
 
     private bool IsCustomer => User.IsInRole(AuthPolicies.CustomerRole);
     private bool IsStaff => User.Identity?.IsAuthenticated == true && !IsCustomer;
@@ -49,61 +52,98 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // 2) Müşteri (müşteri adı = Ad Soyad, büyük/küçük harf fark etmez)
-        var cname = Fmt.Upper(vm.UserName);
-        var c = await _db.Customers.FirstOrDefaultAsync(x => x.Name == cname);
-        if (c != null && c.PortalEnabled)
+        // 2) Müşteri: müşteri adı, cep telefonu (başında 0 olmadan da olur) ya da e-posta adresi.
+        //    Yalnız yöneticinin müşteri girişine izin verdiği müşteriler aranır.
+        var key = vm.UserName.Trim();
+        var cname = Fmt.Upper(key);
+        var phone = PhoneKey(key);
+        var mail = key.Contains('@') ? key.ToLowerInvariant() : null;
+        var enabled = await _db.Customers.Where(x => x.PortalEnabled).ToListAsync();
+        var matches = enabled.Where(x =>
+                x.Name == cname
+                || (phone != null && PhoneKey(x.Phone) == phone)
+                || (mail != null && (x.Email ?? "").Trim().ToLowerInvariant() == mail))
+            .ToList();
+
+        // Şifresini belirlemiş müşteri: kendi şifresiyle girer
+        var withPw = matches.Where(x => !string.IsNullOrEmpty(x.PasswordHash)
+            && _custHasher.VerifyHashedPassword(x, x.PasswordHash!, vm.Password) != PasswordVerificationResult.Failed).ToList();
+        if (withPw.Count == 1)
         {
-            if (string.IsNullOrEmpty(c.PasswordHash) && user == null)
+            var c = withPw[0];
+            c.PortalLastLogin = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+            await SignInCustomerAsync(c);
+            return RedirectToAction("Index", "Portal");
+        }
+
+        // İlk giriş: henüz şifresi olmayan müşteri "1234" ile girer, yeni şifre oluşturma penceresi açılır
+        if (withPw.Count == 0 && user == null && vm.Password == FirstPassword)
+        {
+            var fresh = matches.Where(x => string.IsNullOrEmpty(x.PasswordHash)).ToList();
+            if (fresh.Count == 1)
             {
-                // Henüz şifre yok: şifre oluşturma sayfasına yönlendir
-                TempData["SetupName"] = c.Name;
-                return RedirectToAction(nameof(CustomerSetup));
+                ViewData["SetupToken"] = Setup.Protect(fresh[0].Id.ToString(), TimeSpan.FromMinutes(15));
+                ViewData["SetupName"] = fresh[0].Name;
+                return View(vm);
             }
-            if (!string.IsNullOrEmpty(c.PasswordHash) && _custHasher.VerifyHashedPassword(c, c.PasswordHash, vm.Password) != PasswordVerificationResult.Failed)
+            if (fresh.Count > 1)
             {
-                c.PortalLastLogin = DateTime.UtcNow;
-                await _db.SaveChangesAsync();
-                await SignInCustomerAsync(c);
-                return RedirectToAction("Index", "Portal");
+                ModelState.AddModelError("", "Bu telefon / e-posta birden fazla müşteride kayıtlı. Lütfen müşteri adınızla giriş yapın.");
+                return View(vm);
             }
         }
 
-        ModelState.AddModelError("", "Kullanıcı adı veya şifre yanlış. Tekrar deneyin.");
+        ModelState.AddModelError("", withPw.Count > 1
+            ? "Bu telefon / e-posta birden fazla müşteride kayıtlı. Lütfen müşteri adınızla giriş yapın."
+            : "Kullanıcı adı veya şifre yanlış. Tekrar deneyin.");
         return View(vm);
     }
 
-    // ---- Müşteri: ilk girişte şifre oluşturma ----
+    /// <summary>Henüz şifresi olmayan müşterinin ilk giriş şifresi.</summary>
+    private const string FirstPassword = "1234";
+
+    private ITimeLimitedDataProtector Setup => _dp.CreateProtector("MusteriTakip.CustomerFirstSetup").ToTimeLimitedDataProtector();
+
+    /// <summary>Telefonu karşılaştırma için sadeleştirir: yalnız rakamlar, baştaki 90 / 0 atılır. 7 haneden kısaysa null.</summary>
+    internal static string? PhoneKey(string? s)
+    {
+        var d = new string((s ?? "").Where(char.IsDigit).ToArray());
+        if (d.Length == 12 && d.StartsWith("90")) d = d[2..];
+        d = d.TrimStart('0');
+        return d.Length >= 7 ? d : null;
+    }
+
+    // ---- Müşteri: ilk girişte ("1234" ile) yeni şifre oluşturma penceresi ----
     [HttpGet]
-    public IActionResult CustomerSetup() => View(new CustomerSetupVm { Name = TempData["SetupName"] as string ?? "" });
+    public IActionResult CustomerSetup() => RedirectToAction(nameof(Login));
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CustomerSetup(CustomerSetupVm vm)
     {
-        if (!ModelState.IsValid) return View(vm);
-        var name = Fmt.Upper(vm.Name);
-        var c = await _db.Customers.FirstOrDefaultAsync(x => x.Name == name);
-        const string generic = "Bilgiler doğrulanamadı. Müşteri adınızı ve kayıtlı telefonunuzun son 4 hanesini kontrol edin.";
-        if (c == null || !c.PortalEnabled)
+        int id = 0;
+        try { id = int.Parse(Setup.Unprotect(vm.Token ?? "")); }
+        catch
         {
-            ModelState.AddModelError("", generic);
-            return View(vm);
+            TempData["Error"] = "Şifre oluşturma süresi doldu. Lütfen 1234 ile yeniden giriş yapın.";
+            return RedirectToAction(nameof(Login));
         }
-        if (!string.IsNullOrEmpty(c.PasswordHash))
+        var c = await _db.Customers.FirstOrDefaultAsync(x => x.Id == id);
+        if (c == null || !c.PortalEnabled || !string.IsNullOrEmpty(c.PasswordHash))
         {
-            ModelState.AddModelError("", "Bu müşteri için şifre zaten oluşturulmuş. Giriş yapın ya da şifrenizi sıfırlaması için yöneticiye başvurun.");
-            return View(vm);
+            TempData["Error"] = "Bu müşteri için şifre zaten oluşturulmuş ya da giriş kapalı. Lütfen giriş yapın.";
+            return RedirectToAction(nameof(Login));
         }
-        var digits = new string((c.Phone ?? "").Where(char.IsDigit).ToArray());
-        if (digits.Length < 4)
+        if (vm.Password == FirstPassword)
+            ModelState.AddModelError(nameof(vm.Password), "Yeni şifre 1234 olamaz. Başka bir şifre belirleyin.");
+        if (!ModelState.IsValid)
         {
-            ModelState.AddModelError("", "Kayıtlı telefon numaranız olmadığı için şifreyi kendiniz oluşturamazsınız. Şifre için yöneticiye başvurun.");
-            return View(vm);
-        }
-        if (digits[^4..] != vm.PhoneLast4)
-        {
-            ModelState.AddModelError("", generic);
-            return View(vm);
+            // Hatalar giriş formuna değil, açık kalan şifre oluşturma penceresine yazılır
+            ViewData["SetupError"] = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault();
+            ModelState.Clear();
+            ViewData["SetupToken"] = vm.Token;
+            ViewData["SetupName"] = c.Name;
+            return View(nameof(Login), new LoginVm { UserName = vm.UserName ?? c.Name });
         }
         c.PasswordHash = _custHasher.HashPassword(c, vm.Password);
         c.PortalLastLogin = DateTime.UtcNow;

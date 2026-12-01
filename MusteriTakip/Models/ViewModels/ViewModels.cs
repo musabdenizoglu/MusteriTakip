@@ -13,13 +13,13 @@ public class LoginVm
     public string? ReturnUrl { get; set; }
 }
 
-/// <summary>Müşterinin ilk girişte kendi şifresini oluşturması.</summary>
+/// <summary>Müşterinin ilk girişte ("1234" ile girdikten sonra) kendi şifresini oluşturması.</summary>
 public class CustomerSetupVm
 {
-    [Required(ErrorMessage = "Müşteri adı gerekli.")]
-    public string Name { get; set; } = "";
-    [Required(ErrorMessage = "Telefonun son 4 hanesi gerekli."), RegularExpression(@"^\d{4}$", ErrorMessage = "Telefonun son 4 hanesini yazın.")]
-    public string PhoneLast4 { get; set; } = "";
+    /// <summary>Girişte verilen, süreli ve şifreli müşteri kimliği.</summary>
+    public string? Token { get; set; }
+    /// <summary>Müşterinin girişte yazdığı ad / telefon / e-posta (hata olursa giriş kutusunda kalsın).</summary>
+    public string? UserName { get; set; }
     [Required(ErrorMessage = "Şifre gerekli."), MinLength(4, ErrorMessage = "Şifre en az 4 karakter olmalı."), MaxLength(100)]
     public string Password { get; set; } = "";
     [Compare(nameof(Password), ErrorMessage = "Şifreler aynı değil.")]

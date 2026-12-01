@@ -2,6 +2,7 @@
 @{
     Layout = "_LoginLayout";
     ViewData["Title"] = "Giriş";
+    var setupToken = ViewData["SetupToken"] as string;
 }
 <h1>Arte Design</h1>
 <p class="sub">Devam etmek için giriş yapın</p>
@@ -10,7 +11,7 @@
 <form method="post" asp-action="Login">
     <input type="hidden" asp-for="ReturnUrl" />
     <label asp-for="UserName">Kullanıcı adı</label>
-    <input asp-for="UserName" autocomplete="username" autofocus />
+    <input asp-for="UserName" autocomplete="username" autofocus="@(setupToken == null)" placeholder="Müşteri adı, cep telefonu ya da e-posta" />
     <span class="error" asp-validation-for="UserName"></span>
     <label asp-for="Password">Şifre</label>
     <input asp-for="Password" type="password" autocomplete="current-password" />
@@ -18,7 +19,32 @@
     <div class="error" asp-validation-summary="ModelOnly"></div>
     <button type="submit" class="btn block">Giriş yap</button>
 </form>
-<div class="switch-mode">
-    <span>İlk kez mi giriyorsunuz?</span>
-    <a asp-action="CustomerSetup">Şifre oluştur</a>
-</div>
+
+@if (setupToken != null)
+{
+    <style>
+        .setup-ov{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.45);animation:setupFade .2s ease-out}
+        .setup-ov .login-card{max-width:380px;box-shadow:0 12px 40px rgba(0,0,0,.25);animation:setupPop .22s ease-out}
+        .setup-ov h2{margin:0 0 6px;font-size:20px}
+        .setup-ov .sub{margin:0 0 14px}
+        @@keyframes setupFade{from{opacity:0}to{opacity:1}}
+        @@keyframes setupPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+    </style>
+    <div class="setup-ov" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+        <div class="login-card">
+            <h2 id="setupTitle">Yeni şifre oluştur</h2>
+            <p class="sub">Hoş geldiniz <b>@ViewData["SetupName"]</b>. İlk girişiniz olduğu için kendinize yeni bir şifre belirleyin. Bundan sonra müşteri adınız, cep telefonunuz ya da e-posta adresinizle bu şifreyle giriş yapacaksınız.</p>
+            <form method="post" asp-action="CustomerSetup" autocomplete="off">
+                <input type="hidden" name="Token" value="@setupToken" />
+                <input type="hidden" name="UserName" value="@Model.UserName" />
+                <label for="setupPw">Yeni şifre</label>
+                <input type="password" id="setupPw" name="Password" minlength="4" maxlength="100" required autocomplete="new-password" autofocus placeholder="En az 4 karakter" />
+                <label for="setupPw2">Yeni şifre (tekrar)</label>
+                <input type="password" id="setupPw2" name="Password2" minlength="4" maxlength="100" required autocomplete="new-password" />
+                @if (ViewData["SetupError"] is string se)
+                {<div class="error" role="alert">@se</div>}
+                <button type="submit" class="btn block">Şifreyi kaydet ve giriş yap</button>
+            </form>
+        </div>
+    </div>
+}

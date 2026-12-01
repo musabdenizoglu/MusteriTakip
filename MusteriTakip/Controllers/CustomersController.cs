@@ -158,7 +158,7 @@ public class CustomersController : Controller
         else if (vm.ClearPassword)
         {
             c.PasswordHash = null;
-            msg = "Müşteri şifresi silindi; müşteri giriş sayfasında yeni şifre oluşturabilir.";
+            msg = "Müşteri şifresi sıfırlandı; müşteri 1234 ile girip yeni şifre oluşturacak.";
         }
         await _db.SaveChangesAsync();
         TempData["Ok"] = msg;
