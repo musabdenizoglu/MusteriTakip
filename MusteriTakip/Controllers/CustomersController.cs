@@ -126,6 +126,7 @@ public class CustomersController : Controller
         CustomerId = c.Id,
         Enabled = c.PortalEnabled,
         Records = c.PortalRecords,
+        RecordsBasic = c.PortalRecordsBasic,
         Movements = c.PortalMovements,
         Statement = c.PortalStatement,
         HasPassword = !string.IsNullOrEmpty(c.PasswordHash),
@@ -146,7 +147,9 @@ public class CustomersController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
         c.PortalEnabled = vm.Enabled;
-        c.PortalRecords = vm.Records;
+        // İkisi birden işaretlenirse sınırlı görünüm geçerli olur (daha az bilgi gösteren)
+        c.PortalRecordsBasic = vm.RecordsBasic;
+        c.PortalRecords = vm.Records && !vm.RecordsBasic;
         c.PortalMovements = vm.Movements;
         c.PortalStatement = vm.Statement;
         string msg = "Müşteri girişi ayarları kaydedildi.";

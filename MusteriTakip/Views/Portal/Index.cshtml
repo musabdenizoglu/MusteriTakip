@@ -10,7 +10,10 @@
     ViewData["ContentClass"] = "cust-mode";
     ViewData["PortalView"] = true;
     var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
-    var both = c.PortalRecords && c.PortalMovements;
+    var both = c.PortalOrders && c.PortalMovements;
+    // Sınırlı sipariş geçmişi: model ismi / açıklama (ve not) ile fiyat sayfaya hiç yazılmaz
+    var basic = !c.PortalRecords && c.PortalRecordsBasic;
+    ViewData["PortalBasic"] = basic;
     var hist = Model.History.Where(h => h.Type != MovementType.Expense && (h.Type == MovementType.Payment || h.Rec?.Price != null)).ToList();
 }
 
@@ -38,6 +41,8 @@
         html.pt body #recordsList .rec-row .pt-dl { grid-column: 9 !important; }
         html.pt body #recordsList .rec-row .pt-mail { grid-column: 10 !important; }
         html.pt body .col-head#recordsListHead > .pt-xh { justify-content: center !important; text-align: center !important; }
+        /* Sınırlı görünüm: Model İsmi / Açıklama (5–6) ve Fiyat (7) sütunları yok; Model Kodu sütunu boşluğu doldurur */
+        html.pt body #recordsList.pt-basic .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic) { grid-template-columns: 0px 90px 114px minmax(100px,1fr) 0px 0px 0px 0px 210px 420px !important; }
         html.pt body #historyList .hist-row, html.pt body .col-head#historyListHead { grid-template-columns: 0px 90px 72px 116px minmax(0,1fr) 94px 196px 0px !important; }
     }
     @@media (min-width:761px) and (max-width:1280px) {
@@ -73,6 +78,14 @@
     html.pt body #recordsList .rec-row .pt-mail-form { display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; }
     html.pt body #recordsList .rec-row .pt-mail-form input { flex: 1 1 auto; min-width: 0; width: auto !important; height: 32px !important; min-height: 0 !important; margin: 0 !important; padding: 0 8px !important; font-size: .85rem !important; }
     html.pt body #recordsList .rec-row .pt-mail-form .btn { flex: none; }
+
+    html.pt body #recordsList.pt-basic .rec-row :is(.model-body, .kalip-info, .price-col) { display: none !important; }
+    /* Sınırlı görünüm: müşteri kartı sağdan ve soldan eşit daralır (yalnız Model Kodu sütunu daralır, diğer sütunlar aynı);
+       üst çubuk da kartla aynı genişlikte; ikisi de sayfada ortalı */
+    html.pt:has(#recordsList.pt-basic) { --pt-w: 1040px; }
+    html.pt:has(#recordsList.pt-basic) body #activeCustBox { width: auto !important; max-width: var(--pt-w) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
+    html.pt:has(#recordsList.pt-basic) body #mainScreen .topbar { left: max(16px, calc((100% - var(--pt-w)) / 2)) !important; right: max(16px, calc((100% - var(--pt-w)) / 2)) !important; width: auto !important; max-width: none !important; box-sizing: border-box; border-radius: 0 0 12px 12px; }
+    html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic) > span:is([style*="grid-column:5"], [style*="grid-column:7"]) { display: none !important; }
 
     /* Hesap hareketleri: "Altın" etiketinin altındaki kur bilgisi gösterilmez */
     html.pt body #historyList .tag-wrap:has(.kind-tag.k-altin) > .tag-rate { display: none !important; }
@@ -146,13 +159,13 @@
                 </div>
             </div>
         }
-        @if (c.PortalRecords)
+        @if (c.PortalOrders)
         {
             <div class="cust-count" id="activeCustCount">@records.Count kayıt</div>
         }
 
         <div class="sub-view-slot">
-            @if (c.PortalRecords)
+            @if (c.PortalOrders)
             {
                 @* ---------- Sipariş geçmişi ---------- *@
                 <div class="sub-view@(Model.Tab == "records" ? " active" : "")" id="recordsSubView">
@@ -161,20 +174,20 @@
                         <div class="records-head kasa-head head-btns-row"><h3>Sipariş geçmişi <span class="rec-count" id="recCountInline">@records.Count</span></h3>@if (records.Count > 0)
                             {
                                 <div id="recSelBar" class="hist-selbar pt-in-head">
-                                    <div class="hs-filter"><input type="text" id="recSearch" placeholder="Model, kod, tarih, tür…" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off"></div>
+                                    <div class="hs-filter"><input type="text" id="recSearch" placeholder="@(basic ? "Kod, tarih, tür…" : "Model, kod, tarih, tür…")" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off"></div>
                                 </div>
                             }</div>
-                        <div id="recordsList" data-col5="Model İsmi / Açıklama" data-col-extra="9:İndirme Linki|10:Mail Gönder">
+                        <div id="recordsList" class="@(basic ? "pt-basic" : null)" data-col5="Model İsmi / Açıklama" data-col-extra="9:İndirme Linki|10:Mail Gönder">
                             @foreach (var r in records)
                             {
-                                var gc = Ui.GoldCalc(r);
+                                var gc = basic ? null : Ui.GoldCalc(r);
                                 var kind = Fmt.KindText(r.Kind);
-                                var s = (r.Model + " " + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
+                                var s = ((basic ? "" : r.Model + " ") + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
                                 <div class="rec-row has-detail" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s">
                                     <span class="hsel-cell hsel-none"></span>
                                     <div class="rec-date0">@Fmt.Date(r.Date)</div>
-                                    <div class="thumb@(r.ImagePath != null ? " clickable" : "")" data-note="@r.Note">@if (r.ImagePath != null)
-                                        {<img src="@r.ImagePath" alt="" data-zoom data-caption="@(r.Code + " · " + r.Model)">}
+                                    <div class="thumb@(r.ImagePath != null ? " clickable" : "")" data-note="@(basic ? null : r.Note)">@if (r.ImagePath != null)
+                                        {<img src="@r.ImagePath" alt="" data-zoom data-caption="@(basic ? r.Code : r.Code + " · " + r.Model)">}
                                         else
                                         {@Html.Raw(Ui.PhRing)}</div>
                                     <div class="rec-main">
@@ -184,6 +197,8 @@
                                                     {<span class="mcode">@r.Code</span>}
                                                     else
                                                     {<span class="mcode-none">—</span>}</div>
+                                                @if (!basic)
+                                                {
                                                 <div class="model-body">
                                                     <div class="model-line">
                                                         <span class="mname" title="@r.Model">@r.Model</span>
@@ -193,11 +208,15 @@
                                                             {<button type="button" class="note-info" data-note="@r.Note" aria-label="Notu göster" title="Not">i</button>}</span>
                                                     </div>
                                                 </div>
+                                                }
                                             </div>
                                             <div class="kalip-info"></div>
                                             <div class="date">@Fmt.Date(r.Date)</div>
-                                            <div class="price-col"><div class="pc-in"><div class="price">@Fmt.Usd(r.Price)</div>@if (gc != null)
-                                                {<div class="gold-calc" title="Altın gr × milyem = altın çıkış">@gc</div>}</div></div>
+                                            @if (!basic)
+                                            {
+                                                <div class="price-col"><div class="pc-in"><div class="price">@Fmt.Usd(r.Price)</div>@if (gc != null)
+                                                    {<div class="gold-calc" title="Altın gr × milyem = altın çıkış">@gc</div>}</div></div>
+                                            }
                                             <div class="row-actions"></div>
                                             @* İndirme linki: yönetici siparişe girdiyse yeni sekmede açılır *@
                                             <div class="pt-cell pt-dl">@if (!string.IsNullOrEmpty(r.DownloadUrl))
@@ -260,7 +279,7 @@
     </div>
 </div>
 
-@if (c.PortalRecords)
+@if (c.PortalOrders)
 {
     @* ---------- Sipariş ayrıntı penceresi ---------- *@
     <div id="rdTpls" hidden>@foreach (var r in records)

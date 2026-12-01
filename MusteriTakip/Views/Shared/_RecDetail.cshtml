@@ -5,24 +5,26 @@
     var kind = Ui.RecKind(r);
     // Müşteri girişi: masraf kalemleri ve hesaplama ayarları (işletmenin iç bilgisi) gösterilmez
     var portal = ViewData["PortalView"] is true;
+    // Müşteri girişi, sınırlı sipariş geçmişi: model ismi, not ve fiyat ($ tutarlar, kur bilgisi) gösterilmez
+    var basic = portal && ViewData["PortalBasic"] is true;
     string G3(decimal v) => v.ToString("N3", Fmt.Tr) + " gr";
     string Nm(decimal v) => v.ToString("#,##0.##", Fmt.Tr);
     var specs = new List<(string l, string v)>();
     if (r.MumGram is { } a) specs.Add(("Mum (gr)", G3(a)));
-    if (r.MumIscilik is { } b) specs.Add(("Mum ($)", Fmt.Usd(b)));
+    if (r.MumIscilik is { } b && !basic) specs.Add(("Mum ($)", Fmt.Usd(b)));
     if (r.GumusGram is { } c2) specs.Add(("Gümüş (gr)", G3(c2)));
-    if (r.GumusUsd is { } d) specs.Add(("Gümüş ($)", Fmt.Usd(d)));
+    if (r.GumusUsd is { } d && !basic) specs.Add(("Gümüş ($)", Fmt.Usd(d)));
     if (r.AltinGram is { } e) specs.Add(("Altın (gr)", Nm(e) + " gr"));
     if (r.AltinMilyem is { } f) specs.Add(("Altın Milyem", Nm(f)));
     if (r.AltinCikis is { } g) specs.Add(("Altın Çıkış (gr)", G3(g)));
-    if (r.AltinIscilik is { } h) specs.Add(("Altın ($)", Fmt.Usd(h)));
-    if (r.Cizim is { } i) specs.Add(("Çizim ($)", Fmt.Usd(i)));
+    if (r.AltinIscilik is { } h && !basic) specs.Add(("Altın ($)", Fmt.Usd(h)));
+    if (r.Cizim is { } i && !basic) specs.Add(("Çizim ($)", Fmt.Usd(i)));
     var exps = r.Expenses.Where(x => x.Amount != 0 || !string.IsNullOrWhiteSpace(x.Description)).ToList();
     var exT = r.Expenses.Sum(x => x.Amount);
 
     var snap = new List<string>();
-    if (r.SnapUsdTry > 0) snap.Add("$ " + r.SnapUsdTry.Value.ToString("N2", Fmt.Tr) + " ₺");
-    if (r.SnapGramAltinTl > 0) snap.Add("Altın " + Math.Round(r.SnapGramAltinTl.Value, MidpointRounding.AwayFromZero).ToString("N0", Fmt.Tr) + " ₺");
+    if (r.SnapUsdTry > 0 && !basic) snap.Add("$ " + r.SnapUsdTry.Value.ToString("N2", Fmt.Tr) + " ₺");
+    if (r.SnapGramAltinTl > 0 && !basic) snap.Add("Altın " + Math.Round(r.SnapGramAltinTl.Value, MidpointRounding.AwayFromZero).ToString("N0", Fmt.Tr) + " ₺");
     string F4(decimal v) => v.ToString("#,##0.00##", Fmt.Tr);
     var calc = new List<string>();
     if (r.SnapMumGrFiyat is { } m1) calc.Add("Mum gr " + F4(m1) + " $");
@@ -30,14 +32,14 @@
     if (r.SnapAltinGrFiyat is { } m3) calc.Add("Altın işçilik " + F4(m3) + " $");
 }
 <div class="rd-head">
-    <h2 class="rd-title">@(string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ")@r.Model</h2>
+    <h2 class="rd-title">@(basic ? (string.IsNullOrEmpty(r.Code) ? "Sipariş" : r.Code) : (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + r.Model)</h2>
     <div class="rd-sub"><span>@r.Customer?.Name</span>@if (r.Customer != null)
         {<span class="rd-dot">·</span>}<span>@Fmt.Date(r.Date)</span>@if (kind != "")
         {<span class="kind-tag@(Ui.RecKindCls(r))">@kind</span>}</div>
 </div>
 <div class="rd-body">
-    <div class="rd-img@(r.ImagePath != null ? " zoomable" : "")" data-note="@r.Note" data-note2="@(portal ? null : r.EditNote)">@if (r.ImagePath != null)
-        {<img src="@r.ImagePath" alt="" data-zoom data-caption="@r.Model">}
+    <div class="rd-img@(r.ImagePath != null ? " zoomable" : "")" data-note="@(basic ? null : r.Note)" data-note2="@(portal ? null : r.EditNote)">@if (r.ImagePath != null)
+        {<img src="@r.ImagePath" alt="" data-zoom data-caption="@(basic ? r.Code : r.Model)">}
         else
         {@Html.Raw(Ui.PhRing)}</div>
     <div class="rd-info">
@@ -54,7 +56,7 @@
                     <div class="rd-exp-sub"><dt>– @(string.IsNullOrWhiteSpace(x.Description) ? "Masraf" : x.Description)</dt><dd>@Fmt.Usd(x.Amount)</dd></div>
                 }
             }
-            @if (r.Price != null)
+            @if (r.Price != null && !basic)
             {
                 <div class="rd-price rd-sum-first"><dt>Fiyat</dt><dd>@Fmt.Usd(r.Price)</dd></div>
             }

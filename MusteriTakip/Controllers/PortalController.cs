@@ -63,7 +63,7 @@ public class PortalController : Controller
         var c = await CurrentAsync();
         if (c == null) return await Kick();
         var st = await _settings.GetAsync();
-        var t = tab == "cari" && c.PortalMovements ? "cari" : (c.PortalRecords ? "records" : (c.PortalMovements ? "cari" : "none"));
+        var t = tab == "cari" && c.PortalMovements ? "cari" : (c.PortalOrders ? "records" : (c.PortalMovements ? "cari" : "none"));
         IslemTuru? k = kind switch { "Altın" => IslemTuru.Altin, "Kalıp" => IslemTuru.Kalip, _ => null };
         return View(new PortalVm
         {
@@ -72,7 +72,7 @@ public class PortalController : Controller
             Totals = LedgerService.CustomerTotals(c, k),
             KindFilter = k == null ? null : kind,
             Tab = t,
-            Records = c.PortalRecords
+            Records = c.PortalOrders
                 ? c.Records.Where(r => !r.IsDebt).OrderByDescending(r => r.Date).ThenByDescending(r => r.CreatedAt).ToList()
                 : new(),
             History = c.PortalMovements
@@ -104,7 +104,7 @@ public class PortalController : Controller
 
     private async Task<(bool ok, string msg)> SendLinkCoreAsync(Customer c, int id, string? to)
     {
-        var r = c.PortalRecords ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
+        var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
         if (r == null || string.IsNullOrEmpty(r.DownloadUrl)) return (false, "Bu sipariş için indirme linki yok.");
         var email = CleanEmail(to);
         if (email == null) return (false, "Lütfen geçerli bir e-posta adresi yazın.");
@@ -125,7 +125,10 @@ public class PortalController : Controller
         var st = await _settings.GetAsync();
         var shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!;
         string H(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
-        var title = (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + r.Model;
+        // Sınırlı görünümde model ismi gösterilmez: e-postada da yalnız model kodu (yoksa "Sipariş")
+        var title = c.PortalRecordsBasic
+            ? (string.IsNullOrEmpty(r.Code) ? "Sipariş" : r.Code)
+            : (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + r.Model;
         var html =
             $"<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222\">" +
             $"<p>Merhaba {H(c.Name)},</p>" +

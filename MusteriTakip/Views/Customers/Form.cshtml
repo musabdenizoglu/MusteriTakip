@@ -125,7 +125,9 @@
             <form method="post" asp-action="Portal" asp-route-id="@Model.Id" autocomplete="off">
                 <label class="chk"><input type="checkbox" name="Enabled" value="true" checked="@pt.Enabled" /> Müşteri girişine izin ver</label><input type="hidden" name="Enabled" value="false" />
                 <div style="margin:10px 0 4px;font-weight:600">Görebileceği bölümler</div>
-                <label class="chk"><input type="checkbox" name="Records" value="true" checked="@pt.Records" /> Sipariş geçmişi</label><input type="hidden" name="Records" value="false" />
+                <label class="chk"><input type="checkbox" name="Records" value="true" checked="@pt.Records" onchange="if(this.checked){var o=this.form.querySelector('input[type=checkbox][name=RecordsBasic]');if(o)o.checked=false;}" /> Sipariş geçmişi</label><input type="hidden" name="Records" value="false" />
+                @* İki sipariş geçmişi seçeneğinden yalnız biri işaretli olabilir (biri seçilince diğeri kalkar) *@
+                <label class="chk"><input type="checkbox" name="RecordsBasic" value="true" checked="@pt.RecordsBasic" onchange="if(this.checked){var o=this.form.querySelector('input[type=checkbox][name=Records]');if(o)o.checked=false;}" /> Sipariş geçmişi (model ismi / açıklama ve fiyat olmadan)</label><input type="hidden" name="RecordsBasic" value="false" />
                 <label class="chk"><input type="checkbox" name="Movements" value="true" checked="@pt.Movements" /> Hesap hareketleri ve bakiye</label><input type="hidden" name="Movements" value="false" />
                 <label class="chk"><input type="checkbox" name="Statement" value="true" checked="@pt.Statement" /> Hesap ekstresi / PDF</label><input type="hidden" name="Statement" value="false" />
 

@@ -32,6 +32,8 @@ public class PortalSettingsVm
     public int CustomerId { get; set; }
     public bool Enabled { get; set; }
     public bool Records { get; set; } = true;
+    /// <summary>Sipariş geçmişi model ismi / açıklama ve fiyat olmadan.</summary>
+    public bool RecordsBasic { get; set; }
     public bool Movements { get; set; } = true;
     public bool Statement { get; set; } = true;
     public bool HasPassword { get; set; }

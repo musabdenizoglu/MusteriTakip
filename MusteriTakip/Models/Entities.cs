@@ -82,6 +82,12 @@ public class Customer : ISoftDelete
     public bool PortalEnabled { get; set; }
     /// <summary>Yetki: sipariş geçmişini görebilir.</summary>
     public bool PortalRecords { get; set; } = true;
+    /// <summary>Yetki: sipariş geçmişini sınırlı görür — model ismi / açıklama ve fiyat olmadan.
+    /// PortalRecords ile birlikte açık olamaz (yönetici ayarında biri seçilince diğeri kapanır).</summary>
+    public bool PortalRecordsBasic { get; set; }
+    /// <summary>Sipariş geçmişi (tam ya da sınırlı) görünür mü?</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool PortalOrders => PortalRecords || PortalRecordsBasic;
     /// <summary>Yetki: hesap hareketlerini ve bakiyesini görebilir.</summary>
     public bool PortalMovements { get; set; } = true;
     /// <summary>Yetki: hesap ekstresini yazdırabilir / PDF alabilir.</summary>
