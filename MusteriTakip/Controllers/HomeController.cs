@@ -56,6 +56,7 @@ public class HomeController : Controller
             This = Stat(m0),
             Prev = Stat(m1),
             Today = Stat(today, 1),
+            All = new MonthStat { Ciro = kasa.Ciro, Tahsilat = kasa.Tahsilat, GiderUsd = kasa.GiderUsd },
             KasaBakiye = kasa.Bakiye,
             TotalRest = rests.Sum(x => x.rest),
             TotalGoldRest = customers.Sum(c => LedgerService.GoldRemaining(c)),

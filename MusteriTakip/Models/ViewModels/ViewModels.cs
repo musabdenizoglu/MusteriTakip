@@ -84,6 +84,8 @@ public class DashboardVm
     public MonthStat This { get; set; } = new();
     public MonthStat Prev { get; set; } = new();
     public MonthStat Today { get; set; } = new();
+    /// <summary>Tüm zamanlar toplamı (ana sayfa Ciro / Gider / Tahsilat kartları — Kasa sayfasıyla aynı).</summary>
+    public MonthStat All { get; set; } = new();
     public decimal KasaBakiye { get; set; }
     public decimal TotalRest { get; set; }
     public decimal TotalGoldRest { get; set; }
