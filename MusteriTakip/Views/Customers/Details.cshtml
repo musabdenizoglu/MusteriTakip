@@ -125,11 +125,11 @@
         <div class="sub-view-slot">
             @* ---------- Sipariş geçmişi ---------- *@
             <div class="sub-view@(Model.Tab == "records" ? " active" : "")" id="recordsSubView">
-                <div class="records">
+                <div class="records@(records.Count == 0 ? " is-empty" : "")">
                     <div class="records-head kasa-head head-btns-row"><h3>Sipariş geçmişi <span class="rec-count" id="recCountInline" data-sync>@records.Count</span></h3>
                         <div class="kasa-head-btns"><partial name="_TrashBtn" model="@("qa")" /></div>
                     </div>
-                    <div id="recSelBar" class="hist-selbar">
+                    <div id="recSelBar" class="hist-selbar" @(records.Count == 0 ? "hidden" : null)>
                         <label class="hsel"><input type="checkbox" id="recSelAll" aria-label="Tümünü seç"> <span>Tümünü seç</span></label>
                         <span id="recSelCnt" class="hsel-cnt"></span>
                         <button type="button" class="btn secondary sm" id="recSelCollage" style="display:none">Kolaj yap</button>
@@ -194,7 +194,7 @@
 
             @* ---------- Hesap hareketleri ---------- *@
             <div class="sub-view@(Model.Tab == "cari" ? " active" : "")" id="cariSubView">
-                <div class="records payment-section">
+                <div class="records payment-section@(Model.History.Count == 0 ? " is-empty" : "")">
                     <div class="records-head kasa-head head-btns-row"><h3>Müşteri Hesap Hareketleri</h3><button type="button" class="btn secondary sm" id="closeCariBtn">← Kayıtlara Dön</button>
                     <div class="kasa-head-btns">
                         <a class="qa" id="openPayModalBtn" data-modal asp-controller="Payments" asp-action="Create" asp-route-customerId="@c.Id"><span class="qa-i k-purple"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2" /><circle cx="12" cy="12.5" r="2.5" /></svg></span>Ödeme Ekle</a>
@@ -336,7 +336,17 @@
                     var ok = q.every(function (t) { return r.dataset.s.indexOf(t) >= 0; }) && (!extra || extra(r));
                     mtHide(r, !ok); if (ok) n++;
                 });
-                if (!rows.length) return; // hiç kayıt yok: asıl mesaj sunucudan gelir
+                // Görünen satır yoksa tablo gizlenir, yalnızca bilgilendirme mesajı kartın ortasında kalır
+                var box = list.closest('.records'), bar = box && box.querySelector('.hist-selbar');
+                if (box) box.classList.toggle('is-empty', !n);
+                if (!rows.length) {
+                    // Hiç kayıt yok (ör. son kayıt silindi): seçim/arama çubuğu da gizlenir, asıl mesaj görünür
+                    if (bar) bar.hidden = true;
+                    mtEmptyNf(noteId, false);
+                    $(noteId).style.display = '';
+                    return;
+                }
+                if (bar) bar.hidden = false;
                 var nf = !n;
                 if (nf && perOnly && !q.length) mtEmptyNf(noteId, true, 'Bu dönemde hareket yok', 'Seçilen dönemde kayıt yok. Başka bir dönem seçin.');
                 else mtEmptyNf(noteId, nf);

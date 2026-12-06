@@ -73,6 +73,14 @@ html body .empty-note.nf .es-def { display: none !important; }
 html body .empty-note.nf .es-nf { display: flex !important; }
 /* Ana sayfa: liste boşken mesaj kartın ortasında */
 html body #panelRecent #homeRecentEmptyNote { margin: auto !important; }
+/* Müşteriler: liste boşken tablo gizlenir, mesaj kart zemininde ortada */
+html body #panelSelectCust > .card.is-empty #custListHead,
+html body #panelSelectCust > .card.is-empty #custList { display: none !important; }
+html body #panelSelectCust > .card.is-empty #custEmptyNote { grid-column: 1 / -1; display: flex !important; align-items: center; justify-content: center; min-height: max(320px, calc(100vh - 340px)); padding: 0 !important; margin: 0 !important; }
+/* Müşteri sayfası (sipariş geçmişi / hesap hareketleri): liste boşken tablo gizlenir, mesaj kart zemininde ortada */
+html body .sub-view .records.is-empty > #recordsList,
+html body .sub-view .records.is-empty > #historyList { display: none !important; }
+html body .sub-view .records.is-empty > .empty-note { flex: 1 1 auto !important; display: flex !important; align-items: center; justify-content: center; min-height: max(300px, calc(100vh - 480px)); padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
 /* Kasa hareketleri: liste boşken mesaj kalan alanın ortasında */
 html body #panelKasa.active #kasaScroll.is-empty { flex: 1 1 auto !important; min-height: 320px; }
 html body #panelKasa.active #kasaScroll.is-empty > #kasaEmptyNote { flex: 1 1 auto !important; display: flex !important; align-items: center; justify-content: center; min-height: 320px; }
