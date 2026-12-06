@@ -65,8 +65,10 @@
             <div class="name-col">
                 <div class="name-top"><h2 id="activeCustName">@c.Name</h2><button type="button" class="ci-info-btn @pillCls" id="custInfoBtn" data-sync hidden="@(!hasAny)" aria-expanded="false" aria-controls="custInsightWrap" title="Müşteri raporu: ödeme ve sipariş özeti" aria-label="Müşteri raporunu göster">i</button>@if (all.Rest > 0.005m)
                     {<span class="bal-badge debt" id="custBalBadge" data-sync hidden>Borç @Fmt.Usd(all.Rest)</span>}</div>
-                <span class="phone" id="activeCustPhone">@c.Phone</span>
-                <span class="cust-email" id="activeCustEmail">@c.Email</span>
+                <div class="cust-contact">
+                    <span class="phone" id="activeCustPhone">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel:---" : "Tel: " + c.Phone)</span>
+                    <span class="cust-email" id="activeCustEmail">@(string.IsNullOrWhiteSpace(c.Email) ? "Mail:---" : "Mail: " + c.Email)</span>
+                </div>
             </div>
             <div class="phone-col">
                 <form method="get" class="kind-row cust-kind-row">
