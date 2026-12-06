@@ -43,7 +43,7 @@
         <span class="back-pair"><a class="btn secondary" id="backHomeBtn" asp-controller="Home" asp-action="Index">← Ana Sayfaya Dön</a><button type="button" class="btn secondary back-step" title="Geri: önceki sayfaya dön" aria-label="Geri" data-back>@Html.Raw(BackSvg)</button></span>
         <span class="cust-head-btns">
             <span class="more-wrap">
-                <button class="btn secondary" id="custMoreBtn" type="button" aria-haspopup="true">⋯ İşlemler</button>
+                <button class="btn" id="custMoreBtn" type="button" aria-haspopup="true">⋯ İşlemler</button>
                 <div class="more-menu" id="custMoreMenu" hidden>
                     <a href="@waUrl" target="_blank" rel="noopener">WhatsApp ile hesap özeti</a>
                     <a asp-action="Statement" asp-route-id="@c.Id" target="_blank">Hesap ekstresi / PDF</a>

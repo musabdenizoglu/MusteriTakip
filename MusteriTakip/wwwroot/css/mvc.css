@@ -160,7 +160,7 @@ html[data-skin="kurumsal"][data-theme="dark"] body :is(.btn, .qa, .save-record, 
 html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.btn, .qa, .save-record, #custMoreBtn, #trashGoBtn, #helloRefresh){
   border:1px solid var(--line) !important; background:var(--panel) !important; color:var(--ink) !important; padding:8px 14px !important; border-radius:999px !important;
   font:600 12.5px var(--font-body) !important; letter-spacing:0 !important; text-transform:none !important; box-shadow:0 4px 16px rgba(0,0,0,.18) !important; cursor:pointer;}
-html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.save-record:not(.secondary), #helloRefresh, #newRecordBtn){background:var(--fm-blue) !important; border-color:var(--fm-blue) !important; color:#fff !important;}
+html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.save-record:not(.secondary), #helloRefresh, #newRecordBtn, #custMoreBtn){background:var(--fm-blue) !important; border-color:var(--fm-blue) !important; color:#fff !important;}
 html[data-skin="kurumsal"][data-theme="dark"]:root body .btn.danger{color:var(--danger) !important;}
 html[data-skin="kurumsal"][data-theme="dark"]:root body :is(#resetEntriesBtn, #resetAllBtn){background:transparent !important; color:var(--danger) !important; border:1px solid var(--danger) !important;}
 html[data-skin="kurumsal"][data-theme="dark"]:root body :is(#resetEntriesBtn, #resetAllBtn):hover{background:var(--danger) !important; color:#fff !important; filter:none;}
