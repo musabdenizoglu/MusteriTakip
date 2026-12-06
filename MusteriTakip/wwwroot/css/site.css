@@ -1715,6 +1715,30 @@ html[data-theme="dark"] .cust-insight .ci-pill.ok{color:#6FD39A;} html[data-them
 .cust-insight .ci-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;}
 .cust-insight .ci-c{min-width:0;} .cust-insight .ci-c small{display:block; color:var(--ink-soft); font-size:.74rem; margin-bottom:2px;} .cust-insight .ci-c b{font-size:.98rem; color:var(--ink);}
 .cust-insight .ci-bar{height:6px; border-radius:4px; background:var(--bg); overflow:hidden; margin-top:5px;} .cust-insight .ci-bar i{display:block; height:100%; background:#2E9E5B;}
+/* Müşteri raporu açılır kart: kapalıyken yer kaplamaz, (i) düğmesiyle kayarak açılır */
+.ci-collapse{display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease;}
+.ci-collapse.open{grid-template-rows:1fr;}
+.ci-collapse > .ci-collapse-in{position:relative; min-height:0; overflow:hidden; visibility:hidden; transition:visibility 0s .3s;}
+.ci-collapse.open > .ci-collapse-in{visibility:visible; transition:visibility 0s;}
+.ci-collapse .cust-insight .ci-top{padding-right:34px;}
+.ci-collapse .ci-close{position:absolute; top:18px; right:10px; z-index:1; width:28px; height:28px; min-width:0 !important; min-height:0 !important; padding:0; border:0; border-radius:50%; background:transparent; color:var(--ink-soft); font-size:.95rem; line-height:1; cursor:pointer;}
+.ci-collapse .ci-close:hover{background:var(--bg); color:var(--ink);}
+.ci-collapse:has(.cust-insight:not(.on)) .ci-close{display:none;}
+/* İsim yanındaki (i) düğmesi: rengi hesap durumuna göre, belli aralıklarla yanıp söner (hatırlatma) */
+.ci-info-btn{--ci:31,111,235; position:relative; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:26px; height:26px; min-width:0 !important; min-height:0 !important; padding:0; border:0; border-radius:50%; background:rgb(var(--ci)); color:#fff; font:italic 700 15px/1 Georgia, serif; cursor:pointer; animation:ciBlink 3.6s ease-out infinite;}
+.ci-info-btn[hidden]{display:none;}
+.ci-info-btn::before{content:""; position:absolute; inset:-9px; border-radius:50%;}   /* dokunmatikte geniş tıklama alanı */
+.ci-info-btn.ok{--ci:46,158,91;} .ci-info-btn.warn{--ci:201,138,43;} .ci-info-btn.bad{--ci:178,59,59;} .ci-info-btn.info{--ci:31,111,235;}
+.ci-info-btn:hover{filter:brightness(1.08);}
+.ci-info-btn[aria-expanded="true"]{animation:none; box-shadow:0 0 0 3px rgba(var(--ci),.28);}
+@keyframes ciBlink{
+  0%{box-shadow:0 0 0 0 rgba(var(--ci),0); opacity:1; transform:scale(1);}
+  55%{box-shadow:0 0 0 0 rgba(var(--ci),.6); opacity:1; transform:scale(1);}
+  63%{opacity:.45; transform:scale(1.14);}
+  71%{opacity:1; transform:scale(1);}
+  85%{box-shadow:0 0 0 12px rgba(var(--ci),0);}
+  100%{box-shadow:0 0 0 12px rgba(var(--ci),0); opacity:1; transform:scale(1);}
+}
 #reconBody .rc-sum{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:12px;}
 #reconBody .rc-sum div{border:1px solid var(--line); border-radius:10px; padding:10px 12px;} #reconBody .rc-sum small{display:block; color:var(--ink-soft); font-size:.76rem;} #reconBody .rc-sum b{font-size:1.05rem;}
 #reconBody .rc-res{font-weight:700; margin:0 0 12px;} #reconBody .rc-res.ok{color:#1B7A43;} #reconBody .rc-res.bad{color:#B23B3B;}
@@ -3063,6 +3087,8 @@ html body:has(#custBalanceBlock[style*="none"]) .name-row .phone-col .cust-kind-
 html body .name-row .name-col{display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0;}
 html body .name-row .name-col > *{margin:0 !important; text-align:left;}
 html body .name-row .name-col .name-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+html body .name-row .name-col .name-top > h2{margin:0 !important; line-height:1.2;}
+html body .name-row .name-col .name-top > .ci-info-btn{margin:0 !important; align-self:center; line-height:1; padding:0 1px 0 0 !important;}
 html body .name-row .name-col .phone,html body .name-row .name-col .cust-email{font-size:.88rem; color:var(--ink-soft); line-height:1.3;}
 html body .name-row .name-col .cust-email[hidden]{display:none !important;}
 

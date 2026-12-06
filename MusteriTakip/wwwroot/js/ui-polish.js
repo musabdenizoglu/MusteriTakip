@@ -223,6 +223,7 @@ try {
 /* ==== nameColJs ==== */
 try {
 (function(){var h=document.getElementById('activeCustName'),b=document.getElementById('custBalBadge'),p=document.getElementById('activeCustPhone');if(!h||!p)return;
+if(h.parentNode.classList.contains('name-top'))return;   /* sayfa isim sütunuyla zaten geldi: yeniden sarma (ⓘ düğmesi isimden ayrılmasın) */
 var col=document.createElement('div');col.className='name-col';var top=document.createElement('div');top.className='name-top';
 h.parentNode.insertBefore(col,h);top.appendChild(h);if(b)top.appendChild(b);col.appendChild(top);col.appendChild(p);
 var e=document.createElement('span');e.className='cust-email';e.id='activeCustEmail';e.hidden=true;col.appendChild(e);})();
