@@ -154,7 +154,18 @@
                                 <label class="hsel hsel-cell"><input type="checkbox" class="hsel-box" data-key="price:@r.Id" data-id="@r.Id" data-img="@r.ImagePath" aria-label="Siparişi seç"></label>
                                 @if (r.EditedAt is { } ed)
                                 {
-                                    <div class="rec-date0 has-ed"><span title="Değiştirilme tarihi">@ed.ToLocalTime().ToString("dd.MM.yyyy")</span><small class="ed" title="Önceki tarih">✎ @Fmt.Date(r.Date)</small></div>
+                                    // Son düzenlemede "Evet, en üste taşı" seçildiyse UpdatedAt = EditedAt olur:
+                                    // değiştirilen tarih üstte, eski tarih altta. "Hayır, yerinde kalsın" ise eski tarih üstte, değiştirilen tarih altta.
+                                    var bumped = r.UpdatedAt is { } up && up >= ed;
+                                    var edStr = ed.ToLocalTime().ToString("dd.MM.yyyy");
+                                    if (bumped)
+                                    {
+                                        <div class="rec-date0 has-ed"><span title="Değiştirilme tarihi">@edStr</span><small class="ed" title="Önceki tarih">✎ @Fmt.Date(r.Date)</small></div>
+                                    }
+                                    else
+                                    {
+                                        <div class="rec-date0 has-ed"><span title="Kayıt tarihi">@Fmt.Date(r.Date)</span><small class="ed" title="Değiştirilme tarihi">✎ @edStr</small></div>
+                                    }
                                 }
                                 else
                                 {
@@ -177,7 +188,8 @@
                                                     <span class="mk">@if (kind != "")
                                                         {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}</span>
                                                     <span class="mi">@if (!string.IsNullOrWhiteSpace(r.Note) || !string.IsNullOrWhiteSpace(r.EditNote))
-                                                        {<button type="button" class="note-info" data-note="@r.Note" data-note2="@r.EditNote" aria-label="Notu göster" title="Not">i</button>}</span>
+                                                        {<button type="button" class="note-info" data-note="@r.Note" data-note2="@r.EditNote" aria-label="Notu göster" title="Not">i</button>}@if (r.DownloadUrl is { Length: > 0 } dl && (dl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || dl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+                                                        {<a class="dl-info" href="@dl" target="_blank" rel="noopener noreferrer" title="İndirilebilir dosya var — linki aç" aria-label="İndirilebilir dosyayı aç"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg></a>}</span>
                                                 </div>
                                             </div>
                                         </div>

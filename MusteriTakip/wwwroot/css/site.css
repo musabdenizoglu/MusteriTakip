@@ -4275,3 +4275,17 @@ html body :is(#recordsList .rec-row, #historyList .hist-row, #kasaList .hist-row
   html body:not(.zz) #expenseList .hist-row > .row-actions{grid-column:6 !important;}
 }
 @media (max-width:599px){ #expenseList .hist-row > .hsel-cell{flex:0 0 auto; padding-right:6px;} }
+
+/* Müşteri sayfası sipariş tablosu: info (i) simgesinin yanında "indirilebilir dosya var" simgesi.
+   Listede en az bir indirme simgesi varsa simge sütunu tüm satırlarda genişler, böylece (i) simgeleri hizalı kalır. */
+html body #recordsList .rec-model .mi{gap:6px;}
+html body #recordsList .rec-model .mi .note-info{margin-left:0;}
+html body #recordsList .rec-model .mi .dl-info{display:inline-flex; align-items:center; justify-content:center; flex:0 0 22px; width:22px; height:22px; border-radius:50%; background:#1565C0; color:#fff; text-decoration:none; cursor:pointer;}
+html body #recordsList .rec-model .mi .dl-info:hover{background:#0D4F9E;}
+@media (min-width:701px){
+  html:not(.pt) body #recordsList:has(.dl-info) .rec-model .model-line{grid-template-columns:minmax(0,var(--rmw,1fr)) 70px 50px !important;}
+  /* (i) hep 1. yuvada, indirme simgesi hep 2. yuvada: biri yoksa diğeri kaymaz */
+  html:not(.pt) body #recordsList:has(.dl-info) .rec-model .mi{display:grid !important; grid-template-columns:22px 22px; column-gap:6px; justify-content:start;}
+  html:not(.pt) body #recordsList:has(.dl-info) .rec-model .mi > .note-info{grid-column:1;}
+  html:not(.pt) body #recordsList:has(.dl-info) .rec-model .mi > .dl-info{grid-column:2;}
+}
