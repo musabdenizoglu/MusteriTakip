@@ -18,6 +18,8 @@
     var hurda = p != null && Ui.IsHurda(p);
     var kindCls = hurda ? " k-hurda" : (kindTxt == "Kalıp" ? " k-kalip" : (kindTxt is "Eski borç" or "Eski bakiye" ? " k-debt" : (kindTxt == "Altın" ? " k-altin" : "")));
     var rate = p != null ? Ui.PayRate(p) : null;
+    // Kasa: altın borcuna TL ödemede "Altın" etiketinin altındaki kur gösterilmez
+    if (kasa && p != null && p.Kind == IslemTuru.Altin && p.PayType == OdemeTuru.Tl) rate = null;
 
     // Açıklama
     string? descMain = null, descSub = null, descPlain = null;

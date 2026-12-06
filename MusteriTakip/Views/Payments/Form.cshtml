@@ -66,7 +66,7 @@
         @if (hasGold)
         {
             <div class="pm-full gold-close" id="pmGoldClose">
-                <label class="gc-chk"><input type="checkbox" id="dnGoldChk" @(Model.CountAsCash ? "" : "checked") /> <span id="dnGoldText">Bu ödeme altın borcuna sayılsın</span></label>
+                <label class="gc-chk"><input type="checkbox" class="sw" role="switch" id="dnGoldChk" @(Model.CountAsCash ? "" : "checked") /> <span id="dnGoldText">Bu ödeme altın borcuna sayılsın</span></label>
                 <div class="gc-info" id="pmGoldCloseInfo">Kalan altın borcu: <b>@Fmt.Gr(Model.GoldRemaining)</b></div>
                 <div class="gc-row">
                     <button type="button" class="btn secondary sm" id="pmGoldCloseBtn">Altın borcunu nakit kapat</button>
