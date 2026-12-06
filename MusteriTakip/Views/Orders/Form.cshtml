@@ -113,6 +113,11 @@
                     </div>
                 </div>
             }
+            <div class="field rec-note-field rec-dl-field">
+                <label for="recordDownloadUrl">İndirme linki</label>
+                <input type="text" id="recordDownloadUrl" name="DownloadUrl" value="@Model.DownloadUrl" maxlength="1000" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… (Google Drive, WeTransfer vb. — isteğe bağlı; müşteri girişinde görünür)">
+                <span class="error" asp-validation-for="DownloadUrl"></span>
+            </div>
             <div class="rec-actions">
                 <button type="submit" class="btn save-record" id="recordSubmitBtn">Siparişi kaydet</button>
                 <button type="button" class="btn secondary save-record" id="recordCancelBtn" data-close>Vazgeç</button>
