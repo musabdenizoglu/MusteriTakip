@@ -34,7 +34,7 @@ html[data-tbl="klasik"] body :is(.kasa-list-card, .activity-card) > .records-hea
 }
 /* Aynı gri çerçeve: müşteri sayfası "Sipariş geçmişi" ve "Müşteri Hesap Hareketleri", ana sayfa "Son Eklenen Kayıtlar" */
 html[data-tbl="klasik"] body :is(#recordsSubView, #cariSubView) > .records > .records-head,
-html[data-tbl="klasik"] body .home-recent > #homeRecentTitle{
+html[data-tbl="klasik"] body .home-recent > .home-recent-head{
   background:linear-gradient(var(--tk-head), var(--tk-head2)) !important;
   border:1px solid var(--line) !important;
   border-radius:4px 4px 0 0 !important;
@@ -43,7 +43,7 @@ html[data-tbl="klasik"] body .home-recent > #homeRecentTitle{
   box-sizing:border-box;
 }
 /* Şerit, sağ üstteki küçült/aç butonunun (32px, kart kenarından 14px) solunda, kısa bir boşlukla biter */
-html[data-tbl="klasik"] body .home-recent > #homeRecentTitle{display:block !important; margin-left:0 !important; margin-right:36px !important;}
+html[data-tbl="klasik"] body .home-recent > .home-recent-head{margin-left:0 !important; margin-right:36px !important; padding:6px 10px !important;}
 /* Kasa Hareketleri ve Giderler kartlarının başlığı programın kendi stilinde kalır (kalın, 1.22rem) */
 html[data-tbl="klasik"] body .activity-card:not(.kasa-list-card):not(.exp-list-card) > .records-head h2{
   font-family:var(--font-body) !important; font-weight:400 !important;

@@ -42,11 +42,14 @@
         </div>
     </div>
     <div class="card activity-card home-recent">
-        <h2 id="homeRecentTitle">Son Eklenen Kayıtlar</h2>
-        <div class="quick-search">
-            <label for="homeRecentSearch">Hızlı Arama</label>
-            <input type="text" id="homeRecentSearch" placeholder="Müşteri, model, kod veya tarih…" title="Virgülle birden fazla arama yapabilirsiniz" value="@Model.Search" autocomplete="off">
-            <button type="button" id="homeRecentModeBtn" class="btn secondary sm">Zaman çizgisi görünümü</button>
+        @* Başlık şeridi: başlık + (Hızlı Arama etiketi, arama kutusu, görünüm butonu) aynı çerçevede *@
+        <div class="home-recent-head">
+            <h2 id="homeRecentTitle">Son Eklenen Kayıtlar</h2>
+            <div class="quick-search">
+                <label for="homeRecentSearch">Hızlı Arama</label>
+                <input type="text" id="homeRecentSearch" placeholder="Müşteri, model, kod veya tarih…" title="Virgülle birden fazla arama yapabilirsiniz" value="@Model.Search" autocomplete="off">
+                <button type="button" id="homeRecentModeBtn" class="btn secondary sm">Zaman çizgisi görünümü</button>
+            </div>
         </div>
 
         @* Klasik liste (HTML: buildHomeRecentRow / buildHomeRecentEvRow) — ilk 40 kayıt; aramada hepsi taranır *@

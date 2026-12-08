@@ -1624,7 +1624,7 @@ html body .card > h2, html body .card > .records-head > h2, html body .card > .r
 .report-head > .card-min + h2, .records-head > .card-min + h2{margin-right:auto;}
 .report-head > .card-min, .records-head > .card-min{order:-1;}
 .card-min:hover{color:var(--ink);}
-.card.collapsed > *:not(h2):not(.records-head):not(.report-head):not(.card-min){display:none !important;}
+.card.collapsed > *:not(h2):not(.records-head):not(.report-head):not(.home-recent-head):not(.card-min){display:none !important;}
 html body .card{position:relative;}
 html body .btn{border-radius:3px; box-shadow:none; font-weight:600;}
 html body .btn.secondary{background:var(--panel); border:1px solid var(--line);}
@@ -2269,7 +2269,7 @@ html body .col-head > span{line-height:24px !important;}
 html body .quick-search > label[for="homeRecentSearch"], html body .quick-search > label[for="kasaSearch"]{font-size:.98rem !important; font-weight:700 !important; color:var(--ink) !important; margin:0 0 6px !important;}
 
 /* ==== headRulesCss ==== */
-html body .home-recent > h2{border-bottom:1px solid var(--line); padding-bottom:12px !important; margin-bottom:14px !important;}
+html body .home-recent > .home-recent-head{border-bottom:1px solid var(--line); padding-bottom:12px !important; margin-bottom:14px !important;}
 html body .exp-head{flex-wrap:wrap !important; padding-right:0 !important; margin-bottom:12px !important;}
 html body .exp-head > h2{flex:0 0 100%; border-bottom:1px solid var(--line); padding-bottom:12px !important; margin:0 0 12px !important;}
 html body .exp-head > #giderOpenBtn{margin-left:auto;}
@@ -4186,7 +4186,7 @@ html[data-skin="kurumsal"][data-theme="dark"] body #pickCustModal .confirm-card:
 /* ==== homeRecentCollapse ==== Son eklenen kayıtlar kartı küçültülünce: kart esnemeyi bırakır, alt kenarı başlığın altındaki çizgide biter */
 html body .home-recent.collapsed,
 html body .home-content.recent-mode #panelRecent.active > .home-recent.collapsed{flex:0 0 auto !important; height:auto !important; min-height:0 !important; padding-bottom:0 !important;}
-html body .home-recent.collapsed > h2{margin-bottom:0 !important;}
+html body .home-recent.collapsed > .home-recent-head{margin-bottom:0 !important;}
 
 /* Ana sayfa son kayıtlar: tür etiketi + not (i) düğmesi aynı satırda, etiket kırılmasın */
 html body #homeRecentList .home-rec-row > .model .hk{flex:0 0 auto !important; min-width:74px; gap:6px;}
@@ -4312,3 +4312,17 @@ html body input.sw-in:disabled + i.sw-ui{opacity:.5}
 html body #pmGoldClose .gc-chk{gap:10px}
 /* Altın borcuna sayılsın tiki: biraz daha büyük */
 html body #pmGoldClose .gc-chk input#dnGoldChk{width:19px !important;height:19px !important;min-height:0 !important;cursor:pointer}
+/* Ana sayfa "Son Eklenen Kayıtlar" şeridi: başlık solda, Hızlı Arama etiketi + kutu + görünüm butonu aynı çerçevenin içinde */
+html body .home-recent > .home-recent-head{display:flex !important; align-items:center; flex-wrap:wrap; column-gap:16px; row-gap:6px; box-sizing:border-box}
+html body .home-recent > .home-recent-head > h2{margin:0 !important; padding:0 !important; border:0 !important; font-size:1.22rem !important; font-weight:800 !important; white-space:nowrap}
+html body .home-recent > .home-recent-head > .quick-search{flex:1 1 auto; display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:10px; margin:0 !important; min-width:0}
+html body .home-recent > .home-recent-head > .quick-search > label{flex:0 0 auto !important; margin:0 !important; white-space:nowrap}
+html body .home-recent > .home-recent-head > .quick-search > input#homeRecentSearch{flex:0 1 340px !important; width:340px; min-width:120px !important; margin:0 !important}
+html body .home-recent > .home-recent-head > .quick-search > #homeRecentModeBtn{display:inline-flex !important; align-items:center; margin:0 !important; height:38px !important; white-space:nowrap; flex:0 0 auto;
+  background:var(--fm-blue, #0072BC) !important; background-image:none !important; border:1px solid var(--fm-blue, #0072BC) !important; color:#fff !important}
+html body .home-recent > .home-recent-head > .quick-search > #homeRecentModeBtn:hover{background:var(--fm-blue-d, #005A96) !important; border-color:var(--fm-blue-d, #005A96) !important; color:#fff !important}
+@media (max-width:700px){ html body .home-recent > .home-recent-head > .quick-search{flex-wrap:wrap !important} }
+/* Klasik tablo kapalıyken şerit, sağ üstteki küçült/aç butonunun altına girmesin */
+html:not([data-tbl="klasik"]) body .home-recent > .home-recent-head{padding-right:40px !important}
+/* Başlık solda; Hızlı Arama ve görünüm butonu şeridin sağında */
+html body .home-recent > .home-recent-head > .quick-search{flex:0 1 auto !important; margin-left:auto !important}

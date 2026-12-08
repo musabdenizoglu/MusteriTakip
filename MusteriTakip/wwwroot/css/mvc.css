@@ -148,7 +148,7 @@ html body .bk-pop .bk-pop-pick .btn { margin: 0; width: 100%; transition: none !
 /* ==== Kurumsal tema, koyu mod: butonlar ve başlık şeritleri açık moddaki renklerle ====
    Açık modun renk değişkenleri yalnızca bu öğelere tanımlanır (kartlar ve tablolar koyu kalır). */
 html[data-skin="kurumsal"][data-theme="dark"] body :is(.btn, .qa, .save-record, #custMoreBtn, #trashGoBtn, #helloRefresh, .seg-tabs,
-  :is(.kasa-list-card, .activity-card) > .records-head, :is(#recordsSubView, #cariSubView) > .records > .records-head, .home-recent > #homeRecentTitle){
+  :is(.kasa-list-card, .activity-card) > .records-head, :is(#recordsSubView, #cariSubView) > .records > .records-head, .home-recent > .home-recent-head){
   color-scheme:light;
   --bg:#D7E0EC; --panel:#E9EFF7; --line:#C3CEDD; --ink:#2B2F36; --ink-soft:#4B5260; --fm-ink:#2B2F36; --fm-soft:#4B5260;
   --fm-blue:#0072BC; --fm-blue-d:#005A96; --fm-blue-l:#E6F1FA; --teal:#0072BC; --teal-dark:#005A96; --amber:#0072BC;
