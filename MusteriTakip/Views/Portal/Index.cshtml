@@ -23,9 +23,10 @@
 }
 
 <style>
-    /* İsim sütunu kartın genişliğini kaplar */
+    /* İsim sütunu kartın genişliğini kaplar; geri düğmesi isim satırının sağ ucuna yaslanır */
     html body #activeCustBox .name-row .name-col { flex: 1 1 auto; }
     html body #activeCustBox .name-row .name-col .name-top { align-self: stretch; flex-wrap: nowrap; }
+    html body #activeCustBox #ptBackBtn { margin-left: auto !important; flex: none; white-space: nowrap; }
     /* Hesap ekstresi düğmesi: site.css bunu her yerde gizliyor; müşteri girişinde (yetki verildiyse) görünsün */
     html.pt body #activeCustBox #stmtBtn { display: inline-flex !important; }
     /* Sağdaki "İşlem türü" alanı stillerde zaten gizli; boş yer kaplamasın */
@@ -107,24 +108,9 @@
        üst çubuk da kartla aynı genişlikte; ikisi de sayfada ortalı */
     html.pt:has(#recordsList.pt-basic) { --pt-w: 860px; }
     /* width:100% — auto olursa (flex sütununda, yanlarda margin:auto) kart içeriği kadar daralır: seçim yazısı kısalınca sayfa daralırdı */
-    html.pt:has(#recordsList.pt-basic) body :is(#activeCustBox, #ptMovCard) { width: 100% !important; max-width: var(--pt-w) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
+    html.pt:has(#recordsList.pt-basic) body #activeCustBox { width: 100% !important; max-width: var(--pt-w) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
     html.pt:has(#recordsList.pt-basic) body #mainScreen .topbar { left: max(16px, calc((100% - var(--pt-w)) / 2)) !important; right: max(16px, calc((100% - var(--pt-w)) / 2)) !important; width: auto !important; max-width: none !important; box-sizing: border-box; border-radius: 0 0 12px 12px; }
     html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic) > span:is([style*="grid-column:5"], [style*="grid-column:7"]) { display: none !important; }
-
-    /* İki bölüm de açıksa iki ayrı kart alt alta: önce müşteri + Sipariş geçmişi kartı, altında Hesap hareketleri kartı (#ptMovCard).
-       Listeler kendi içinde kaymaz (tam boyda), sayfa içeriği bir bütün olarak kayar */
-    /* Seçiciler site.css'teki "#recordsSubView.active iken overflow:hidden" kuralından güçlü olmalı (yoksa alttaki liste kesilir) */
-    html.pt body .home-content.cust-mode.cust-mode:has(#panelCustomer.active #activeCustBox.pt-stack #recordsSubView.active) { overflow-x: hidden !important; overflow-y: auto !important; }
-    html.pt body .home-content.cust-mode #panelCustomer.active:has(#activeCustBox.pt-stack) { height: auto !important; display: block !important; }
-    html.pt body #panelCustomer #activeCustBox.pt-stack, html.pt body #panelCustomer #activeCustBox.pt-stack > .sub-view-slot { display: block !important; min-height: 0 !important; }
-    html.pt body #panelCustomer :is(#activeCustBox.pt-stack, #ptMovCard) :is(#recordsSubView, #cariSubView).sub-view { display: block !important; flex: none !important; min-height: 0 !important; }
-    html.pt body #panelCustomer :is(#activeCustBox.pt-stack, #ptMovCard) :is(#recordsSubView .records, #cariSubView .records.payment-section).records { display: block !important; flex: none !important; min-height: 0 !important; }
-    html.pt body #panelCustomer :is(#activeCustBox.pt-stack, #ptMovCard) .records :is(#recordsList, #historyList) { flex: none !important; max-height: none !important; min-height: 0 !important; overflow: visible !important; }
-    html.pt body #panelCustomer :is(#activeCustBox.pt-stack, #ptMovCard) .records.is-empty > .empty-note { min-height: 140px !important; }
-    /* Hesap hareketleri kartı: müşteri kartıyla aynı zemin ve iç boşluk, arada boşluk */
-    html.pt body #panelCustomer #ptMovCard.active-cust { display: block !important; margin-top: 18px !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; }
-    html.pt:not([data-theme="dark"]) body #panelCustomer #ptMovCard.active-cust { padding: 16px 18px; background: var(--panel); }
-    html.pt body #panelCustomer #ptMovCard #cariSubView .records.payment-section { margin-top: 0 !important; }
 
     /* Hesap hareketleri: "Altın" etiketinin altındaki kur bilgisi gösterilmez */
     html.pt body #historyList .tag-wrap:has(.kind-tag.k-altin) > .tag-rate { display: none !important; }
@@ -140,15 +126,18 @@
 </style>
 
 <div class="home-panel active" id="panelCustomer">
-    @* İki bölüm de açıksa (pt-stack) Sipariş geçmişi ve altında Hesap hareketleri birlikte görünür; sekme geçişi yok *@
-    <div class="active-cust@(both ? " pt-stack" : (Model.Tab == "cari" ? " in-cari" : ""))" id="activeCustBox">
+    <div class="active-cust@(Model.Tab == "cari" ? " in-cari" : "")" id="activeCustBox">
         <div class="name-row">
             <div class="avatar" id="activeCustAvatar">@if (c.ImagePath != null)
                 {<img src="@c.ImagePath" alt="" data-zoom data-caption="@c.Name">}
                 else
                 {<span class="ini-av" style="background:@Ui.AvColor(c.Name)">@Ui.Initials(c.Name)</span>}</div>
             <div class="name-col">
-                <div class="name-top"><h2 id="activeCustName">@c.Name</h2></div>
+                <div class="name-top"><h2 id="activeCustName">@c.Name</h2>@if (both)
+                    {
+                        @* Ödemelerim sayfasındayken kartın sağ üst köşesinde, müşteri ismi hizasında görünür: siparişlere döner *@
+                        <button type="button" class="btn secondary" id="ptBackBtn" title="Geri: siparişlere dön" style="@(Model.Tab == "cari" ? "" : "display:none;")">← Geri Dön</button>
+                    }</div>
                 @* Telefon ve e-posta aynı satırda: "Tel: …    Mail: …" (yönetici sayfasındaki biçim) *@
                 <div class="pt-contact">
                     <span class="phone" id="activeCustPhone">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel:---" : "Tel: " + c.Phone)</span>
@@ -170,10 +159,13 @@
                 </div>
             }
         </div>
-        @if (c.PortalStatement)
+        @if (both || c.PortalStatement)
         {
             <div class="cust-toolbar">
-                <div class="rec-btns"></div>
+                <div class="rec-btns">
+                    @if (both)
+                    {<button type="button" class="btn secondary save-record" id="openCariBtn">Ödemelerim</button>}
+                </div>
                 <div class="cust-tools">
                     @if (c.PortalStatement)
                     {<a class="btn secondary sm" id="stmtBtn" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
@@ -205,7 +197,7 @@
             @if (c.PortalOrders)
             {
                 @* ---------- Sipariş geçmişi ---------- *@
-                <div class="sub-view@(both || Model.Tab == "records" ? " active" : "")" id="recordsSubView">
+                <div class="sub-view@(Model.Tab == "records" ? " active" : "")" id="recordsSubView">
                     <div class="records">
                         @* Başlık şeridi: başlık (solda) · arama kutusu (sağda) *@
                         <div class="records-head kasa-head head-btns-row"><h3>Sipariş geçmişi <span class="rec-count" id="recCountInline">@records.Count</span></h3>@if (records.Count > 0)
@@ -296,10 +288,10 @@
                 </div>
             }
 
-            @* ---------- Hesap hareketleri: yalnız bu bölüm açıksa müşteri kartının içinde ---------- *@
-            @if (c.PortalMovements && !both)
+            @* ---------- Ödemelerim (ayrı sayfa: "Ödemelerim" düğmesiyle açılır, "← Geri Dön" ile siparişlere dönülür) ---------- *@
+            @if (c.PortalMovements)
             {
-                <partial name="_Movements" model="hist" />
+                <partial name="_Movements" model="hist" view-data='new ViewDataDictionary(ViewData) { ["Active"] = Model.Tab == "cari" }' />
             }
 
             @if (Model.Tab == "none")
@@ -308,14 +300,6 @@
             }
         </div>
     </div>
-
-    @* ---------- Hesap hareketleri: Sipariş geçmişi de açıksa onun altında ayrı bir kart ---------- *@
-    @if (both)
-    {
-        <div class="active-cust" id="ptMovCard">
-            <partial name="_Movements" model="hist" />
-        </div>
-    }
 </div>
 
 @if (c.PortalOrders)
@@ -336,6 +320,29 @@
                 var row = e.target.closest('.rec-row[data-rec]');
                 if (row && window.mtRecDetail) window.mtRecDetail(row.dataset.rec);
             });
+            // Siparişler ⇄ Ödemelerim (sayfa yenilemeden)
+            // Ödemelerim'e geçiş tarayıcı geçmişine eklenir: "← Geri Dön" düğmesi ve tarayıcının geri tuşu siparişlere döner
+            function show(tab, push) {
+                if (!$('recordsSubView') || !$('cariSubView')) return;
+                $('recordsSubView').classList.toggle('active', tab !== 'cari');
+                $('cariSubView').classList.toggle('active', tab === 'cari');
+                $('activeCustBox').classList.toggle('in-cari', tab === 'cari');
+                if ($('ptBackBtn')) $('ptBackBtn').style.display = tab === 'cari' ? '' : 'none';
+                if ($('kindTab')) $('kindTab').value = tab === 'cari' ? 'cari' : 'records';
+                var u = new URL(location.href); if (tab === 'cari') u.searchParams.set('tab', 'cari'); else u.searchParams.delete('tab');
+                if (push) history.pushState({ ptCari: true }, '', u); else if (push !== null) history.replaceState(null, '', u);
+                window.scrollTo(0, 0);
+                if (tab !== 'cari') setTimeout(alignTags, 0);   // sipariş listesi görünür olunca etiket hizası yeniden ölçülür
+            }
+            function back() {
+                if (history.state && history.state.ptCari) history.back();   // geçmişte siparişler sayfası var
+                else show('records');                                         // sayfa doğrudan Ödemelerim'de açıldı
+            }
+            window.addEventListener('popstate', function () {
+                show(new URL(location.href).searchParams.get('tab') === 'cari' ? 'cari' : 'records', null);
+            });
+            if ($('openCariBtn')) $('openCariBtn').addEventListener('click', function () { show('cari', true); });
+            if ($('ptBackBtn')) $('ptBackBtn').addEventListener('click', back);
             // Anlık arama (virgülle birden fazla terim)
             function filter(inp, list, extra, noteId) {
                 var q = inp.value.toLocaleLowerCase('tr-TR').split(',').map(function (s) { return s.trim(); }).filter(Boolean);

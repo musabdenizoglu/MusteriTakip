@@ -1,10 +1,10 @@
 @model List<Movement>
 @{
     // Müşteri girişi: "Ödemelerim" bölümü (yalnız ödemeler, yalnız okunur).
-    // Sipariş geçmişi de açıksa Index ayrı bir kartta (#ptMovCard), değilse müşteri kartının içinde çizer.
+    // ViewData["Active"]: sayfa açılırken bu bölüm mü görünür (Siparişler ⇄ Ödemelerim geçişi Index'teki betikte).
     var hist = Model;
 }
-<div class="sub-view active" id="cariSubView">
+<div class="sub-view@(ViewData["Active"] is true ? " active" : "")" id="cariSubView">
     <div class="records payment-section">
         @* Başlık şeridi: başlık · arama ve dönem kutuları (sağda) *@
         <div class="records-head kasa-head head-btns-row"><h3>Ödemelerim</h3>@if (hist.Count > 0)
