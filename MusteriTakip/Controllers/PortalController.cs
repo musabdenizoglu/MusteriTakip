@@ -81,12 +81,13 @@ public class PortalController : Controller
         });
     }
 
-    // POST /Portal/SendLink/5 (to=adres) — siparişin indirme linkini müşterinin yazdığı e-posta adresine gönderir.
-    // Müşteri yalnız kendi siparişinin linkini gönderebilir; e-postanın içeriği sabittir (sipariş adı + link).
+    // POST /Portal/SendLinks (ids=1&ids=2…, to=adres) — seçilen siparişlerin indirme linklerini tek e-postada,
+    // müşterinin yazdığı adrese gönderir. Müşteri yalnız kendi siparişlerinin linklerini gönderebilir;
+    // e-postanın içeriği sabittir (sipariş adları + linkler).
     // Sayfa arka planda gönderirse (X-Requested-With: fetch) sonuç JSON döner: sayfa yenilenmez, mesaj yerinde gösterilir.
     // Betik çalışmazsa normal form gönderimi olur ve sonuç sayfanın üstünde mesaj olarak görünür.
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendLink(int id, string? to)
+    public async Task<IActionResult> SendLinks(int[]? ids, string? to)
     {
         var ajax = Request.Headers["X-Requested-With"] == "fetch";
         var c = await CurrentAsync();
@@ -96,24 +97,30 @@ public class PortalController : Controller
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Json(new { ok = false, msg = "Oturumunuz sona erdi. Lütfen yeniden giriş yapın.", login = Url.Action("Login", "Account") });
         }
-        var (ok, msg) = await SendLinkCoreAsync(c, id, to);
+        var (ok, msg) = await SendLinksCoreAsync(c, ids ?? Array.Empty<int>(), to);
         if (ajax) return Json(new { ok, msg });
         TempData[ok ? "Ok" : "Error"] = msg;
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<(bool ok, string msg)> SendLinkCoreAsync(Customer c, int id, string? to)
+    private async Task<(bool ok, string msg)> SendLinksCoreAsync(Customer c, int[] ids, string? to)
     {
-        var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
-        if (r == null || string.IsNullOrEmpty(r.DownloadUrl)) return (false, "Bu sipariş için indirme linki yok.");
+        var want = ids.Distinct().ToHashSet();
+        // Yalnız müşterinin kendi, linki olan siparişleri; sayfadaki sırayla (yeniden eskiye)
+        var recs = c.PortalOrders
+            ? c.Records.Where(x => want.Contains(x.Id) && !x.IsDebt && !string.IsNullOrEmpty(x.DownloadUrl))
+                .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt).ToList()
+            : new List<OrderRecord>();
+        if (want.Count == 0) return (false, "Lütfen dosyası gönderilecek siparişleri seçin.");
+        if (recs.Count == 0) return (false, "Seçilen siparişlerde gönderilecek dosya yok.");
         var email = CleanEmail(to);
         if (email == null) return (false, "Lütfen geçerli bir e-posta adresi yazın.");
         if (!_mail.IsConfigured) return (false, "E-posta gönderimi şu anda kullanılamıyor. Lütfen işletmeyle iletişime geçin.");
 
         var now = DateTime.UtcNow;
-        var key = c.Id + ":" + r.Id + ":" + email.ToLowerInvariant();
+        var key = c.Id + ":" + string.Join(",", recs.Select(r => r.Id).OrderBy(i => i)) + ":" + email.ToLowerInvariant();
         if (_lastSend.TryGetValue(key, out var last) && now - last < SendGap)
-            return (false, "Bu siparişin linki az önce bu adrese gönderildi. Lütfen e-postanızı kontrol edin.");
+            return (false, "Bu siparişlerin linkleri az önce bu adrese gönderildi. Lütfen e-postanızı kontrol edin.");
         var hist = _hourly.GetOrAdd(c.Id, _ => new List<DateTime>());
         lock (hist)
         {
@@ -125,25 +132,31 @@ public class PortalController : Controller
         var st = await _settings.GetAsync();
         var shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!;
         string H(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
-        // Sınırlı görünümde model ismi gösterilmez: e-postada da yalnız model kodu (yoksa "Sipariş")
-        var title = c.PortalRecordsBasic
+        // Sınırlı görünümde (yalnız sınırlı yetki varsa) model ismi gösterilmez: e-postada da yalnız model kodu (yoksa "Sipariş")
+        var basic = !c.PortalRecords && c.PortalRecordsBasic;
+        string Title(OrderRecord r) => basic
             ? (string.IsNullOrEmpty(r.Code) ? "Sipariş" : r.Code)
             : (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + r.Model;
+        var one = recs.Count == 1;
+        var items = string.Concat(recs.Select(r =>
+            $"<li style=\"margin:0 0 12px\"><b>{H(Title(r))}</b> ({H(Fmt.Date(r.Date))})<br>" +
+            $"<a href=\"{H(r.DownloadUrl)}\">{H(r.DownloadUrl)}</a></li>"));
         var html =
             $"<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222\">" +
             $"<p>Merhaba {H(c.Name)},</p>" +
-            $"<p><b>{H(title)}</b> ({H(Fmt.Date(r.Date))}) siparişinizin dosyasını aşağıdaki linkten indirebilirsiniz:</p>" +
-            $"<p><a href=\"{H(r.DownloadUrl)}\">{H(r.DownloadUrl)}</a></p>" +
+            $"<p>{(one ? "Siparişinizin dosyasını" : "Siparişlerinizin dosyalarını")} aşağıdaki {(one ? "linkten" : "linklerden")} indirebilirsiniz:</p>" +
+            $"<ul style=\"padding-left:20px\">{items}</ul>" +
             $"<p>İyi günler dileriz.<br>{H(shop)}</p></div>";
+        var subject = one ? $"{shop} · {Title(recs[0])} indirme linki" : $"{shop} · {recs.Count} siparişin indirme linkleri";
         try
         {
-            await _mail.SendAsync(email, $"{shop} · {title} indirme linki", html, shop);
+            await _mail.SendAsync(email, subject, html, shop);
             _lastSend[key] = DateTime.UtcNow;
-            return (true, $"İndirme linki {email} adresine gönderildi.");
+            return (true, one ? $"İndirme linki {email} adresine gönderildi." : $"{recs.Count} siparişin indirme linkleri {email} adresine gönderildi.");
         }
         catch (Exception ex)
         {
-            _log.LogWarning(ex, "İndirme linki e-postası gönderilemedi (müşteri {CustomerId}, sipariş {RecordId})", c.Id, r.Id);
+            _log.LogWarning(ex, "İndirme linki e-postası gönderilemedi (müşteri {CustomerId}, siparişler {RecordIds})", c.Id, string.Join(",", recs.Select(r => r.Id)));
             return (false, "E-posta gönderilemedi. Lütfen daha sonra tekrar deneyin.");
         }
     }
