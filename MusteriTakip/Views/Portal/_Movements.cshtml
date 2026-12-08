@@ -1,0 +1,34 @@
+@model List<Movement>
+@{
+    // Müşteri girişi: "Ödemelerim" bölümü (yalnız ödemeler, yalnız okunur).
+    // Sipariş geçmişi de açıksa Index ayrı bir kartta (#ptMovCard), değilse müşteri kartının içinde çizer.
+    var hist = Model;
+}
+<div class="sub-view active" id="cariSubView">
+    <div class="records payment-section">
+        @* Başlık şeridi: başlık · arama ve dönem kutuları (sağda) *@
+        <div class="records-head kasa-head head-btns-row"><h3>Ödemelerim</h3>@if (hist.Count > 0)
+            {
+                <div id="histSelBar" class="hist-selbar pt-in-head">
+                    <div class="hs-filter">
+                        <input type="text" id="histSearch" placeholder="Ödeme, açıklama, tarih…" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off">
+                        <select id="histPeriod" aria-label="Dönem">
+                            <option value="">Dönem: Tümü</option>
+                            <option value="m0">Bu ay</option>
+                            <option value="m1">Geçen ay</option>
+                            <option value="y0">Bu yıl</option>
+                            <option value="y1">Geçen yıl</option>
+                        </select>
+                    </div>
+                </div>
+            }</div>
+        @* Tür (3) ve Model Kodu (4) sütunları yok; tutar sütununun başlığı "Ödeme" *@
+        <div id="historyList" data-col3="" data-col4="" data-col7="Ödeme">
+            @foreach (var m in hist)
+            {
+                <partial name="_HistRow" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "cust", ["ReadOnly"] = true }' />
+            }
+        </div>
+        <div class="empty-note" id="historyEmptyNote" style="@(hist.Count == 0 ? "" : "display:none;")">@(hist.Count == 0 ? "Henüz ödeme kaydı yok." : "Sonuç bulunamadı.")</div>
+    </div>
+</div>
