@@ -26,6 +26,8 @@
     html.pt body #activeCustBox #stmtBtn { display: inline-flex !important; }
     /* Sağdaki "İşlem türü" alanı stillerde zaten gizli; boş yer kaplamasın */
     html body #activeCustBox .name-row .phone-col { display: none; }
+    /* Telefon ve e-posta yan yana, aralarında boşluk; dar ekranda sığmazsa alt satıra geçer */
+    html body #activeCustBox .name-row .name-col .pt-contact { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 28px; row-gap: 2px; }
 
     /* Tarih sütunu dar (yönetici sayfasında 112–120 px); tarih tek satırda, kenar boşluğu az */
     /* Tarih hücrede ortalı: sol ve sağ ayraçlara eşit uzaklıkta; başlıktaki "Tarih" de ortalı */
@@ -113,8 +115,11 @@
                         @* Hesap hareketlerindeyken kartın sağ üst köşesinde, müşteri ismi hizasında görünür: bir önceki sayfaya (siparişlere) döner *@
                         <button type="button" class="btn secondary" id="ptBackBtn" title="Geri: önceki sayfaya dön" style="@(Model.Tab == "cari" ? "" : "display:none;")">← Önceki Sayfaya Dön</button>
                     }</div>
-                <span class="phone" id="activeCustPhone">@c.Phone</span>
-                <span class="cust-email" id="activeCustEmail">@c.Email</span>
+                @* Telefon ve e-posta aynı satırda: "Tel: …    Mail: …" (yönetici sayfasındaki biçim) *@
+                <div class="pt-contact">
+                    <span class="phone" id="activeCustPhone">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel:---" : "Tel: " + c.Phone)</span>
+                    <span class="cust-email" id="activeCustEmail">@(string.IsNullOrWhiteSpace(c.Email) ? "Mail:---" : "Mail: " + c.Email)</span>
+                </div>
             </div>
             @if (Model.Tab != "none")
             {
