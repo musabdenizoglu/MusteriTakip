@@ -19,7 +19,7 @@
                 <option value="last" selected="@(Model.Sort == "last")">Son işlem yeni olan üstte</option>
             </select>
         </form>
-        <div class="cust-list-head" id="custListHead" aria-hidden="true"><span>Müşteri İsmi</span><span>E-posta</span><span>Telefon</span><span>Bakiye</span><span></span></div>
+        <div class="cust-list-head" id="custListHead" aria-hidden="true"><span>Müşteri İsmi</span><span>E-posta</span><span>Telefon</span><span>Bakiye</span><span>Altın Bakiye</span><span></span></div>
         <ul class="cust-list" id="custList">
             @foreach (var it in Model.Items)
             {
@@ -44,6 +44,10 @@
                         {<span class="cl-bal debt">Borç @Fmt.Usd(it.Rest)</span>}
                         else if (it.Rest < -0.005m)
                         {<span class="cl-bal credit">Alacaklı @Fmt.Usd(-it.Rest)</span>}<span class="muted cl-sub">@(it.LastDate is { } ld ? "son işlem " + Fmt.Date(ld) : "")</span></span>
+                    <span class="cl-gold">@if (it.GoldRest > 0.0005m)
+                        {<span class="cl-bal debt">Borç @Fmt.Gr(it.GoldRest)</span>}
+                        else if (it.GoldRest < -0.0005m)
+                        {<span class="cl-bal credit">Alacaklı @Fmt.Gr(-it.GoldRest)</span>}</span>
                     <span class="cl-editcell">
                         <button type="button" class="cl-edit" data-href="@Url.Action("Edit", new { id = c.Id })" title="Müşteri bilgilerini düzenle" aria-label="Müşteri bilgilerini düzenle: @c.Name">✎</button>
                         <form method="post" asp-action="Delete" asp-route-id="@c.Id" class="inline" data-confirm="&quot;@c.Name&quot; adlı müşteriyi ve tüm kayıtlarını silmek istediğinize emin misiniz? 30 gün içinde Admin Paneli → Çöp Kutusu'ndan geri alabilirsiniz."><button type="submit" class="cl-del" title="Müşteriyi sil" aria-label="Müşteriyi sil">✕</button></form>

@@ -206,6 +206,13 @@ try {
     var ul=document.getElementById('custList'), h=document.getElementById('custListHead'); if(!ul||!h) return;
     var sb=Math.max(0, ul.offsetWidth-ul.clientWidth);
     h.style.paddingRight=(8+sb)+'px';
+    // Başlık ayraçları satır ayraçlarıyla birebir hizalı: ilk görünür satırın hücre genişlikleri başlığa kopyalanır
+    var li=ul.querySelector('li:not([hidden])');
+    if(!li || getComputedStyle(h).display!=='grid' || getComputedStyle(li).display!=='grid'){ h.style.gridTemplateColumns=''; h.style.paddingLeft=''; return; }
+    var cells=Array.prototype.slice.call(li.children); if(!cells.length) return;
+    var hr=h.getBoundingClientRect(), bl=parseFloat(getComputedStyle(h).borderLeftWidth)||0;
+    h.style.paddingLeft=Math.max(0, cells[0].getBoundingClientRect().left-hr.left-bl)+'px';
+    h.style.gridTemplateColumns=cells.map(function(c){return c.getBoundingClientRect().width+'px';}).join(' ');
   }
   var raf=0; function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){fit();setTimeout(fit,200);});}
   window.addEventListener('resize',sched);

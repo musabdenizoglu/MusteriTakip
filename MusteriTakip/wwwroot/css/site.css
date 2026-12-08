@@ -2458,14 +2458,14 @@ html body :is(.kasa-strip,.cust-stats) .kasa-stat .kt-ico svg, html body #monthC
 
 /* ==== custColsCss ==== */
 @media (min-width:701px){
-  html body #custListHead, html body #custList li{display:grid !important; grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) 170px 210px 84px; align-items:center; column-gap:0;}
+  html body #custListHead, html body #custList li{display:grid !important; grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) 170px 210px 170px 84px; align-items:center; column-gap:0;}
   html body #custListHead{font-size:.82rem; font-weight:700; color:var(--ink); border-bottom:2px solid var(--line); padding:0 8px; margin-top:6px;}
   html body #custListHead > span{padding:8px 12px; border-left:1px solid var(--line); text-align:left;}
   html body #custListHead > span:first-child{border-left:0; text-align:left; padding-left:40px;}
   html body #custList li{padding-top:0 !important; padding-bottom:0 !important;}
   html body #custList li > .info{min-width:0; padding:10px 0;}
-  html body #custList li > .cl-mail, html body #custList li > .cl-phone, html body #custList li > .cl-right{padding-top:10px !important; padding-bottom:10px !important;}
-  html body #custList li > .cl-mail, html body #custList li > .cl-phone, html body #custList li > .cl-right, html body #custList li > .cl-editcell{align-self:stretch; display:flex; align-items:center; justify-content:flex-start; text-align:left; padding:0 12px; border-left:1px solid var(--line); min-width:0; font-weight:600; font-size:.88rem; color:var(--ink);}
+  html body #custList li > .cl-mail, html body #custList li > .cl-phone, html body #custList li > .cl-right, html body #custList li > .cl-gold{padding-top:10px !important; padding-bottom:10px !important;}
+  html body #custList li > .cl-mail, html body #custList li > .cl-phone, html body #custList li > .cl-right, html body #custList li > .cl-gold, html body #custList li > .cl-editcell{align-self:stretch; display:flex; align-items:center; justify-content:flex-start; text-align:left; padding:0 12px; border-left:1px solid var(--line); min-width:0; font-weight:600; font-size:.88rem; color:var(--ink);}
   html body #custList li > .cl-mail{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; line-height:2.4;}
   html body #custList li > .cl-right{flex-direction:column; gap:2px; align-items:flex-start; justify-content:center;}
   html body #custList li > .cl-editcell{justify-content:center; padding:0 !important;}
@@ -2482,6 +2482,10 @@ html body :is(.kasa-strip,.cust-stats) .kasa-stat .kt-ico svg, html body #monthC
   html body #custList li > .cl-right{grid-column:2; grid-row:1 / span 2; align-items:flex-end;}
   html body #custList li > .cl-right .cl-bal{font-size:.74rem;}
   html body #custList li > .cl-right .cl-sub{font-size:.62rem !important;}
+  /* Altın bakiye: telefonda bakiyenin altında, yalnız altın borcu/alacağı varsa */
+  html body #custList li > .cl-gold{grid-column:1 / span 2; grid-row:3; justify-self:end; display:flex; margin-top:-2px;}
+  html body #custList li > .cl-gold:empty{display:none;}
+  html body #custList li > .cl-gold .cl-bal{font-size:.74rem;}
   html body #custList li > .info{gap:6px;}
   html body #custList li > .cl-editcell .cl-edit{min-width:30px !important; min-height:30px !important; width:30px; height:30px; flex:0 0 30px;}
   html body #custList li > .cl-phone{white-space:nowrap;}
