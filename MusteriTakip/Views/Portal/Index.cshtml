@@ -144,18 +144,19 @@
                 </div>
             </div>
         }
-        @if (c.PortalMovements)
+        @* Bakiye / Ödenen / Kalan: Sipariş geçmişinde ve Hesap hareketlerinde (hangisi açıksa) listenin üstünde görünür *@
+        @if (c.PortalOrders || c.PortalMovements)
         {
-            <div id="custBalanceBlock" style="@(Model.Tab == "cari" ? "" : "display:none;")">
+            <div id="custBalanceBlock">
                 <div class="kasa-stats cust-stats">
                     <div class="kasa-stat"><span class="label">Bakiye</span><span class="amount" id="activeCustTotal">@Fmt.Usd(t.Ciro)</span></div>
-                    <div class="kasa-stat"><span class="label">Tahsilat</span><span class="amount" id="activeCustPaid">@Fmt.Usd(t.Paid)</span></div>
-                    <div class="kasa-stat result"><span class="label">Kalan Bakiye</span><span class="amount" id="activeCustRemaining">@Fmt.Usd(t.Rest)</span></div>
+                    <div class="kasa-stat"><span class="label">Ödenen</span><span class="amount" id="activeCustPaid">@Fmt.Usd(t.Paid)</span></div>
+                    <div class="kasa-stat result"><span class="label">Kalan</span><span class="amount" id="activeCustRemaining">@Fmt.Usd(t.Rest)</span></div>
                 </div>
                 <div class="kasa-stats cust-stats gold-stats">
                     <div class="kasa-stat"><span class="label">Altın Bakiye</span><span class="amount" id="activeCustGoldTotal">@Fmt.Gr(t.GoldTotal)</span></div>
-                    <div class="kasa-stat"><span class="label">Alınan Altın Ödeme</span><span class="amount" id="activeCustGoldPaid">@Fmt.Gr(t.GoldPaid)</span></div>
-                    <div class="kasa-stat result"><span class="label">Kalan Altın Bakiye</span><span class="amount" id="activeCustGoldRemaining">@Fmt.Gr(t.GoldRest)</span></div>
+                    <div class="kasa-stat"><span class="label">Ödenen Altın</span><span class="amount" id="activeCustGoldPaid">@Fmt.Gr(t.GoldPaid)</span></div>
+                    <div class="kasa-stat result"><span class="label">Kalan Altın</span><span class="amount" id="activeCustGoldRemaining">@Fmt.Gr(t.GoldRest)</span></div>
                 </div>
             </div>
         }
@@ -304,7 +305,6 @@
                 $('recordsSubView').classList.toggle('active', tab !== 'cari');
                 $('cariSubView').classList.toggle('active', tab === 'cari');
                 $('activeCustBox').classList.toggle('in-cari', tab === 'cari');
-                $('custBalanceBlock').style.display = tab === 'cari' ? '' : 'none';
                 if ($('ptBackBtn')) $('ptBackBtn').style.display = tab === 'cari' ? '' : 'none';
                 if ($('kindTab')) $('kindTab').value = tab === 'cari' ? 'cari' : 'records';
                 var u = new URL(location.href); if (tab === 'cari') u.searchParams.set('tab', 'cari'); else u.searchParams.delete('tab');
