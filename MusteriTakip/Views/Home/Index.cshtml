@@ -84,8 +84,9 @@
                 }
                 else
                 {
-                    var href = it.Ev == "exp" ? Url.Action("Index", "Expenses") : $"{detailsUrl}/{it.CustomerId}";
-                    <div class="rec-row home-rec-row ev-row ev-@it.Ev has-detail" title="@(it.Ev == "exp" ? "Giderler sayfasını aç" : "Müşteri sayfasını aç")" tabindex="0" data-kb="1" role="button" data-s="@search" data-href="@href">
+                    // Ödeme satırı (müşteri adı dahil) → müşterinin hesap hareketleri
+                    var href = it.Ev == "exp" ? Url.Action("Index", "Expenses") : $"{detailsUrl}/{it.CustomerId}?tab=cari";
+                    <div class="rec-row home-rec-row ev-row ev-@it.Ev has-detail" title="@(it.Ev == "exp" ? "Giderler sayfasını aç" : "Müşteri hesap hareketlerini aç")" tabindex="0" data-kb="1" role="button" data-s="@search" data-href="@href">
                         <div class="thumb">@if (it.Ev == "exp")
                             {<span class="ev-ic ev-exp k-red" aria-label="Gider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"></path><path d="M15 17h6v-6"></path></svg></span>}
                             else
@@ -115,7 +116,7 @@
                         <li class="tl-month">@Fmt.Month(it.Date.Year, it.Date.Month)</li>
                     }
                     var search = (it.CustName + " " + it.Model + " " + it.Code + " " + it.Kind + " " + (it.Ev == "exp" ? "gider " : it.Ev == "pay" ? "ödeme " : "") + Fmt.Date(it.Date) + " " + it.Date.ToString("yyyy-MM-dd") + " " + Fmt.EditSearch(it.EditedAt)).ToLower(Fmt.Tr);
-                    var href = it.Ev == "exp" ? Url.Action("Index", "Expenses") : $"{detailsUrl}/{it.CustomerId}";
+                    var href = it.Ev == "exp" ? Url.Action("Index", "Expenses") : it.Ev == "pay" ? $"{detailsUrl}/{it.CustomerId}?tab=cari" : $"{detailsUrl}/{it.CustomerId}";
                     <li class="tl-item @it.Ev" data-s="@search" data-rec="@(it.Ev == "rec" ? it.RecordId : null)" data-href="@href">
                         <i class="tl-dot"></i>
                         @if (it.Ev == "rec")
@@ -132,7 +133,7 @@
                         }
                         else
                         {
-                            <div class="tl-body"><b>Ödeme</b> <span class="tl-tag pay">@it.TlTag</span><small><span class="tl-cust" title="Müşteri sayfasını aç" data-href="@detailsUrl/@it.CustomerId">@it.CustName</span> ·@Fmt.Date(it.Date)</small></div>
+                            <div class="tl-body"><b>Ödeme</b> <span class="tl-tag pay">@it.TlTag</span><small><span class="tl-cust" title="Müşteri hesap hareketlerini aç" data-href="@detailsUrl/@(it.CustomerId)?tab=cari">@it.CustName</span> ·@Fmt.Date(it.Date)</small></div>
                             <span class="tl-amt pay">@it.TlAmt@if (it.TlAmtSub != null)
                                 {<small class="tl-amt-sub">@it.TlAmtSub</small>}</span>
                         }
