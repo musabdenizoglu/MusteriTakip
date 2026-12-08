@@ -14,7 +14,10 @@
     // Sınırlı sipariş geçmişi: model ismi / açıklama (ve not) ile fiyat sayfaya hiç yazılmaz
     var basic = !c.PortalRecords && c.PortalRecordsBasic;
     ViewData["PortalBasic"] = basic;
-    var anyLink = records.Any(r => !string.IsNullOrEmpty(r.DownloadUrl));
+    // Bakiye limitine ulaşıldıysa indirme kapalı: linkler sayfaya hiç yazılmaz, seçim / gönderim şeridi yerine uyarı çıkar
+    var locked = Model.DownloadLocked;
+    var hasLink = records.Any(r => !string.IsNullOrEmpty(r.DownloadUrl));
+    var anyLink = hasLink && !locked;
     var hist = Model.History.Where(h => h.Type != MovementType.Expense && (h.Type == MovementType.Payment || h.Rec?.Price != null)).ToList();
 }
 
@@ -88,6 +91,8 @@
     html.pt body #ptMailBar .pt-mail-in input::placeholder { color: #8a949e; }
     html.pt body #ptMailBar .pt-mail-in .btn { flex: none; white-space: nowrap; }
     html.pt body #ptMailBar .btn[disabled] { opacity: .45; cursor: not-allowed; }
+    /* Bakiye limitine ulaşıldı: indirme kapalı uyarısı (gönderim şeridinin yerinde) */
+    html.pt body #ptLockBar { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #E0A800; border-radius: 10px; background: #FFF6D6; color: #6B4E00; font-size: .92rem; line-height: 1.4; }
 
     html.pt body #recordsList.pt-basic .rec-row :is(.model-body, .kalip-info, .price-col) { display: none !important; }
     /* Sınırlı görünüm: müşteri kartı sağdan ve soldan eşit daralır (yalnız Model Kodu sütunu daralır, diğer sütunlar aynı);
@@ -209,6 +214,10 @@
                                 </div>
                             </form>
                         }
+                        else if (hasLink && locked)
+                        {
+                            <div id="ptLockBar" role="status">🔒 @MusteriTakip.Controllers.PortalController.LockedMsg</div>
+                        }
                         <div id="recordsList" class="@(basic ? "pt-basic" : null)" data-col5="Model İsmi / Açıklama" data-col-extra="9:İndirme Linki">
                             @foreach (var r in records)
                             {
@@ -216,7 +225,7 @@
                                 var kind = Fmt.KindText(r.Kind);
                                 var s = ((basic ? "" : r.Model + " ") + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
                                 <div class="rec-row has-detail" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s">
-                                    @if (string.IsNullOrEmpty(r.DownloadUrl))
+                                    @if (string.IsNullOrEmpty(r.DownloadUrl) || locked)
                                     {<span class="hsel-cell hsel-none"></span>}
                                     else
                                     {<label class="hsel hsel-cell" title="Dosyasını e-postayla göndermek için seç"><input type="checkbox" class="pt-sel" form="ptMailForm" name="ids" value="@r.Id" aria-label="Siparişi seç: @(basic ? r.Code : r.Code + " " + r.Model)"></label>}
@@ -254,7 +263,9 @@
                                             }
                                             <div class="row-actions"></div>
                                             @* İndirme linki: yönetici siparişe girdiyse yeni sekmede açılır *@
-                                            <div class="pt-cell pt-dl">@if (!string.IsNullOrEmpty(r.DownloadUrl))
+                                            <div class="pt-cell pt-dl">@if (!string.IsNullOrEmpty(r.DownloadUrl) && locked)
+                                                {<button type="button" class="btn sm pt-dl-btn" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">🔒 İndirme Kapalı</button>}
+                                                else if (!string.IsNullOrEmpty(r.DownloadUrl))
                                                 {<a class="btn sm pt-dl-btn" href="@r.DownloadUrl" target="_blank" rel="noopener noreferrer" title=".STL dosyasını indir">.STL Dosyasını İndir</a>}
                                                 else
                                                 {<span class="mcode-none">—</span>}</div>

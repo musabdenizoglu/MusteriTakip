@@ -25,6 +25,9 @@ public class PortalController : Controller
     private static readonly TimeSpan SendGap = TimeSpan.FromMinutes(1);
     private const int HourlyLimit = 10;
 
+    /// <summary>Bakiye limitine ulaşan müşteriye gösterilen mesaj.</summary>
+    public const string LockedMsg = "Bakiye limitinize ulaştığınız için dosya indirme şu anda kapalı. Ödeme sonrası indirme yeniden açılır; bilgi için işletmeyle iletişime geçin.";
+
     /// <summary>Müşterinin yazdığı e-posta adresini doğrular; geçersizse null.</summary>
     private static string? CleanEmail(string? s)
     {
@@ -72,6 +75,7 @@ public class PortalController : Controller
             Totals = LedgerService.CustomerTotals(c, k),
             KindFilter = k == null ? null : kind,
             Tab = t,
+            DownloadLocked = LedgerService.DownloadLocked(c),
             Records = c.PortalOrders
                 ? c.Records.Where(r => !r.IsDebt).OrderByDescending(r => r.Date).ThenByDescending(r => r.CreatedAt).ToList()
                 : new(),
@@ -113,6 +117,8 @@ public class PortalController : Controller
             : new List<OrderRecord>();
         if (want.Count == 0) return (false, "Lütfen dosyası gönderilecek siparişleri seçin.");
         if (recs.Count == 0) return (false, "Seçilen siparişlerde gönderilecek dosya yok.");
+        // Bakiye limitine ulaşıldıysa linkler gönderilmez (sayfadaki düğmeler de kapalıdır)
+        if (LedgerService.DownloadLocked(c)) return (false, LockedMsg);
         var email = CleanEmail(to);
         if (email == null) return (false, "Lütfen geçerli bir e-posta adresi yazın.");
         if (!_mail.IsConfigured) return (false, "E-posta gönderimi şu anda kullanılamıyor. Lütfen işletmeyle iletişime geçin.");

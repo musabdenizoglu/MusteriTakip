@@ -94,6 +94,12 @@ public class Customer : ISoftDelete
     public bool PortalStatement { get; set; } = true;
     public DateTime? PortalLastLogin { get; set; }
 
+    /// <summary>Bakiye limiti ($): kalan dolar borcu bu tutara ulaşınca müşteri sayfasını görür ama dosya indiremez
+    /// (indirme düğmesi ve e-postayla link gönderme kapanır). Boşsa sınır yok.</summary>
+    [Precision(18, 2)] public decimal? PortalLimitUsd { get; set; }
+    /// <summary>Altın bakiye limiti (gr): kalan altın borcu bu miktara ulaşınca indirme kapanır. Boşsa sınır yok.</summary>
+    [Precision(18, 3)] public decimal? PortalLimitGold { get; set; }
+
     public List<OrderRecord> Records { get; set; } = new();
     public List<Payment> Payments { get; set; } = new();
 }

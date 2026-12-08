@@ -137,6 +137,21 @@
                 <label class="chk"><input type="checkbox" name="Movements" value="true" checked="@pt.Movements" /> Hesap hareketleri ve bakiye</label><input type="hidden" name="Movements" value="false" />
                 <label class="chk"><input type="checkbox" name="Statement" value="true" checked="@pt.Statement" /> Hesap ekstresi / PDF</label><input type="hidden" name="Statement" value="false" />
 
+                @* Bakiye limiti: kalan borç bu sınıra ulaşınca müşteri sayfasını görür ama .STL dosyası indiremez / link gönderemez *@
+                <div style="margin:14px 0 4px;font-weight:600">Bakiye limiti</div>
+                <p class="field-hint" style="margin:0 0 6px">Kalan borç bu sınıra ulaşınca müşteri sayfasını görmeye devam eder ama <b>dosya indiremez</b> ve indirme linklerini e-postayla gönderemez. Boş bırakılırsa sınır yoktur.
+                    <br>Şu anki kalan: <b>@Fmt.Usd(pt.RestUsd)</b> · <b>@Fmt.Gr(pt.RestGold)</b></p>
+                <div style="display:flex;gap:10px">
+                    <div style="flex:1;min-width:0">
+                        <label for="portalLimitUsd">Dolar limiti ($)</label>
+                        <input type="number" id="portalLimitUsd" name="LimitUsd" value="@pt.LimitUsd?.ToString(System.Globalization.CultureInfo.InvariantCulture)" min="0" step="0.01" inputmode="decimal" placeholder="Sınır yok" style="width:100%" />
+                    </div>
+                    <div style="flex:1;min-width:0">
+                        <label for="portalLimitGold">Altın limiti (gr)</label>
+                        <input type="number" id="portalLimitGold" name="LimitGold" value="@pt.LimitGold?.ToString(System.Globalization.CultureInfo.InvariantCulture)" min="0" step="0.001" inputmode="decimal" placeholder="Sınır yok" style="width:100%" />
+                    </div>
+                </div>
+
                 <div style="margin:14px 0 4px;font-weight:600">Şifre</div>
                 <p class="field-hint" style="margin:0 0 6px">
                     @if (pt.HasPassword)

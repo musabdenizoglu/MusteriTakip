@@ -222,6 +222,15 @@ public class LedgerService
         };
     }
 
+    /// <summary>Müşteri bakiye limitine ulaştı mı? (kalan $ ≥ dolar limiti ya da kalan altın ≥ altın limiti)
+    /// Ulaştıysa müşteri girişinde dosya indirme ve link gönderme kapanır. Kayıtlar ve ödemeler yüklü olmalı.</summary>
+    public static bool DownloadLocked(Customer c)
+    {
+        if (c.PortalLimitUsd == null && c.PortalLimitGold == null) return false;
+        var t = CustomerTotals(c);
+        return (c.PortalLimitUsd is { } u && t.Rest >= u) || (c.PortalLimitGold is { } g && t.GoldRest >= g);
+    }
+
     public static decimal GoldRemaining(Customer c, int? exceptPaymentId = null)
     {
         var outG = c.Records.Sum(RecGoldOut);

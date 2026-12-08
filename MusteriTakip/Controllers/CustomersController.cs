@@ -115,7 +115,7 @@ public class CustomersController : Controller
     // GET /Customers/Edit/5
     public async Task<IActionResult> Edit(int id)
     {
-        var c = await _db.Customers.FindAsync(id);
+        var c = await _ledger.LoadCustomerAsync(id);   // kayıtlar ve ödemeler: formda kalan bakiye gösterilir
         if (c == null) return NotFound();
         return View("Form", new CustomerFormVm
         {
@@ -127,6 +127,10 @@ public class CustomersController : Controller
     private static PortalSettingsVm PortalOf(Customer c) => new()
     {
         CustomerId = c.Id,
+        LimitUsd = c.PortalLimitUsd,
+        LimitGold = c.PortalLimitGold,
+        RestUsd = LedgerService.CustomerTotals(c).Rest,
+        RestGold = LedgerService.CustomerTotals(c).GoldRest,
         Enabled = c.PortalEnabled,
         Records = c.PortalRecords,
         RecordsBasic = c.PortalRecordsBasic,
@@ -155,6 +159,9 @@ public class CustomersController : Controller
         c.PortalRecords = vm.Records && !vm.RecordsBasic;
         c.PortalMovements = vm.Movements;
         c.PortalStatement = vm.Statement;
+        // Bakiye limitleri: boş, 0 ya da eksi = sınır yok
+        c.PortalLimitUsd = vm.LimitUsd is > 0 ? Math.Round(vm.LimitUsd.Value, 2) : null;
+        c.PortalLimitGold = vm.LimitGold is > 0 ? Math.Round(vm.LimitGold.Value, 3) : null;
         string msg = "Müşteri girişi ayarları kaydedildi.";
         if (!string.IsNullOrEmpty(pw))
         {
@@ -181,7 +188,7 @@ public class CustomersController : Controller
             ModelState.AddModelError(nameof(vm.Name), "Bu isimde başka bir müşteri var.");
         var (code, err) = await _codes.MakeCustomerCodeAsync(string.IsNullOrWhiteSpace(vm.Code) ? c.Code : vm.Code, name, id);
         if (err != null) ModelState.AddModelError(nameof(vm.Code), err);
-        if (!ModelState.IsValid) { vm.Id = id; vm.ExistingImage = c.ImagePath; vm.Portal = PortalOf(c); return View("Form", vm); }
+        if (!ModelState.IsValid) { vm.Id = id; vm.ExistingImage = c.ImagePath; vm.Portal = PortalOf(await _ledger.LoadCustomerAsync(id) ?? c); return View("Form", vm); }
 
         c.Name = name;
         c.Phone = vm.Phone?.Trim();

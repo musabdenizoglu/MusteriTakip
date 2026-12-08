@@ -93,7 +93,9 @@ IF COL_LENGTH('Customers', 'PortalEnabled') IS NULL
         PortalStatement bit NOT NULL CONSTRAINT DF_Customers_PortalStatement DEFAULT 1,
         PortalLastLogin datetime2 NULL;
 IF COL_LENGTH('Customers', 'PortalRecordsBasic') IS NULL
-    ALTER TABLE Customers ADD PortalRecordsBasic bit NOT NULL CONSTRAINT DF_Customers_PortalRecordsBasic DEFAULT 0;");
+    ALTER TABLE Customers ADD PortalRecordsBasic bit NOT NULL CONSTRAINT DF_Customers_PortalRecordsBasic DEFAULT 0;
+IF COL_LENGTH('Customers', 'PortalLimitUsd') IS NULL
+    ALTER TABLE Customers ADD PortalLimitUsd decimal(18,2) NULL, PortalLimitGold decimal(18,3) NULL;");
     }
 }
 

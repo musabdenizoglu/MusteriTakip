@@ -36,6 +36,12 @@ public class PortalSettingsVm
     public bool RecordsBasic { get; set; }
     public bool Movements { get; set; } = true;
     public bool Statement { get; set; } = true;
+    /// <summary>Bakiye limiti ($) ve altın bakiye limiti (gr): kalan borç buna ulaşınca indirme kapanır. Boş = sınır yok.</summary>
+    public decimal? LimitUsd { get; set; }
+    public decimal? LimitGold { get; set; }
+    /// <summary>Formda bilgi için: müşterinin şu anki kalan bakiyeleri.</summary>
+    public decimal RestUsd { get; set; }
+    public decimal RestGold { get; set; }
     public bool HasPassword { get; set; }
     public bool HasPhone { get; set; }
     public DateTime? LastLogin { get; set; }
@@ -57,6 +63,8 @@ public class PortalVm
     /// <summary>İşlem türü süzgeci: null / "Altın" / "Kalıp".</summary>
     public string? KindFilter { get; set; }
     public string Tab { get; set; } = "records";
+    /// <summary>Bakiye limitine ulaşıldı: sayfa görünür, dosya indirme ve link gönderme kapalı.</summary>
+    public bool DownloadLocked { get; set; }
 }
 
 public class RegisterVm
