@@ -77,6 +77,9 @@ public class CustomersController : Controller
             ModelState.AddModelError(nameof(vm.Name), "Bu müşteri zaten kayıtlı.");
         var (code, err) = await _codes.MakeCustomerCodeAsync(vm.Code, name, null);
         if (err != null) ModelState.AddModelError(nameof(vm.Code), err);
+        // Telefon ya da e-postadan en az biri dolu olmalı
+        if (string.IsNullOrWhiteSpace(vm.Phone) && string.IsNullOrWhiteSpace(vm.Email))
+            ModelState.AddModelError(nameof(vm.Phone), "Telefon ya da e-postadan en az birini doldurun.");
         if (!ModelState.IsValid) return View("Form", vm);
 
         var c = new Customer

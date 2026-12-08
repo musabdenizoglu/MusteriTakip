@@ -21,11 +21,17 @@
                         <span class="error" asp-validation-for="Name"></span>
 
                         <label asp-for="Phone">Telefon</label>
-                        <input asp-for="Phone" type="tel" placeholder="05xx xxx xx xx" />
+                        <input asp-for="Phone" type="tel" placeholder="05xx xxx xx xx" data-contact-req />
+                        <span class="error" asp-validation-for="Phone"></span>
 
                         <label asp-for="Email">E-posta</label>
-                        <input asp-for="Email" type="email" placeholder="ornek@eposta.com" />
+                        <input asp-for="Email" type="email" placeholder="ornek@eposta.com" data-contact-req />
                         <span class="error" asp-validation-for="Email"></span>
+
+                        @* Telefon ve e-posta ikisi de boşken kaydedilmek istenirse görünür (site.js: yeni müşteri iletişim kontrolü) *@
+                        <div class="nc-contact-info" id="ncContactInfo" role="note" hidden>
+                            <i>i</i><span>Müşteriyi kaydetmek için <b>telefon</b> ya da <b>e-posta</b> bilgisinden en az birinin doldurulması gerekir. Müşteri girişinde ve müşteriye ulaşırken bu bilgi kullanılır.</span>
+                        </div>
 
                         <label asp-for="Code">Müşteri kodu (2-3 harf)</label>
                         <input asp-for="Code" class="upper" maxlength="3" autocomplete="off" placeholder="Boşsa otomatik (örn. MSB)" />

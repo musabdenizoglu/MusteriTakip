@@ -1830,6 +1830,28 @@ window.mtHide = function (el, hide) {
     setInterval(function () { marks.slice().forEach(function (m) { if (!document.contains(m.el)) unmark(m); else place(m); }); }, 300);
 })();
 
+// ---------------- Yeni müşteri: telefon ya da e-postadan biri dolu olmalı ----------------
+// İkisi de boşsa kayıt durur: iki kutu kırmızımsı olur, altlarında uyarı balonu, aralarında açıklayıcı bilgi balonu çıkar.
+// Kutulardan birine yazılınca uyarılar ve bilgi balonu birlikte kalkar.
+(function () {
+    function boxes(f) { return Array.prototype.slice.call(f.querySelectorAll('[data-contact-req]')); }
+    function hideInfo(f) { var i = f.querySelector('#ncContactInfo'); if (i) i.hidden = true; }
+    window.addEventListener('submit', function (e) {
+        var f = e.target; if (!f || !f.querySelector) return;
+        var bx = boxes(f); if (bx.length < 2) return;
+        if (bx.some(function (b) { return b.value.trim() !== ''; })) { hideInfo(f); return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        window.mtReqMark(bx.map(function (b) { return { el: b, msg: 'Telefon ya da e-postadan birini doldurun.' }; }));
+        var info = f.querySelector('#ncContactInfo'); if (info) info.hidden = false;
+    }, true);
+    document.addEventListener('input', function (e) {
+        var t = e.target; if (!t || !t.matches || !t.matches('[data-contact-req]') || t.value.trim() === '') return;
+        var f = t.form; if (!f) return;
+        boxes(f).forEach(function (b) { window.mtReqUnmark(b); });
+        hideInfo(f);
+    });
+})();
+
 // ================= AYARLAR'IN HER SAYFADA ÇALIŞAN PARÇALARI =================
 // HTML (musteritakip.html): toast, doBackup, OTOMATİK YEDEK, YEDEK KLASÖRÜ, GMAIL İLE GÖNDER, OTOMATİK KİLİT, KISAYOLLAR.
 // Bu ayarlar HTML'deki gibi tarayıcıda (localStorage) tutulur; Ayarlar sayfasındaki kontroller de burada bağlanır.
