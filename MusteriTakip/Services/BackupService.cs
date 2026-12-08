@@ -103,6 +103,18 @@ public class BackupService
                 LegacyId = Cut(Str(c, "id"), 40),
                 CreatedAt = FromLegacyId(Str(c, "id")) ?? DateTime.UtcNow
             };
+            // Müşteri girişi ayarları (eski yedeklerde yoksa varsayılanlar kalır). Şifre yedekte yoktur:
+            // müşteri ilk girişte 1234 ile girip yeni şifre oluşturur.
+            if (c.TryGetProperty("portal", out var po) && po.ValueKind == JsonValueKind.Object)
+            {
+                cust.PortalEnabled = BoolOr(po, "enabled", false);
+                cust.PortalRecordsBasic = BoolOr(po, "recordsBasic", false);
+                cust.PortalRecords = BoolOr(po, "records", true) && !cust.PortalRecordsBasic;
+                cust.PortalMovements = BoolOr(po, "movements", true);
+                cust.PortalStatement = BoolOr(po, "statement", true);
+                cust.PortalLimitUsd = Dec(po, "limitUsd") is > 0 and var lu ? Math.Round(lu, 2) : null;
+                cust.PortalLimitGold = Dec(po, "limitGold") is > 0 and var lg ? Math.Round(lg, 3) : null;
+            }
             var cimg = Str(c, "image");
             if (!string.IsNullOrEmpty(cimg)) { cust.ImagePath = await _img.SaveDataUrlAsync(cimg, "customers"); if (cust.ImagePath != null) res.Images++; }
 
@@ -438,6 +450,17 @@ public class BackupService
                 ["code"] = c.Code,
                 ["note"] = c.Note,
                 ["image"] = includeImages ? await _img.ReadAsDataUrlAsync(c.ImagePath) : null,
+                // Müşteri girişi ayarları ve bakiye limitleri (şifre güvenlik için yedeğe yazılmaz)
+                ["portal"] = new Dictionary<string, object?>
+                {
+                    ["enabled"] = c.PortalEnabled,
+                    ["records"] = c.PortalRecords,
+                    ["recordsBasic"] = c.PortalRecordsBasic,
+                    ["movements"] = c.PortalMovements,
+                    ["statement"] = c.PortalStatement,
+                    ["limitUsd"] = c.PortalLimitUsd,
+                    ["limitGold"] = c.PortalLimitGold
+                },
                 ["records"] = recs,
                 ["payments"] = pays
             });
@@ -569,6 +592,19 @@ public class BackupService
 
     static bool Bool(JsonElement el, string name) =>
         el.TryGetProperty(name, out var v) && (v.ValueKind == JsonValueKind.True || (v.ValueKind == JsonValueKind.String && v.GetString() == "true"));
+
+    /// <summary>Alan yoksa varsayılan değer; true/false (ya da "true"/"false") okunur.</summary>
+    static bool BoolOr(JsonElement el, string name, bool def)
+    {
+        if (!el.TryGetProperty(name, out var v)) return def;
+        return v.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.String => v.GetString() == "true" || (v.GetString() != "false" && def),
+            _ => def
+        };
+    }
 
     static IslemTuru? ParseKind(string? k) => k switch
     {
