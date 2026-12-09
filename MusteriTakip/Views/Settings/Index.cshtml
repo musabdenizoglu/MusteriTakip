@@ -182,6 +182,15 @@
         </div>
     </div>
 
+    <div class="card" data-card="access">
+        <h2>Müşteri Hesapları ve Hareket Kayıtları</h2>
+        <p class="field-hint">Müşteri girişlerini, neleri görebileceklerini, bakiye limitlerini ve programda yapılan tüm işlemlerin kaydını Müşteri Yönetimi sayfasından yönetin.</p>
+        <div class="sc-actions">
+            <a class="btn save-record settings-save" asp-controller="Access" asp-action="Index">Müşteri hesaplarını aç</a>
+            <a class="btn secondary settings-save" asp-controller="Access" asp-action="Logs">Hareket kayıtlarını aç</a>
+        </div>
+    </div>
+
     <div class="card" data-card="trash">
         <h2>Çöp Kutusu<span id="trashSetCnt">@(trashN > 0 ? $" ({trashN})" : "")</span> <span class="field-hint" style="font-family:var(--font-body); font-weight:400;">(son 30 gün)</span></h2>
         <p class="field-hint">Silinen siparişler, borçlar, ödemeler, giderler ve müşteriler 30 gün burada durur; "Geri al" ile eski yerine döner.</p>

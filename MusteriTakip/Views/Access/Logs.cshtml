@@ -1,0 +1,132 @@
+@model LogsVm
+@{
+    // Admin Paneli → Müşteri Yönetimi → Hareket kayıtları
+    ViewData["Title"] = "Hareket Kayıtları";
+    var custom = Model.Range == "custom";
+    object Rt(int? take = null) => new { q = Model.Q, who = Model.Who, cat = Model.Cat, range = Model.Range, from = custom ? Model.From : null, to = custom ? Model.To : null, take };
+    string DayTitle(DateTime d)
+    {
+        var diff = (DateTime.Today - d.Date).Days;
+        var s = d.ToString("d MMMM yyyy, dddd", Fmt.Tr);
+        return diff == 0 ? "Bugün · " + s : diff == 1 ? "Dün · " + s : s;
+    }
+    var groups = Model.Items.GroupBy(i => i.Local.Date).ToList();
+    var anyFilter = !string.IsNullOrWhiteSpace(Model.Q) || !string.IsNullOrEmpty(Model.Who) || !string.IsNullOrEmpty(Model.Cat) || Model.Range != "7";
+}
+<link rel="stylesheet" href="~/css/access.css" asp-append-version="true" />
+
+<div id="accPage">
+    <div class="ac-head">
+        <div>
+            <div class="ac-kicker">Admin Paneli</div>
+            <h1>Müşteri Yönetimi</h1>
+            <p>Müşteri girişleri, yetkiler, bakiye limitleri ve programdaki tüm hareketler</p>
+        </div>
+        <nav class="ac-seg" aria-label="Bölümler">
+            <a asp-action="Index">Hesaplar</a>
+            <a class="on" asp-action="Logs" aria-current="page">Hareket kayıtları</a>
+        </nav>
+    </div>
+
+    <div class="ac-stats" aria-label="Bugünün özeti">
+        <div><span>Bugünkü hareket</span><b>@Model.TodayCount</b></div>
+        <div><span>Müşteri girişi</span><b>@Model.TodayLogins</b></div>
+        <div><span>Dosya indirme</span><b>@Model.TodayDownloads</b></div>
+        <div><span>Hatalı giriş denemesi</span><b class="@(Model.TodayFails > 0 ? "bad" : "")">@Model.TodayFails</b></div>
+    </div>
+
+    <div class="ac-card">
+        <form method="get" asp-action="Logs" class="ac-filters" id="logFilters" role="search">
+            <div class="ac-search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:var(--ink-soft);flex:none"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+                <input type="search" name="q" value="@Model.Q" placeholder="Hareket, müşteri, kullanıcı ara…" aria-label="Hareketlerde ara" autocomplete="off" />
+            </div>
+            <select name="who" aria-label="Kişi">
+                <option value="" selected="@string.IsNullOrEmpty(Model.Who)">Herkes</option>
+                <option value="@@admin" selected="@(Model.Who == "@admin")">Yalnız yönetici</option>
+                <option value="@@customers" selected="@(Model.Who == "@customers")">Yalnız müşteriler</option>
+                <option value="@@system" selected="@(Model.Who == "@system")">Sistem</option>
+                @if (Model.People.Count > 0)
+                {
+                    <optgroup label="Müşteri">
+                        @foreach (var p in Model.People)
+                        {<option value="@p.Id" selected="@(Model.Who == p.Id.ToString())">@p.Name</option>}
+                    </optgroup>
+                }
+            </select>
+            <select name="cat" aria-label="Tür">
+                <option value="" selected="@string.IsNullOrEmpty(Model.Cat)">Tüm türler</option>
+                @foreach (var c in ActivityCat.All)
+                {<option value="@c.Key" selected="@(Model.Cat == c.Key)">@c.Label</option>}
+            </select>
+            <select name="range" aria-label="Dönem" id="logRange">
+                <option value="today" selected="@(Model.Range == "today")">Bugün</option>
+                <option value="7" selected="@(Model.Range == "7")">Son 7 gün</option>
+                <option value="30" selected="@(Model.Range == "30")">Son 30 gün</option>
+                <option value="month" selected="@(Model.Range == "month")">Bu ay</option>
+                <option value="all" selected="@(Model.Range == "all")">Tüm zamanlar</option>
+                <option value="custom" selected="@custom">Tarih aralığı…</option>
+            </select>
+            <span id="logDates" style="display:@(custom ? "inline-flex" : "none");align-items:center;gap:6px">
+                <input type="date" name="from" value="@Model.From" aria-label="Başlangıç tarihi" disabled="@(!custom)" />
+                <span aria-hidden="true">–</span>
+                <input type="date" name="to" value="@Model.To" aria-label="Bitiş tarihi" disabled="@(!custom)" />
+            </span>
+            <button type="submit" class="ac-btn out">Süz</button>
+            @if (anyFilter)
+            {<a class="ac-link" asp-action="Logs">Süzgeci temizle</a>}
+            <span style="flex:1 1 auto"></span>
+            <a class="ac-btn" href="@Url.Action("LogsExcel", Rt())" title="Süzgeçteki tüm hareketler Excel dosyası olarak iner">Excel'e aktar</a>
+        </form>
+
+        @if (Model.Items.Count == 0)
+        {
+            <div class="ac-empty">@(anyFilter ? "Bu süzgece uyan hareket yok." : "Henüz kayıtlı hareket yok.")</div>
+        }
+        else
+        {
+            @foreach (var g in groups)
+            {
+                <div class="ac-day"><span>@DayTitle(g.Key)</span><small>@g.Count() hareket</small></div>
+                @foreach (var i in g)
+                {
+                    var l = i.L;
+                    var wc = l.Who == ActivityWho.Admin ? "ad" : (l.Who == ActivityWho.Customer ? "cu" : "sy");
+                    var whoText = l.Who == ActivityWho.Admin ? "Yönetici" + (string.IsNullOrEmpty(l.UserName) ? "" : " · " + l.UserName)
+                        : l.Who == ActivityWho.Customer ? (i.CustomerName ?? l.UserName ?? "Müşteri")
+                        : (l.Bad && l.Category == ActivityCat.Login ? "Bilinmeyen" : "Sistem");
+                    <div class="ac-li@(l.Bad ? " bad" : "")">
+                        <span class="tm" title="@i.Local.ToString("d MMMM yyyy HH:mm:ss", Fmt.Tr)">@i.Local.ToString("HH:mm")</span>
+                        <span><span class="ac-wh @wc" title="@whoText">@whoText</span></span>
+                        <span class="ac-cat c-@l.Category"><i></i>@ActivityCat.ShortOf(l.Category)</span>
+                        <span class="tx">@l.Text@if (i.CustomerName != null && l.Who != ActivityWho.Customer)
+                            {<span class="cn"> · @i.CustomerName</span>}</span>
+                    </div>
+                }
+            }
+        }
+
+        <div class="ac-foot">
+            <span>@(Model.Total == 0 ? "Gösterilecek hareket yok" : $"{Model.Total} hareketten {Model.Items.Count} tanesi gösteriliyor")</span>
+            @if (Model.Total > Model.Items.Count)
+            {<a class="ac-btn out" href="@Url.Action("Logs", Rt(Model.Take + 300))">Daha eski hareketleri göster</a>}
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    'use strict';
+    var f = document.getElementById('logFilters'), r = document.getElementById('logRange'), d = document.getElementById('logDates');
+    function sync() {
+        var on = r.value === 'custom';
+        d.style.display = on ? 'inline-flex' : 'none';
+        d.querySelectorAll('input').forEach(function (i) { i.disabled = !on; });
+    }
+    r.addEventListener('change', function () { sync(); if (r.value !== 'custom') f.requestSubmit(); });
+    f.querySelectorAll('select:not(#logRange)').forEach(function (s) { s.addEventListener('change', function () { f.requestSubmit(); }); });
+    sync();
+})();
+</script>
+}

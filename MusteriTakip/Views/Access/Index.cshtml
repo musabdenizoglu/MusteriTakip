@@ -1,0 +1,246 @@
+@model AccessListVm
+@{
+    // Admin Paneli → Müşteri Yönetimi → Hesaplar
+    ViewData["Title"] = "Müşteri Yönetimi";
+    var f = Model.Filter == "" ? null : Model.Filter;
+    var here = Url.Action("Index", new { f, q = Model.Q, page = Model.Page > 1 ? Model.Page : (int?)null })!;
+    string Tab(string? key) => Url.Action("Index", new { f = key, q = Model.Q })!;
+    string Pg(int p) => Url.Action("Index", new { f, q = Model.Q, page = p > 1 ? p : (int?)null })!;
+    string On(string key) => Model.Filter == key ? " on" : "";
+    string Ago(DateTime? utc)
+    {
+        if (utc is not { } u) return "—";
+        var l = DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime();
+        var d = (DateTime.Today - l.Date).Days;
+        return d switch
+        {
+            0 => "Bugün, " + l.ToString("HH:mm"),
+            1 => "Dün, " + l.ToString("HH:mm"),
+            < 31 => d + " gün önce",
+            _ => l.ToString("d MMMM yyyy", Fmt.Tr)
+        };
+    }
+    // Görebildikleri: kısa etiketler
+    List<string> Tags(Customer c)
+    {
+        var t = new List<string>();
+        if (c.PortalRecords) t.Add(c.PortalPrices ? "Sipariş + fiyat" : "Sipariş");
+        else if (c.PortalRecordsBasic) t.Add("Sipariş · sınırlı");
+        if (c.PortalMovements) t.Add("Bakiye");
+        if (c.PortalGold) t.Add("Altın");
+        if (c.PortalStatement) t.Add("Ekstre");
+        if (c.PortalDownload) t.Add("İndirme");
+        if (c.PortalMail) t.Add("E-posta");
+        return t;
+    }
+}
+<link rel="stylesheet" href="~/css/access.css" asp-append-version="true" />
+
+<div id="accPage" data-panel="@Url.Action("Panel")" data-toggle="@Url.Action("Toggle")" data-here="@here" data-open="@Model.Open">
+    <div class="ac-head">
+        <div>
+            <div class="ac-kicker">Admin Paneli</div>
+            <h1>Müşteri Yönetimi</h1>
+            <p>Müşteri girişleri, yetkiler, bakiye limitleri ve programdaki tüm hareketler</p>
+        </div>
+        <nav class="ac-seg" aria-label="Bölümler">
+            <a class="on" asp-action="Index" aria-current="page">Hesaplar</a>
+            <a asp-action="Logs">Hareket kayıtları</a>
+        </nav>
+    </div>
+
+    <div class="ac-card">
+        <div class="ac-bar">
+            <div class="ac-tabs">
+                <a class="@On("")" href="@Tab(null)">Tümü <span class="ac-cnt">@Model.CountAll</span></a>
+                <a class="@On("on")" href="@Tab("on")">Giriş açık <span class="ac-cnt">@Model.CountOn</span></a>
+                <a class="@On("off")" href="@Tab("off")">Giriş kapalı <span class="ac-cnt">@Model.CountOff</span></a>
+                <a class="@On("over")" href="@Tab("over")">Limiti aşan <span class="ac-cnt@(Model.CountOver > 0 ? " bad" : "")">@Model.CountOver</span></a>
+                <a class="@On("never")" href="@Tab("never")">Hiç girmeyen <span class="ac-cnt">@Model.CountNever</span></a>
+            </div>
+            <form method="get" asp-action="Index" class="ac-search" role="search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:var(--ink-soft);flex:none"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+                @if (f != null)
+                {<input type="hidden" name="f" value="@f" />}
+                <input type="search" name="q" value="@Model.Q" placeholder="Müşteri, kod, kullanıcı adı…" aria-label="Hesap ara" autocomplete="off" />
+            </form>
+        </div>
+
+        @* Toplu işlem: satırlardaki tikler bu forma bağlı (form="accBulk") *@
+        <form method="post" asp-action="Bulk" id="accBulk" class="ac-sel" hidden>
+            <input type="hidden" name="returnUrl" value="@here" />
+            <b id="accSelN">0 hesap seçildi</b>
+            <button type="submit" name="op" value="enable" class="ac-btn out">Girişi aç</button>
+            <button type="submit" name="op" value="disable" class="ac-btn out">Girişi kapat</button>
+            <select name="template" aria-label="Yetki şablonu" title="@string.Join("\n", MusteriTakip.Controllers.AccessController.Templates.Select(t => t.Label + ": " + t.Desc))">
+                <option value="">Yetki şablonu seç…</option>
+                @foreach (var t in MusteriTakip.Controllers.AccessController.Templates)
+                {<option value="@t.Key">@t.Label</option>}
+            </select>
+            <button type="submit" name="op" value="template" class="ac-btn out">Şablonu uygula</button>
+            <button type="submit" name="op" value="sendinfo" class="ac-btn out" disabled="@(!Model.MailReady)" title="@(Model.MailReady ? "Giriş adresi ve kullanıcı adı müşterilerin e-postasına gönderilir" : "E-posta gönderimi ayarlanmamış")">Giriş bilgisi gönder</button>
+            <span style="flex:1 1 auto"></span>
+            <button type="button" class="ac-link" id="accSelClear">Seçimi kaldır</button>
+        </form>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="ac-empty">@(string.IsNullOrWhiteSpace(Model.Q) ? "Bu süzgeçte müşteri yok." : "Aramaya uyan müşteri bulunamadı.")</div>
+        }
+        else
+        {
+            <div class="ac-scroll">
+                <table class="ac-t">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="width:4%"><input type="checkbox" id="accSelAll" aria-label="Bu sayfadakilerin tümünü seç" /></th>
+                            <th scope="col" style="width:28%">Müşteri</th>
+                            <th scope="col" style="width:24%">Görebildikleri</th>
+                            <th scope="col" style="width:18%">Bakiye limiti</th>
+                            <th scope="col" style="width:12%">Son giriş</th>
+                            <th scope="col" style="width:8%">Giriş</th>
+                            <th scope="col" style="width:6%"><span style="position:absolute;left:-9999px">Aç</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            var c = r.C;
+                            var tags = Tags(c);
+                            var sub = !string.IsNullOrEmpty(c.PortalUserName) ? "kullanıcı: " + c.PortalUserName
+                                : string.Join(" · ", new[] { c.Code, c.Email ?? c.Phone }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                            // Bakiye limiti: dolar limiti varsa onun çubuğu, yoksa altın limiti
+                            decimal? lim = c.PortalLimitUsd ?? c.PortalLimitGold;
+                            var isUsd = c.PortalLimitUsd != null;
+                            var used = isUsd ? r.RestUsd : r.RestGold;
+                            var pct = lim is > 0 ? (int)Math.Round(Math.Max(0, used) / lim.Value * 100) : 0;
+                            var limCls = r.Locked || pct >= 100 ? " bad" : (pct >= 80 ? " warn" : "");
+                            <tr data-id="@c.Id">
+                                <td><input type="checkbox" class="acc-sel" name="ids" value="@c.Id" form="accBulk" aria-label="@c.Name seç" /></td>
+                                <th scope="row" style="font-weight:400;text-align:left">
+                                    <div class="ac-who">
+                                        <span class="ac-av" style="background:@Ui.AvColor(c.Name)">@if (c.ImagePath != null)
+                                            {<img src="@c.ImagePath" alt="" />}
+                                            else
+                                            {@Ui.Initials(c.Name)}</span>
+                                        <div style="min-width:0">
+                                            <div class="ac-name">@c.Name@if (c.PortalEnabled && string.IsNullOrEmpty(c.PasswordHash))
+                                                {<span class="ac-pill warn" title="Müşteri ilk girişte 1234 ile girip şifresini oluşturacak">Şifre yok</span>}</div>
+                                            <div class="ac-subt">@(sub == "" ? "—" : sub)</div>
+                                        </div>
+                                    </div>
+                                </th>
+                                <td>@if (!c.PortalEnabled)
+                                    {<span class="ac-muted">Giriş kapalı</span>}
+                                    else if (tags.Count == 0)
+                                    {<span class="ac-muted">Hiçbir bölüm açık değil</span>}
+                                    else
+                                    {<div class="ac-tags" title="@string.Join(", ", tags)">@foreach (var t in tags.Take(3))
+                                        {<span class="ac-tag">@t</span>}@if (tags.Count > 3)
+                                        {<span class="ac-tag">+@(tags.Count - 3)</span>}</div>}</td>
+                                <td>@if (lim is > 0)
+                                    {
+                                        <div class="ac-lim@(limCls)">
+                                            <div class="row"><span>@(isUsd ? Fmt.Usd(used) + " / " + Fmt.Usd(lim) : Fmt.Gr(used) + " / " + Fmt.Gr(lim))</span><b>%@pct</b></div>
+                                            <div class="trk"><i style="width:@(Math.Min(100, pct))%"></i></div>
+                                            @if (isUsd && c.PortalLimitGold is { } lg)
+                                            {<small>Altın: @Fmt.Gr(r.RestGold) / @Fmt.Gr(lg)</small>}
+                                        </div>
+                                    }
+                                    else
+                                    {<span class="ac-muted">Limit yok</span>}</td>
+                                <td class="ac-muted" style="@(c.PortalLastLogin is { } ll && (DateTime.UtcNow - ll).TotalDays > 30 ? "color:var(--warn)" : "")">@(c.PortalEnabled || c.PortalLastLogin != null ? (c.PortalLastLogin == null ? "Hiç girmedi" : Ago(c.PortalLastLogin)) : "—")</td>
+                                <td><label class="gc-chk ac-tgl" title="Müşteri girişi"><input type="checkbox" class="sw-in" role="switch" data-id="@c.Id" checked="@c.PortalEnabled" aria-label="@c.Name müşteri girişi" /><i class="sw-ui" aria-hidden="true"></i></label></td>
+                                <td><button type="button" class="ac-go" data-open="@c.Id" aria-label="@c.Name hesabını aç"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="ac-foot">
+            <span>@(Model.Shown == 0 ? "Gösterilecek müşteri yok" : $"{Model.Shown} müşteriden {Model.FirstIndex}–{Model.FirstIndex + Model.Rows.Count - 1} arası gösteriliyor")</span>
+            @if (Model.Pages > 1)
+            {
+                <div class="ac-pager">
+                    @if (Model.Page > 1)
+                    {<a href="@Pg(Model.Page - 1)">Önceki</a>}
+                    else
+                    {<span class="off">Önceki</span>}
+                    @for (var p = 1; p <= Model.Pages; p++)
+                    {
+                        if (p == 1 || p == Model.Pages || Math.Abs(p - Model.Page) <= 2)
+                        {
+                            if (p == Model.Page)
+                            {<span class="on" aria-current="page">@p</span>}
+                            else
+                            {<a href="@Pg(p)">@p</a>}
+                        }
+                        else if (Math.Abs(p - Model.Page) == 3)
+                        {<span class="off">…</span>}
+                    }
+                    @if (Model.Page < Model.Pages)
+                    {<a href="@Pg(Model.Page + 1)">Sonraki</a>}
+                    else
+                    {<span class="off">Sonraki</span>}
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<partial name="_Drawer" />
+
+@section Scripts {
+<script>
+(function () {
+    'use strict';
+    var page = document.getElementById('accPage');
+    var toast = function (m) { if (window.mtToast) window.mtToast(m); };
+
+    // ---------- Seçim ve toplu işlem şeridi ----------
+    var bulk = document.getElementById('accBulk');
+    function boxes() { return Array.prototype.slice.call(page.querySelectorAll('.acc-sel')); }
+    function upd() {
+        var n = 0;
+        boxes().forEach(function (b) { b.closest('tr').classList.toggle('sel', b.checked); if (b.checked) n++; });
+        bulk.hidden = n === 0;
+        document.getElementById('accSelN').textContent = n + ' hesap seçildi';
+        var all = document.getElementById('accSelAll');
+        if (all) { all.checked = n > 0 && n === boxes().length; all.indeterminate = n > 0 && n < boxes().length; }
+    }
+    page.addEventListener('change', function (e) { if (e.target.classList.contains('acc-sel')) upd(); });
+    var selAll = document.getElementById('accSelAll');
+    if (selAll) selAll.addEventListener('change', function () { var on = this.checked; boxes().forEach(function (b) { b.checked = on; }); upd(); });
+    document.getElementById('accSelClear').addEventListener('click', function () { boxes().forEach(function (b) { b.checked = false; }); upd(); });
+    bulk.addEventListener('submit', function (e) {
+        var op = e.submitter && e.submitter.value;
+        if (op === 'template' && !bulk.querySelector('select[name=template]').value) { e.preventDefault(); toast('Önce uygulanacak yetki şablonunu seçin.'); }
+    });
+    upd();
+
+    // ---------- Giriş tiki: arka planda açar / kapatır ----------
+    page.addEventListener('change', async function (e) {
+        var i = e.target; if (!i.classList.contains('sw-in') || !i.dataset.id) return;
+        var fd = new FormData(); fd.append('id', i.dataset.id); fd.append('on', i.checked ? 'true' : 'false'); fd.append('__RequestVerificationToken', window.mtToken());
+        i.disabled = true;
+        try {
+            var r = await fetch(page.dataset.toggle, { method: 'POST', body: fd, credentials: 'same-origin' });
+            var d = await r.json(); if (!d.ok) throw 0;
+            toast(d.msg);
+        } catch (x) { i.checked = !i.checked; toast('Kaydedilemedi. Tekrar deneyin.'); }
+        i.disabled = false;
+    });
+
+    // ---------- Satıra tıklayınca hesap paneli ----------
+    page.addEventListener('click', function (e) {
+        if (e.target.closest('input, label, a, select') && !e.target.closest('[data-open]')) return;
+        var btn = e.target.closest('[data-open]'), row = e.target.closest('tbody tr[data-id]');
+        var id = btn ? btn.dataset.open : (row && !e.target.closest('button') ? row.dataset.id : null);
+        if (id && window.accOpen) window.accOpen(id);
+    });
+    if (page.dataset.open && window.accOpen) window.accOpen(page.dataset.open);
+})();
+</script>
+}

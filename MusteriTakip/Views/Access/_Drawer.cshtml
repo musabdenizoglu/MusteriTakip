@@ -1,0 +1,76 @@
+@* Müşteri Yönetimi: sağdan açılan hesap paneli (içerik /Access/Panel/{id} ile yüklenir) *@
+<div id="accShade"></div>
+<aside id="accDrawer" role="dialog" aria-modal="true" aria-label="Müşteri hesabı" aria-hidden="true"></aside>
+<script>
+(function () {
+    'use strict';
+    var dr = document.getElementById('accDrawer'), shade = document.getElementById('accShade');
+    var page = document.getElementById('accPage');
+    var last = null;
+    function setOpenParam(id) {
+        try {
+            var u = new URL(location.href);
+            if (id) u.searchParams.set('open', id); else u.searchParams.delete('open');
+            history.replaceState(null, '', u);
+        } catch (e) { }
+    }
+    function close() {
+        dr.classList.remove('open'); shade.classList.remove('open'); dr.setAttribute('aria-hidden', 'true');
+        setOpenParam(null);
+        if (last && last.focus) last.focus();
+    }
+    function wire() {
+        var x = dr.querySelector('.dr-x'); if (x) x.addEventListener('click', close);
+        var cancel = dr.querySelector('[data-dr-close]'); if (cancel) cancel.addEventListener('click', close);
+        // Sekmeler: Erişim ve yetkiler | Hareketleri
+        dr.querySelectorAll('.dr-tabs button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                dr.querySelectorAll('.dr-tabs button').forEach(function (o) { o.classList.toggle('on', o === b); o.setAttribute('aria-selected', o === b ? 'true' : 'false'); });
+                dr.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== b.dataset.tab; });
+            });
+        });
+        // Sipariş geçmişi kapalıyken fiyat seçeneği soluk; giriş kapalıyken yetkiler soluk
+        function dim() {
+            var rec = dr.querySelector('input[name=Records]:checked'), pr = dr.querySelector('[data-dim-prices]');
+            if (rec && pr) pr.classList.toggle('dim', rec.value !== 'full');
+        }
+        dr.addEventListener('change', dim); dim();
+        // Kaydedilmemiş değişiklik varken kapatılırsa sorulur
+        var form = dr.querySelector('form.dr-form');
+        if (form) {
+            form.__dirty = false;
+            form.addEventListener('input', function () { form.__dirty = true; });
+            form.addEventListener('change', function () { form.__dirty = true; });
+        }
+    }
+    window.accOpen = async function (id, tab) {
+        last = document.activeElement;
+        dr.innerHTML = '<div class="dr-load">Yükleniyor…</div>';
+        dr.classList.add('open'); shade.classList.add('open'); dr.setAttribute('aria-hidden', 'false');
+        setOpenParam(id);
+        var here = (page && page.dataset.here) || location.pathname;
+        try {
+            var r = await fetch((page ? page.dataset.panel : '/Access/Panel') + '/' + encodeURIComponent(id) + '?returnUrl=' + encodeURIComponent(here) + (tab ? '&tab=' + tab : ''), { credentials: 'same-origin', cache: 'no-store' });
+            if (!r.ok || r.redirected) throw 0;
+            dr.innerHTML = await r.text();
+            wire();
+            var first = dr.querySelector('.dr-x'); if (first) first.focus();
+        } catch (e) {
+            dr.innerHTML = '<div class="dr-load">Hesap açılamadı. Sayfayı yenileyip tekrar deneyin.</div>';
+        }
+    };
+    function tryClose() {
+        var form = dr.querySelector('form.dr-form');
+        if (form && form.__dirty && window.mtAsk) {
+            window.mtAsk('Kaydedilmemiş değişiklikler var. Kaydetmeden kapatılsın mı?', { okLabel: 'Kapat', cancelLabel: 'Vazgeç', onOk: close });
+            return;
+        }
+        close();
+    }
+    shade.addEventListener('click', tryClose);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && dr.classList.contains('open') && !document.querySelector('.confirm-modal.open')) tryClose();
+    });
+    dr.addEventListener('click', function (e) { if (e.target.closest('.dr-x')) { e.stopImmediatePropagation(); tryClose(); } }, true);
+})();
+</script>

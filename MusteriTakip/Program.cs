@@ -12,12 +12,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---- Veritabanı: appsettings.json → "DatabaseProvider": "Sqlite" (varsayılan) ya da "SqlServer" ----
 var provider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
-builder.Services.AddDbContext<AppDbContext>(opt =>
+// Hareket kayıtları: sipariş / ödeme / gider / müşteri değişiklikleri kaydedilirken kendiliğinden yazılır
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<ActivityInterceptor>();
+builder.Services.AddDbContext<AppDbContext>((sp, opt) =>
 {
     if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
         opt.UseSqlServer(builder.Configuration.GetConnectionString("SqlServer"));
     else
         opt.UseSqlite(builder.Configuration.GetConnectionString("Sqlite"));
+    opt.AddInterceptors(sp.GetRequiredService<ActivityInterceptor>());
 });
 
 builder.Services.AddScoped<LedgerService>();
@@ -26,6 +30,7 @@ builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<BackupService>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<TrashService>();
+builder.Services.AddScoped<ActivityService>();
 // E-posta (müşteri girişi → "Mail Gönder"): appsettings.json → "Mail" bölümü
 builder.Services.Configure<MailOptions>(builder.Configuration.GetSection("Mail"));
 builder.Services.AddScoped<MailService>();
@@ -95,7 +100,28 @@ IF COL_LENGTH('Customers', 'PortalEnabled') IS NULL
 IF COL_LENGTH('Customers', 'PortalRecordsBasic') IS NULL
     ALTER TABLE Customers ADD PortalRecordsBasic bit NOT NULL CONSTRAINT DF_Customers_PortalRecordsBasic DEFAULT 0;
 IF COL_LENGTH('Customers', 'PortalLimitUsd') IS NULL
-    ALTER TABLE Customers ADD PortalLimitUsd decimal(18,2) NULL, PortalLimitGold decimal(18,3) NULL;");
+    ALTER TABLE Customers ADD PortalLimitUsd decimal(18,2) NULL, PortalLimitGold decimal(18,3) NULL;
+IF COL_LENGTH('Customers', 'PortalUserName') IS NULL
+    ALTER TABLE Customers ADD PortalUserName nvarchar(60) NULL,
+        PortalPrices bit NOT NULL CONSTRAINT DF_Customers_PortalPrices DEFAULT 1,
+        PortalGold bit NOT NULL CONSTRAINT DF_Customers_PortalGold DEFAULT 1,
+        PortalDownload bit NOT NULL CONSTRAINT DF_Customers_PortalDownload DEFAULT 1,
+        PortalMail bit NOT NULL CONSTRAINT DF_Customers_PortalMail DEFAULT 1,
+        PortalPasswordAt datetime2 NULL;
+IF OBJECT_ID('ActivityLogs') IS NULL
+BEGIN
+    CREATE TABLE ActivityLogs (
+        Id bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_ActivityLogs PRIMARY KEY,
+        At datetime2 NOT NULL,
+        Who nvarchar(12) NOT NULL,
+        UserName nvarchar(120) NULL,
+        CustomerId int NULL,
+        Category nvarchar(16) NOT NULL,
+        Text nvarchar(500) NOT NULL,
+        Bad bit NOT NULL);
+    CREATE INDEX IX_ActivityLogs_At ON ActivityLogs(At);
+    CREATE INDEX IX_ActivityLogs_CustomerId ON ActivityLogs(CustomerId);
+END");
     }
 }
 

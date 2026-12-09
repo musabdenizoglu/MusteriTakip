@@ -26,7 +26,9 @@ public class PortalController : Controller
     private const int HourlyLimit = 10;
 
     /// <summary>Bakiye limitine ulaşan müşteriye gösterilen mesaj.</summary>
-    public const string LockedMsg = "Bakiye limitinize ulaştığınız için dosya indirme şu anda kapalı. Ödeme sonrası indirme yeniden açılır; bilgi için işletmeyle iletişime geçin.";
+    public const string NoMailMsg = "Dosya linklerini e-postayla gönderme izniniz yok. Bilgi için işletmeyle iletişime geçin.";
+
+    public const string LockedMsg ="Bakiye limitinize ulaştığınız için dosya indirme şu anda kapalı. Ödeme sonrası indirme yeniden açılır; bilgi için işletmeyle iletişime geçin.";
 
     /// <summary>Müşterinin yazdığı e-posta adresini doğrular; geçersizse null.</summary>
     private static string? CleanEmail(string? s)
@@ -37,9 +39,47 @@ public class PortalController : Controller
         catch { return null; }
     }
 
-    public PortalController(LedgerService ledger, SettingsService settings, MailService mail, ILogger<PortalController> log)
+    private readonly ActivityService _act;
+
+    public PortalController(LedgerService ledger, SettingsService settings, MailService mail, ILogger<PortalController> log, ActivityService act)
     {
-        _ledger = ledger; _settings = settings; _mail = mail; _log = log;
+        _ledger = ledger; _settings = settings; _mail = mail; _log = log; _act = act;
+    }
+
+    /// <summary>Aynı sayfanın görüntülenmesi 10 dakikada bir kez kaydedilir (yenilemeler kayıtları doldurmasın).</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _lastView = new();
+    private async Task LogViewAsync(Customer c, string page, string text)
+    {
+        var key = c.Id + ":" + page; var now = DateTime.UtcNow;
+        if (_lastView.TryGetValue(key, out var t) && now - t < TimeSpan.FromMinutes(10)) return;
+        _lastView[key] = now;
+        await _act.LogAsync(ActivityCat.View, text, c.Id);
+    }
+
+    // GET /Portal/Download/5 — siparişin indirme linkini açar (yetki ve bakiye limiti denetlenir, kaydedilir)
+    public async Task<IActionResult> Download(int id)
+    {
+        var c = await CurrentAsync();
+        if (c == null) return await Kick();
+        var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
+        if (r == null || string.IsNullOrEmpty(r.DownloadUrl)) return RedirectToAction(nameof(Index));
+        var title = (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + (!c.PortalRecords && c.PortalRecordsBasic ? "" : r.Model);
+        if (!c.PortalDownload)
+        {
+            await _act.LogAsync(ActivityCat.File, $"Dosya indirmek istedi, indirme izni olmadığı için engellendi · {title}", c.Id, bad: true);
+            TempData["Error"] = "Dosya indirme izniniz yok. Bilgi için işletmeyle iletişime geçin.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (LedgerService.DownloadLocked(c))
+        {
+            await _act.LogAsync(ActivityCat.File, $"Dosya indirmek istedi, bakiye limiti aşıldığı için engellendi · {title}", c.Id, bad: true);
+            TempData["Error"] = LockedMsg;
+            return RedirectToAction(nameof(Index));
+        }
+        if (!Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps))
+            return RedirectToAction(nameof(Index));
+        await _act.LogAsync(ActivityCat.File, $"Dosyayı indirdi · {title}", c.Id);
+        return Redirect(u.ToString());
     }
 
     /// <summary>Oturumdaki müşteriyi yükler; giriş kapatıldıysa ya da şifre değiştiyse null döner.</summary>
@@ -68,6 +108,7 @@ public class PortalController : Controller
         var st = await _settings.GetAsync();
         var t = tab == "cari" && c.PortalMovements ? "cari" : (c.PortalOrders ? "records" : (c.PortalMovements ? "cari" : "none"));
         IslemTuru? k = kind switch { "Altın" => IslemTuru.Altin, "Kalıp" => IslemTuru.Kalip, _ => null };
+        await LogViewAsync(c, t, t switch { "records" => "Sipariş geçmişini görüntüledi", "cari" => "Ödemelerini görüntüledi", _ => "Hesabını görüntüledi" });
         return View(new PortalVm
         {
             Customer = c,
@@ -102,6 +143,8 @@ public class PortalController : Controller
             return Json(new { ok = false, msg = "Oturumunuz sona erdi. Lütfen yeniden giriş yapın.", login = Url.Action("Login", "Account") });
         }
         var (ok, msg) = await SendLinksCoreAsync(c, ids ?? Array.Empty<int>(), to);
+        if (ok) await _act.LogAsync(ActivityCat.File, "Dosya linklerini e-postayla gönderdi: " + msg, c.Id);
+        else if (msg == LockedMsg || msg == NoMailMsg) await _act.LogAsync(ActivityCat.File, "Dosya linklerini e-postayla göndermek istedi, " + (msg == LockedMsg ? "bakiye limiti aşıldığı" : "izni olmadığı") + " için engellendi", c.Id, bad: true);
         if (ajax) return Json(new { ok, msg });
         TempData[ok ? "Ok" : "Error"] = msg;
         return RedirectToAction(nameof(Index));
@@ -115,6 +158,7 @@ public class PortalController : Controller
             ? c.Records.Where(x => want.Contains(x.Id) && !x.IsDebt && !string.IsNullOrEmpty(x.DownloadUrl))
                 .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt).ToList()
             : new List<OrderRecord>();
+        if (!c.PortalMail) return (false, NoMailMsg);
         if (want.Count == 0) return (false, "Lütfen dosyası gönderilecek siparişleri seçin.");
         if (recs.Count == 0) return (false, "Seçilen siparişlerde gönderilecek dosya yok.");
         // Bakiye limitine ulaşıldıysa linkler gönderilmez (sayfadaki düğmeler de kapalıdır)
@@ -173,6 +217,7 @@ public class PortalController : Controller
         var c = await CurrentAsync();
         if (c == null) return await Kick();
         if (!c.PortalStatement) return RedirectToAction(nameof(Index));
+        await LogViewAsync(c, "stmt", print ? "Hesap ekstresini yazdırdı / PDF aldı" : "Hesap ekstresini açtı");
         var st = await _settings.GetAsync();
         var f = Dates.TryParse(from);
         var t = Dates.TryParse(to);

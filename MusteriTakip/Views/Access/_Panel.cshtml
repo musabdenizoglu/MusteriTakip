@@ -1,0 +1,162 @@
+@model AccessPanelVm
+@{
+    var c = Model.C;
+    var rec = c.PortalRecordsBasic ? "basic" : (c.PortalRecords ? "full" : "off");
+    var hasEmail = !string.IsNullOrWhiteSpace(c.Email);
+    var logTab = Model.Tab == "log";
+    string L(DateTime? utc, string fmt) => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString(fmt, Fmt.Tr) : "";
+    string Ago(DateTime? utc)
+    {
+        if (utc is not { } u) return "";
+        var d = (DateTime.Today - DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().Date).Days;
+        return d switch { 0 => "bugün", 1 => "dün", < 31 => d + " gün önce", < 365 => (d / 30) + " ay önce", _ => (d / 365) + " yıl önce" };
+    }
+    string Inv(decimal? v) => v?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    // Kayar tikli satır
+    Microsoft.AspNetCore.Html.IHtmlContent Opt(string name, bool on, string text, string? hint = null, string? attr = null) =>
+        Html.Raw($"<label class=\"dr-opt\"{(attr != null ? " " + attr : "")}><span>{System.Net.WebUtility.HtmlEncode(text)}{(hint != null ? "<small>" + System.Net.WebUtility.HtmlEncode(hint) + "</small>" : "")}</span>"
+            + $"<span class=\"gc-chk\"><input type=\"checkbox\" class=\"sw-in\" role=\"switch\" name=\"{name}\" value=\"true\"{(on ? " checked" : "")} /><i class=\"sw-ui\" aria-hidden=\"true\"></i></span>"
+            + $"<input type=\"hidden\" name=\"{name}\" value=\"false\" /></label>");
+}
+<div class="dr-head">
+    <div class="dr-top">
+        <span class="ac-av" style="background:@Ui.AvColor(c.Name)">@if (c.ImagePath != null)
+            {<img src="@c.ImagePath" alt="" />}
+            else
+            {@Ui.Initials(c.Name)}</span>
+        <div style="min-width:0">
+            <h2>@c.Name</h2>
+            <div class="meta">@(c.Code ?? "—") · @(c.PortalLastLogin is { } ll ? "Son giriş " + L(ll, "d MMMM yyyy, HH:mm") : "Henüz giriş yapmadı")</div>
+        </div>
+        <button type="button" class="dr-x" aria-label="Kapat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="dr-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="acc" class="@(logTab ? "" : "on")" aria-selected="@(logTab ? "false" : "true")">Erişim ve yetkiler</button>
+        <button type="button" role="tab" data-tab="log" class="@(logTab ? "on" : "")" aria-selected="@(logTab ? "true" : "false")">Hareketleri <span class="ac-cnt">@Model.LogCount</span></button>
+    </div>
+</div>
+
+<form method="post" asp-action="Save" asp-route-id="@c.Id" class="dr-form" data-pane="acc" hidden="@logTab" autocomplete="off">
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    <div class="dr-body">
+        @if (Model.Locked)
+        {
+            <div class="dr-alert bad"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.5"></path></svg>
+                <span>Bakiye limiti aşıldı (kalan @Fmt.Usd(Model.RestUsd) · @Fmt.Gr(Model.RestGold)). Müşteri sayfasını görebilir ama dosya indiremez ve link gönderemez.</span></div>
+        }
+
+        <div class="dr-sec">
+            <p class="t">Giriş</p>
+            <div class="dr-box">
+                @Opt("Enabled", c.PortalEnabled, "Müşteri programa girebilsin", "Kapalıyken müşteri giriş yapamaz")
+                <div class="dr-pad" style="border-top:1px solid color-mix(in srgb, var(--line) 60%, transparent)">
+                    <label class="dr-field">Kullanıcı adı <span style="font-weight:400">(isteğe bağlı)</span>
+                        <span class="dr-in"><input name="UserName" value="@c.PortalUserName" maxlength="60" placeholder="ör. @(Ui.CodeLetters(c.Name).ToLower(Fmt.Tr))" autocomplete="off" spellcheck="false" /></span>
+                    </label>
+                    <p class="dr-hint" style="margin:0">Müşteri bu kullanıcı adıyla ya da adı, telefonu, e-postasıyla girebilir.</p>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.86rem">
+                        <span>@if (string.IsNullOrEmpty(c.PasswordHash))
+                            {<span>Şifre yok <span class="ac-muted" style="color:var(--ink-soft)">· ilk girişte 1234 ile kendisi oluşturur</span></span>}
+                            else
+                            {<span>Şifre belirlenmiş@(c.PortalPasswordAt != null ? " · " + Ago(c.PortalPasswordAt) + " değişti" : "")</span>}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dr-sec">
+            <p class="t">İletişim</p>
+            <div class="dr-box"><div class="dr-pad">
+                <label class="dr-field">E-posta
+                    <span class="dr-in"><input type="email" name="Email" value="@c.Email" maxlength="120" placeholder="ornek@eposta.com" autocomplete="off" spellcheck="false" /></span>
+                </label>
+                <p class="dr-hint" style="margin:0">Giriş bilgisi ve yeni şifre bu adrese gönderilir. Müşterinin kartındaki e-posta da bu.</p>
+            </div></div>
+        </div>
+
+        <div class="dr-sec">
+            <p class="t">Neleri görebilsin?</p>
+            <div class="dr-box">
+                <div class="dr-opt fixed" style="cursor:default">
+                    <span>Sipariş geçmişi<small>Sınırlı: model adı, açıklama ve fiyat gizli</small></span>
+                    <div class="dr-seg" role="radiogroup" aria-label="Sipariş geçmişi">
+                        <label><input type="radio" name="Records" value="full" checked="@(rec == "full")" /><span>Tam</span></label>
+                        <label><input type="radio" name="Records" value="basic" checked="@(rec == "basic")" /><span>Sınırlı</span></label>
+                        <label><input type="radio" name="Records" value="off" checked="@(rec == "off")" /><span>Kapalı</span></label>
+                    </div>
+                </div>
+                @Opt("Prices", c.PortalPrices, "Sipariş fiyatları", "Yalnız tam sipariş geçmişinde", "data-dim-prices")
+                @Opt("Movements", c.PortalMovements, "Bakiye ve ödemeleri", "Bakiye kutuları ve Ödemelerim sayfası")
+                @Opt("Gold", c.PortalGold, "Altın bilgisi", "Altın bakiye, altın çıkışı ve altın ödemeleri")
+                @Opt("Statement", c.PortalStatement, "Hesap ekstresi", "Yazdırma ve PDF alma")
+            </div>
+        </div>
+
+        <div class="dr-sec">
+            <p class="t">Sipariş dosyaları</p>
+            <div class="dr-box">
+                @Opt("Download", c.PortalDownload, "Dosyaları indirebilsin")
+                @Opt("Mail", c.PortalMail, "Dosya linklerini e-postasına gönderebilsin")
+            </div>
+        </div>
+
+        <div class="dr-sec">
+            <p class="t">Bakiye limiti</p>
+            <div class="dr-grid2">
+                <label class="dr-field">Dolar<span class="dr-in"><input type="number" name="LimitUsd" value="@Inv(c.PortalLimitUsd)" min="0" step="0.01" inputmode="decimal" placeholder="Sınır yok" /><span>$</span></span></label>
+                <label class="dr-field">Altın<span class="dr-in"><input type="number" name="LimitGold" value="@Inv(c.PortalLimitGold)" min="0" step="0.001" inputmode="decimal" placeholder="Sınır yok" /><span>gr</span></span></label>
+            </div>
+            <p class="dr-hint">Kalan borç bu tutara ulaşınca indirme ve e-postayla gönderme kapanır. Şu an kalan: <b>@Fmt.Usd(Model.RestUsd)</b> · <b>@Fmt.Gr(Model.RestGold)</b></p>
+        </div>
+
+        <div class="dr-sec">
+            <p class="t">Hesap işlemleri</p>
+            <div class="dr-acts">
+                <button type="submit" form="accFrmReset" class="ac-btn" disabled="@string.IsNullOrEmpty(c.PasswordHash)" title="Müşteri 1234 ile girip yeni şifresini oluşturur">Şifreyi sıfırla</button>
+                <button type="submit" form="accFrmNew" class="ac-btn" disabled="@(!Model.MailReady || !hasEmail)" title="@(!Model.MailReady ? "E-posta gönderimi ayarlanmamış" : !hasEmail ? "Önce e-posta adresini yazıp kaydedin" : "Rastgele şifre oluşturulur ve müşteriye e-postayla gönderilir; ekranda gösterilmez")">Yeni şifre oluştur</button>
+                <button type="submit" form="accFrmInfo" class="ac-btn" disabled="@(!Model.MailReady || !hasEmail)" title="@(!Model.MailReady ? "E-posta gönderimi ayarlanmamış" : !hasEmail ? "Önce e-posta adresini yazıp kaydedin" : "Giriş adresi ve kullanıcı adı müşterinin e-postasına gönderilir")">Giriş bilgisi gönder</button>
+                <a class="ac-btn" asp-controller="Customers" asp-action="Details" asp-route-id="@c.Id">Müşteri kartına git</a>
+            </div>
+            @if (!Model.MailReady)
+            {<p class="dr-hint">E-posta gönderimi ayarlanmadığı için şifre ve giriş bilgisi e-postayla gönderilemez.</p>}
+        </div>
+    </div>
+    <div class="dr-foot">
+        <button type="submit" form="accFrmRemove" class="ac-link bad" disabled="@(!c.PortalEnabled && string.IsNullOrEmpty(c.PasswordHash) && string.IsNullOrEmpty(c.PortalUserName))">Hesabı kaldır</button>
+        <span class="sp"></span>
+        <button type="button" class="ac-btn" data-dr-close>Vazgeç</button>
+        <button type="submit" class="ac-btn pri">Kaydet</button>
+    </div>
+</form>
+
+<div class="dr-body dr-log" data-pane="log" hidden="@(!logTab)">
+    @if (Model.Logs.Count == 0)
+    {
+        <p class="ac-muted" style="color:var(--ink-soft)">Bu müşteriyle ilgili kayıtlı hareket yok.</p>
+    }
+    else
+    {
+        <div>
+            @foreach (var l in Model.Logs)
+            {
+                var at = DateTime.SpecifyKind(l.At, DateTimeKind.Utc).ToLocalTime();
+                var wc = l.Who == ActivityWho.Admin ? "ad" : (l.Who == ActivityWho.Customer ? "cu" : "sy");
+                <div class="ac-li@(l.Bad ? " bad" : "")">
+                    <span class="tm"><b>@at.ToString("HH:mm")</b>@at.ToString("d MMM yyyy", Fmt.Tr)</span>
+                    <span class="ln"><span class="ac-wh @wc">@(l.Who == ActivityWho.Admin ? (l.UserName ?? "Yönetici") : l.Who == ActivityWho.Customer ? "Müşteri" : "Sistem")</span><span class="ac-cat c-@l.Category"><i></i>@ActivityCat.ShortOf(l.Category)</span></span>
+                    <span class="tx">@l.Text</span>
+                </div>
+            }
+        </div>
+        @if (Model.LogCount > Model.Logs.Count)
+        {
+            <a class="ac-btn" asp-action="Logs" asp-route-who="@c.Id" asp-route-range="all">Tüm hareketleri gör (@Model.LogCount)</a>
+        }
+    }
+</div>
+
+@* Hesap işlemleri: ana formun dışında (iç içe form olmaz); düğmeler form="…" ile bağlanır *@
+<form method="post" asp-action="ResetPassword" asp-route-id="@c.Id" id="accFrmReset" hidden data-confirm="@c.Name müşterisinin şifresi silinsin mi? Müşteri bir sonraki girişte 1234 yazıp kendi şifresini oluşturacak." data-confirm-ok="Şifreyi sıfırla"><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" /></form>
+<form method="post" asp-action="NewPassword" asp-route-id="@c.Id" id="accFrmNew" hidden data-confirm="Yeni bir şifre oluşturulup @c.Email adresine gönderilecek. Eski şifre geçersiz olur. Devam edilsin mi?" data-confirm-ok="Oluştur ve gönder"><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" /></form>
+<form method="post" asp-action="SendInfo" asp-route-id="@c.Id" id="accFrmInfo" hidden><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" /></form>
+<form method="post" asp-action="Remove" asp-route-id="@c.Id" id="accFrmRemove" hidden data-confirm="@c.Name müşterisinin hesabı kaldırılsın mı? Giriş kapanır, şifre ve kullanıcı adı silinir. Müşterinin kayıtları silinmez." data-confirm-ok="Hesabı kaldır"><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" /></form>

@@ -100,6 +100,20 @@ public class Customer : ISoftDelete
     /// <summary>Altın bakiye limiti (gr): kalan altın borcu bu miktara ulaşınca indirme kapanır. Boşsa sınır yok.</summary>
     [Precision(18, 3)] public decimal? PortalLimitGold { get; set; }
 
+    /// <summary>Müşterinin giriş için kullanabileceği ayrı kullanıcı adı (isteğe bağlı; ad, telefon, e-posta ile de girer).</summary>
+    [MaxLength(60)]
+    public string? PortalUserName { get; set; }
+    /// <summary>Yetki: tam sipariş geçmişinde fiyatları görür.</summary>
+    public bool PortalPrices { get; set; } = true;
+    /// <summary>Yetki: altın bilgisini (altın bakiye kutuları, altın hesabı, altın ödemeleri) görür.</summary>
+    public bool PortalGold { get; set; } = true;
+    /// <summary>Yetki: sipariş dosyalarını (indirme linki) açabilir.</summary>
+    public bool PortalDownload { get; set; } = true;
+    /// <summary>Yetki: sipariş dosyalarının linklerini e-postasına gönderebilir.</summary>
+    public bool PortalMail { get; set; } = true;
+    /// <summary>Şifrenin son değiştirildiği an (UTC).</summary>
+    public DateTime? PortalPasswordAt { get; set; }
+
     public List<OrderRecord> Records { get; set; } = new();
     public List<Payment> Payments { get; set; } = new();
 }
@@ -285,6 +299,72 @@ public class Expense : ISoftDelete
 
     public DateTime CreatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
+}
+
+/// <summary>Hareket kaydı: programa yapılan girişler ve programda yapılan işlemler (Müşteri Yönetimi → Hareket kayıtları).</summary>
+public class ActivityLog
+{
+    public long Id { get; set; }
+
+    /// <summary>İşlemin yapıldığı an (UTC).</summary>
+    public DateTime At { get; set; }
+
+    /// <summary>Kim yaptı: "admin" (yönetici), "customer" (müşteri) ya da "system" (giriş yapılmamış / otomatik).</summary>
+    [Required, MaxLength(12)]
+    public string Who { get; set; } = ActivityWho.System;
+
+    /// <summary>Yönetici ya da müşteri adı; giriş denemelerinde yazılan kullanıcı adı.</summary>
+    [MaxLength(120)]
+    public string? UserName { get; set; }
+
+    /// <summary>İlgili müşteri (varsa).</summary>
+    public int? CustomerId { get; set; }
+
+    /// <summary>Tür: login, view, order, payment, expense, file, account, customer, other.</summary>
+    [Required, MaxLength(16)]
+    public string Category { get; set; } = ActivityCat.Other;
+
+    [Required, MaxLength(500)]
+    public string Text { get; set; } = "";
+
+    /// <summary>Uyarı gerektiren kayıt (hatalı giriş, engellenen indirme…): kırmızı gösterilir.</summary>
+    public bool Bad { get; set; }
+}
+
+public static class ActivityWho
+{
+    public const string Admin = "admin";
+    public const string Customer = "customer";
+    public const string System = "system";
+}
+
+public static class ActivityCat
+{
+    public const string Login = "login";
+    public const string View = "view";
+    public const string Order = "order";
+    public const string Payment = "payment";
+    public const string Expense = "expense";
+    public const string File = "file";
+    public const string Account = "account";
+    public const string Customer = "customer";
+    public const string Other = "other";
+
+    /// <summary>Süzgeçte ve listede görünen adlar (sırasıyla).</summary>
+    public static readonly (string Key, string Label, string Short)[] All =
+    {
+        (Login, "Girişler / çıkışlar", "Giriş"),
+        (View, "Müşteri ekranı", "Müşteri ekranı"),
+        (Order, "Siparişler", "Sipariş"),
+        (Payment, "Ödemeler", "Ödeme"),
+        (Expense, "Giderler", "Gider"),
+        (File, "Dosyalar", "Dosya"),
+        (Account, "Hesap değişiklikleri", "Hesap"),
+        (Customer, "Müşteri bilgileri", "Müşteri"),
+        (Other, "Diğer", "Diğer")
+    };
+
+    public static string ShortOf(string? key) => All.FirstOrDefault(x => x.Key == key).Short ?? "Diğer";
 }
 
 /// <summary>Genel ayarlar (tek satır, Id = 1).</summary>

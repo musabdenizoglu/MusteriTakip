@@ -114,6 +114,11 @@ public class BackupService
                 cust.PortalStatement = BoolOr(po, "statement", true);
                 cust.PortalLimitUsd = Dec(po, "limitUsd") is > 0 and var lu ? Math.Round(lu, 2) : null;
                 cust.PortalLimitGold = Dec(po, "limitGold") is > 0 and var lg ? Math.Round(lg, 3) : null;
+                cust.PortalUserName = Cut(Str(po, "userName"), 60);
+                cust.PortalPrices = BoolOr(po, "prices", true);
+                cust.PortalGold = BoolOr(po, "gold", true);
+                cust.PortalDownload = BoolOr(po, "download", true);
+                cust.PortalMail = BoolOr(po, "mail", true);
             }
             var cimg = Str(c, "image");
             if (!string.IsNullOrEmpty(cimg)) { cust.ImagePath = await _img.SaveDataUrlAsync(cimg, "customers"); if (cust.ImagePath != null) res.Images++; }
@@ -459,7 +464,12 @@ public class BackupService
                     ["movements"] = c.PortalMovements,
                     ["statement"] = c.PortalStatement,
                     ["limitUsd"] = c.PortalLimitUsd,
-                    ["limitGold"] = c.PortalLimitGold
+                    ["limitGold"] = c.PortalLimitGold,
+                    ["userName"] = c.PortalUserName,
+                    ["prices"] = c.PortalPrices,
+                    ["gold"] = c.PortalGold,
+                    ["download"] = c.PortalDownload,
+                    ["mail"] = c.PortalMail
                 },
                 ["records"] = recs,
                 ["payments"] = pays

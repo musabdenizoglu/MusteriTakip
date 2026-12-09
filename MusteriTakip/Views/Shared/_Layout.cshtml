@@ -20,6 +20,7 @@
         "Expenses" => "gider",
         "Reports" => "rapor",
         "Settings" or "Trash" or "Backup" => "ayar",
+        "Access" => "access",
         _ => ""
     };
     string On(string k) => nav == k ? " on" : "";
@@ -138,6 +139,7 @@
                 <a class="fm-kid@(On("rapor"))" data-k="rapor" asp-controller="Reports" asp-action="Index">Raporlar</a>
             </div>
         </div>
+        <a class="fm-item@(On("access"))" data-k="access" asp-controller="Access" asp-action="Index"><svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path><path d="M12 14.5v2.5"></path></svg><span class="fm-lbl">Müşteri Yönetimi</span></a>
         <a class="fm-item@(On("ayar"))" data-k="ayar" asp-controller="Settings" asp-action="Index"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"></path></svg><span class="fm-lbl">Admin Paneli</span></a>
         <div class="fm-sp"></div>
         <a class="fm-item small" asp-controller="Backup" asp-action="Index"><svg viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"></path></svg><span class="fm-lbl">Yedeği Yükle</span></a>

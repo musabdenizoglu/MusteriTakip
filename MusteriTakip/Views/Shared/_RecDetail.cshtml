@@ -7,24 +7,27 @@
     var portal = ViewData["PortalView"] is true;
     // Müşteri girişi, sınırlı sipariş geçmişi: model ismi, not ve fiyat ($ tutarlar, kur bilgisi) gösterilmez
     var basic = portal && ViewData["PortalBasic"] is true;
+    // Müşteri Yönetimi: fiyat izni yoksa $ tutarlar, altın izni yoksa altın bilgileri gösterilmez
+    var noUsd = basic || (portal && ViewData["PortalNoPrice"] is true);
+    var noGold = portal && ViewData["PortalNoGold"] is true;
     string G3(decimal v) => v.ToString("N3", Fmt.Tr) + " gr";
     string Nm(decimal v) => v.ToString("#,##0.##", Fmt.Tr);
     var specs = new List<(string l, string v)>();
     if (r.MumGram is { } a) specs.Add(("Mum (gr)", G3(a)));
-    if (r.MumIscilik is { } b && !basic) specs.Add(("Mum ($)", Fmt.Usd(b)));
+    if (r.MumIscilik is { } b && !noUsd) specs.Add(("Mum ($)", Fmt.Usd(b)));
     if (r.GumusGram is { } c2) specs.Add(("Gümüş (gr)", G3(c2)));
-    if (r.GumusUsd is { } d && !basic) specs.Add(("Gümüş ($)", Fmt.Usd(d)));
-    if (r.AltinGram is { } e) specs.Add(("Altın (gr)", Nm(e) + " gr"));
-    if (r.AltinMilyem is { } f) specs.Add(("Altın Milyem", Nm(f)));
-    if (r.AltinCikis is { } g) specs.Add(("Altın Çıkış (gr)", G3(g)));
-    if (r.AltinIscilik is { } h && !basic) specs.Add(("Altın ($)", Fmt.Usd(h)));
-    if (r.Cizim is { } i && !basic) specs.Add(("Çizim ($)", Fmt.Usd(i)));
+    if (r.GumusUsd is { } d && !noUsd) specs.Add(("Gümüş ($)", Fmt.Usd(d)));
+    if (r.AltinGram is { } e && !noGold) specs.Add(("Altın (gr)", Nm(e) + " gr"));
+    if (r.AltinMilyem is { } f && !noGold) specs.Add(("Altın Milyem", Nm(f)));
+    if (r.AltinCikis is { } g && !noGold) specs.Add(("Altın Çıkış (gr)", G3(g)));
+    if (r.AltinIscilik is { } h && !noUsd) specs.Add(("Altın ($)", Fmt.Usd(h)));
+    if (r.Cizim is { } i && !noUsd) specs.Add(("Çizim ($)", Fmt.Usd(i)));
     var exps = r.Expenses.Where(x => x.Amount != 0 || !string.IsNullOrWhiteSpace(x.Description)).ToList();
     var exT = r.Expenses.Sum(x => x.Amount);
 
     var snap = new List<string>();
-    if (r.SnapUsdTry > 0 && !basic) snap.Add("$ " + r.SnapUsdTry.Value.ToString("N2", Fmt.Tr) + " ₺");
-    if (r.SnapGramAltinTl > 0 && !basic) snap.Add("Altın " + Math.Round(r.SnapGramAltinTl.Value, MidpointRounding.AwayFromZero).ToString("N0", Fmt.Tr) + " ₺");
+    if (r.SnapUsdTry > 0 && !noUsd) snap.Add("$ " + r.SnapUsdTry.Value.ToString("N2", Fmt.Tr) + " ₺");
+    if (r.SnapGramAltinTl > 0 && !noUsd && !noGold) snap.Add("Altın " + Math.Round(r.SnapGramAltinTl.Value, MidpointRounding.AwayFromZero).ToString("N0", Fmt.Tr) + " ₺");
     string F4(decimal v) => v.ToString("#,##0.00##", Fmt.Tr);
     var calc = new List<string>();
     if (r.SnapMumGrFiyat is { } m1) calc.Add("Mum gr " + F4(m1) + " $");
@@ -56,7 +59,7 @@
                     <div class="rd-exp-sub"><dt>– @(string.IsNullOrWhiteSpace(x.Description) ? "Masraf" : x.Description)</dt><dd>@Fmt.Usd(x.Amount)</dd></div>
                 }
             }
-            @if (r.Price != null && !basic)
+            @if (r.Price != null && !noUsd)
             {
                 <div class="rd-price rd-sum-first"><dt>Fiyat</dt><dd>@Fmt.Usd(r.Price)</dd></div>
             }

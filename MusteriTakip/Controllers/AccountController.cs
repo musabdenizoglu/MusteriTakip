@@ -10,6 +10,7 @@ using MusteriTakip.Data;
 using MusteriTakip.Helpers;
 using MusteriTakip.Models;
 using MusteriTakip.Models.ViewModels;
+using MusteriTakip.Services;
 
 namespace MusteriTakip.Controllers;
 
@@ -21,8 +22,9 @@ public class AccountController : Controller
     private readonly IPasswordHasher<Customer> _custHasher = new PasswordHasher<Customer>();
 
     private readonly IDataProtectionProvider _dp;
+    private readonly ActivityService _act;
 
-    public AccountController(AppDbContext db, IDataProtectionProvider dp) { _db = db; _dp = dp; }
+    public AccountController(AppDbContext db, IDataProtectionProvider dp, ActivityService act) { _db = db; _dp = dp; _act = act; }
 
     private bool IsCustomer => User.IsInRole(AuthPolicies.CustomerRole);
     private bool IsStaff => User.Identity?.IsAuthenticated == true && !IsCustomer;
@@ -46,21 +48,24 @@ public class AccountController : Controller
         var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == name);
         if (user != null && _hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) != PasswordVerificationResult.Failed)
         {
+            await _act.LogAsync(ActivityCat.Login, "Programa giriş yaptı", who: ActivityWho.Admin, user: user.DisplayName ?? user.UserName);
             await SignInAsync(user);
             if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl) && !vm.ReturnUrl.StartsWith("/Portal", StringComparison.OrdinalIgnoreCase))
                 return Redirect(vm.ReturnUrl);
             return RedirectToAction("Index", "Home");
         }
 
-        // 2) Müşteri: müşteri adı, cep telefonu (başında 0 olmadan da olur) ya da e-posta adresi.
-        //    Yalnız yöneticinin müşteri girişine izin verdiği müşteriler aranır.
+        // 2) Müşteri: müşteri adı, kullanıcı adı (Müşteri Yönetimi'nde verildiyse), cep telefonu
+        //    (başında 0 olmadan da olur) ya da e-posta adresi. Yalnız yöneticinin müşteri girişine izin verdiği müşteriler aranır.
         var key = vm.UserName.Trim();
         var cname = Fmt.Upper(key);
+        var uname = UserKey(key);
         var phone = PhoneKey(key);
         var mail = key.Contains('@') ? key.ToLowerInvariant() : null;
         var enabled = await _db.Customers.Where(x => x.PortalEnabled).ToListAsync();
         var matches = enabled.Where(x =>
                 x.Name == cname
+                || (uname != "" && UserKey(x.PortalUserName) == uname)
                 || (phone != null && PhoneKey(x.Phone) == phone)
                 || (mail != null && (x.Email ?? "").Trim().ToLowerInvariant() == mail))
             .ToList();
@@ -72,6 +77,7 @@ public class AccountController : Controller
         {
             var c = withPw[0];
             c.PortalLastLogin = DateTime.UtcNow;
+            _act.Add(ActivityCat.Login, "Programa giriş yaptı", c.Id, who: ActivityWho.Customer, user: c.Name);
             await _db.SaveChangesAsync();
             await SignInCustomerAsync(c);
             return RedirectToAction("Index", "Portal");
@@ -94,11 +100,22 @@ public class AccountController : Controller
             }
         }
 
+        // Hatalı giriş: hareket kayıtlarına kırmızı satır olarak yazılır (son bir saatteki deneme sayısıyla)
+        var typed = key.Length > 120 ? key[..120] : key;
+        var prev = await _act.RecentFailsAsync(typed);
+        var who = user != null ? "yönetici" : (matches.Count == 1 ? "müşteri" : null);
+        await _act.LogAsync(ActivityCat.Login,
+            $"Hatalı şifre denemesi (kullanıcı adı: {typed}{(who != null ? ", " + who : "")})" + (prev > 0 ? $" · son bir saatte {prev + 1}. deneme" : ""),
+            matches.Count == 1 ? matches[0].Id : null, bad: true, who: ActivityWho.System, user: typed);
+
         ModelState.AddModelError("", withPw.Count > 1
             ? "Bu telefon / e-posta birden fazla müşteride kayıtlı. Lütfen müşteri adınızla giriş yapın."
             : "Kullanıcı adı veya şifre yanlış. Tekrar deneyin.");
         return View(vm);
     }
+
+    /// <summary>Kullanıcı adını karşılaştırma için sadeleştirir: boşluklar atılır, Türkçe küçük harf.</summary>
+    internal static string UserKey(string? s) => (s ?? "").Trim().ToLower(Fmt.Tr);
 
     /// <summary>Henüz şifresi olmayan müşterinin ilk giriş şifresi.</summary>
     private const string FirstPassword = "1234";
@@ -147,6 +164,9 @@ public class AccountController : Controller
         }
         c.PasswordHash = _custHasher.HashPassword(c, vm.Password);
         c.PortalLastLogin = DateTime.UtcNow;
+        c.PortalPasswordAt = DateTime.UtcNow;
+        _act.Add(ActivityCat.Account, "İlk girişte kendi şifresini oluşturdu", c.Id, who: ActivityWho.Customer, user: c.Name);
+        _act.Add(ActivityCat.Login, "Programa giriş yaptı", c.Id, who: ActivityWho.Customer, user: c.Name);
         await _db.SaveChangesAsync();
         await SignInCustomerAsync(c);
         return RedirectToAction("Index", "Portal");
@@ -184,6 +204,11 @@ public class AccountController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            int? cid = int.TryParse(User.FindFirst(AuthPolicies.CustomerIdClaim)?.Value, out var ci) ? ci : null;
+            await _act.LogAsync(ActivityCat.Login, "Programdan çıkış yaptı", IsCustomer ? cid : null);
+        }
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction(nameof(Login));
     }

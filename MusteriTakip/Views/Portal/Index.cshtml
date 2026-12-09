@@ -14,12 +14,19 @@
     // Sınırlı sipariş geçmişi: model ismi / açıklama (ve not) ile fiyat sayfaya hiç yazılmaz
     var basic = !c.PortalRecords && c.PortalRecordsBasic;
     ViewData["PortalBasic"] = basic;
+    ViewData["PortalNoPrice"] = !c.PortalPrices;
+    ViewData["PortalNoGold"] = !c.PortalGold;
     // Bakiye limitine ulaşıldıysa indirme kapalı: linkler sayfaya hiç yazılmaz, seçim / gönderim şeridi yerine uyarı çıkar
     var locked = Model.DownloadLocked;
     var hasLink = records.Any(r => !string.IsNullOrEmpty(r.DownloadUrl));
-    var anyLink = hasLink && !locked;
-    // Ödemelerim: hesap hareketlerinden yalnız ödemeler (borç / sipariş satırları gösterilmez)
-    var hist = Model.History.Where(h => h.Type == MovementType.Payment).ToList();
+    // Müşteri Yönetimi yetkileri: dosya indirme, e-postaya gönderme, fiyatlar, altın bilgisi
+    var canDl = c.PortalDownload;
+    var canMail = c.PortalMail;
+    var prices = !basic && c.PortalPrices;
+    var gold = c.PortalGold;
+    var anyLink = hasLink && !locked && canMail;
+    // Ödemelerim: hesap hareketlerinden yalnız ödemeler (borç / sipariş satırları gösterilmez); altın izni yoksa altın ödemeleri de
+    var hist = Model.History.Where(h => h.Type == MovementType.Payment && (gold || h.Pay?.PayType != OdemeTuru.Gram)).ToList();
 }
 
 <style>
@@ -181,11 +188,14 @@
                     <div class="kasa-stat"><span class="label">Ödenen</span><span class="amount" id="activeCustPaid">@Fmt.Usd(t.Paid)</span></div>
                     <div class="kasa-stat result"><span class="label">Kalan</span><span class="amount" id="activeCustRemaining">@Fmt.Usd(t.Rest)</span></div>
                 </div>
+                @if (gold)
+                {
                 <div class="kasa-stats cust-stats gold-stats">
                     <div class="kasa-stat"><span class="label">Altın Bakiye</span><span class="amount" id="activeCustGoldTotal">@Fmt.Gr(t.GoldTotal)</span></div>
                     <div class="kasa-stat"><span class="label">Ödenen Altın</span><span class="amount" id="activeCustGoldPaid">@Fmt.Gr(t.GoldPaid)</span></div>
                     <div class="kasa-stat result"><span class="label">Kalan Altın</span><span class="amount" id="activeCustGoldRemaining">@Fmt.Gr(t.GoldRest)</span></div>
                 </div>
+                }
             </div>
         }
         @if (c.PortalOrders)
@@ -230,11 +240,11 @@
                         <div id="recordsList" class="@(basic ? "pt-basic" : null)" data-col5="Model İsmi / Açıklama" data-col-extra="9:İndirme Linki">
                             @foreach (var r in records)
                             {
-                                var gc = basic ? null : Ui.GoldCalc(r);
+                                var gc = basic || !gold ? null : Ui.GoldCalc(r);
                                 var kind = Fmt.KindText(r.Kind);
                                 var s = ((basic ? "" : r.Model + " ") + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
                                 <div class="rec-row has-detail" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s">
-                                    @if (string.IsNullOrEmpty(r.DownloadUrl) || locked)
+                                    @if (string.IsNullOrEmpty(r.DownloadUrl) || locked || !canMail)
                                     {<span class="hsel-cell hsel-none"></span>}
                                     else
                                     {<label class="hsel hsel-cell" title="Dosyasını e-postayla göndermek için seç"><input type="checkbox" class="pt-sel" form="ptMailForm" name="ids" value="@r.Id" aria-label="Siparişi seç: @(basic ? r.Code : r.Code + " " + r.Model)"></label>}
@@ -267,15 +277,18 @@
                                             <div class="date">@Fmt.Date(r.Date)</div>
                                             @if (!basic)
                                             {
-                                                <div class="price-col"><div class="pc-in"><div class="price">@Fmt.Usd(r.Price)</div>@if (gc != null)
+                                                <div class="price-col"><div class="pc-in">@if (prices)
+                                                    {<div class="price">@Fmt.Usd(r.Price)</div>}@if (gc != null)
                                                     {<div class="gold-calc" title="Altın gr × milyem = altın çıkış">@gc</div>}</div></div>
                                             }
                                             <div class="row-actions"></div>
                                             @* İndirme linki: yönetici siparişe girdiyse yeni sekmede açılır *@
                                             <div class="pt-cell pt-dl">@if (!string.IsNullOrEmpty(r.DownloadUrl) && locked)
                                                 {<button type="button" class="btn sm pt-dl-btn" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">🔒 İndirme Kapalı</button>}
+                                                else if (!string.IsNullOrEmpty(r.DownloadUrl) && !canDl)
+                                                {<button type="button" class="btn sm pt-dl-btn" disabled title="Dosya indirme izniniz yok">İndirme Kapalı</button>}
                                                 else if (!string.IsNullOrEmpty(r.DownloadUrl))
-                                                {<a class="btn sm pt-dl-btn" href="@r.DownloadUrl" target="_blank" rel="noopener noreferrer" title=".STL dosyasını indir">.STL Dosyasını İndir</a>}
+                                                {<a class="btn sm pt-dl-btn" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title=".STL dosyasını indir">.STL Dosyasını İndir</a>}
                                                 else
                                                 {<span class="mcode-none">—</span>}</div>
                                         </div>

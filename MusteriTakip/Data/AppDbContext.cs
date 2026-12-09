@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpenseTag> ExpenseTags => Set<ExpenseTag>();
     public DbSet<AppSetting> Settings => Set<AppSetting>();
+    public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -56,6 +57,12 @@ public class AppDbContext : DbContext
         });
 
         b.Entity<ExpenseTag>(e => e.HasIndex(x => x.Name).IsUnique());
+
+        b.Entity<ActivityLog>(e =>
+        {
+            e.HasIndex(x => x.At);
+            e.HasIndex(x => x.CustomerId);
+        });
 
         SeedData.Apply(b);
     }

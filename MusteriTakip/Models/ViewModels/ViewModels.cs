@@ -51,6 +51,97 @@ public class PortalSettingsVm
     public bool ClearPassword { get; set; }
 }
 
+// ---------------- Müşteri Yönetimi (Admin Paneli) ----------------
+
+/// <summary>Hesaplar listesindeki bir satır.</summary>
+public class AccessRow
+{
+    public Customer C { get; set; } = null!;
+    public decimal RestUsd { get; set; }
+    public decimal RestGold { get; set; }
+    public bool Locked { get; set; }
+}
+
+public class AccessListVm
+{
+    public List<AccessRow> Rows { get; set; } = new();
+    /// <summary>Süzgeç: "" (tümü), on, off, over, never.</summary>
+    public string Filter { get; set; } = "";
+    public string? Q { get; set; }
+    public int Page { get; set; } = 1;
+    public int Pages { get; set; } = 1;
+    public int Shown { get; set; }
+    public int FirstIndex { get; set; }
+    public int CountAll { get; set; }
+    public int CountOn { get; set; }
+    public int CountOff { get; set; }
+    public int CountOver { get; set; }
+    public int CountNever { get; set; }
+    public bool MailReady { get; set; }
+    /// <summary>Sayfa açılınca paneli açılacak müşteri.</summary>
+    public int? Open { get; set; }
+}
+
+/// <summary>Sağdan açılan müşteri hesap paneli.</summary>
+public class AccessPanelVm
+{
+    public Customer C { get; set; } = null!;
+    public decimal RestUsd { get; set; }
+    public decimal RestGold { get; set; }
+    public bool Locked { get; set; }
+    public bool MailReady { get; set; }
+    public List<ActivityLog> Logs { get; set; } = new();
+    public int LogCount { get; set; }
+    public string ReturnUrl { get; set; } = "";
+    public string? Tab { get; set; }
+}
+
+/// <summary>Panelden kaydedilen hesap ayarları.</summary>
+public class AccessSaveVm
+{
+    public bool Enabled { get; set; }
+    [MaxLength(60)] public string? UserName { get; set; }
+    [MaxLength(120)] public string? Email { get; set; }
+    /// <summary>Sipariş geçmişi: full, basic, off.</summary>
+    public string Records { get; set; } = "full";
+    public bool Prices { get; set; }
+    public bool Gold { get; set; }
+    public bool Movements { get; set; }
+    public bool Statement { get; set; }
+    public bool Download { get; set; }
+    public bool Mail { get; set; }
+    public decimal? LimitUsd { get; set; }
+    public decimal? LimitGold { get; set; }
+    public string? ReturnUrl { get; set; }
+}
+
+public class LogItem
+{
+    public ActivityLog L { get; set; } = null!;
+    public string? CustomerName { get; set; }
+    public DateTime Local => DateTime.SpecifyKind(L.At, DateTimeKind.Utc).ToLocalTime();
+}
+
+public class LogsVm
+{
+    public List<LogItem> Items { get; set; } = new();
+    public int Total { get; set; }
+    public int Take { get; set; }
+    public string? Q { get; set; }
+    /// <summary>Kişi: "" (herkes), "@admin", "@customers", "@system" ya da müşteri kimliği.</summary>
+    public string? Who { get; set; }
+    public string? Cat { get; set; }
+    /// <summary>Dönem: today, 7, 30, month, all, custom.</summary>
+    public string Range { get; set; } = "7";
+    public string? From { get; set; }
+    public string? To { get; set; }
+    public List<(int Id, string Name)> People { get; set; } = new();
+    public int TodayCount { get; set; }
+    public int TodayLogins { get; set; }
+    public int TodayDownloads { get; set; }
+    public int TodayFails { get; set; }
+}
+
 /// <summary>Müşteri girişi ana sayfası (salt okunur).</summary>
 public class PortalVm
 {
