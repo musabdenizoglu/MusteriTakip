@@ -386,4 +386,24 @@ public class AppSetting
     /// <summary>Filigranda model kodunun üstüne yazılan marka.</summary>
     [MaxLength(40)]
     public string? WatermarkBrand { get; set; }
+
+    // ---- E-posta yedeği (Ayarlar → Yedekleme). Sunucu tarafında tutulur: tarayıcı kapalıyken de gönderilebilsin ----
+
+    /// <summary>Yedeğin gönderileceği adres.</summary>
+    [MaxLength(120)]
+    public string? BackupMailTo { get; set; }
+    /// <summary>Her gün kendiliğinden gönderilsin mi?</summary>
+    public bool BackupMailAuto { get; set; }
+    /// <summary>Günlük gönderim saati ("HH:mm", sunucunun yerel saati).</summary>
+    [MaxLength(5)]
+    public string? BackupMailTime { get; set; }
+    /// <summary>Otomatik gönderim açıldığı an (UTC): açılmadan önceki saatler için hemen gönderilmesin.</summary>
+    public DateTime? BackupMailSince { get; set; }
+    /// <summary>Son başarılı gönderim (UTC).</summary>
+    public DateTime? BackupMailOkAt { get; set; }
+    /// <summary>Son deneme (UTC) — başarısız denemeden sonra hemen tekrar denenmesin.</summary>
+    public DateTime? BackupMailTryAt { get; set; }
+    /// <summary>Son denemenin hatası; son deneme başarılıysa boş.</summary>
+    [MaxLength(500)]
+    public string? BackupMailError { get; set; }
 }

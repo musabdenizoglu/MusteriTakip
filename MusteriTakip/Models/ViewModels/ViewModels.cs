@@ -523,6 +523,15 @@ public class SettingsVm
     public int EntryCount { get; set; }
     public List<int> ArchiveYears { get; set; } = new();
 
+    // Arşiv ve Yedekleme → E-postayla gönder
+    public string? BackupMailTo { get; set; }
+    public bool BackupMailAuto { get; set; }
+    public string BackupMailTime { get; set; } = "23:00";
+    public bool MailConfigured { get; set; }
+    /// <summary>Son durum satırı (son gönderim / hata / sonraki gönderim).</summary>
+    public string? BackupMailStatus { get; set; }
+    public bool BackupMailFailed { get; set; }
+
     // Çöp Kutusu kartı
     public List<TrashItem> Trash { get; set; } = new();
 }

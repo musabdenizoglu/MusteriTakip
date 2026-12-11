@@ -34,6 +34,9 @@ builder.Services.AddScoped<ActivityService>();
 // E-posta (müşteri girişi → "Mail Gönder"): appsettings.json → "Mail" bölümü
 builder.Services.Configure<MailOptions>(builder.Configuration.GetSection("Mail"));
 builder.Services.AddScoped<MailService>();
+// Yedeği e-postayla gönderme + her gün otomatik gönderim (Ayarlar → Yedekleme)
+builder.Services.AddScoped<BackupMailService>();
+builder.Services.AddHostedService<BackupMailWorker>();
 
 // ---- Giriş (çerez) ----
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -121,7 +124,15 @@ BEGIN
         Bad bit NOT NULL);
     CREATE INDEX IX_ActivityLogs_At ON ActivityLogs(At);
     CREATE INDEX IX_ActivityLogs_CustomerId ON ActivityLogs(CustomerId);
-END");
+END
+IF COL_LENGTH('Settings', 'BackupMailTo') IS NULL
+    ALTER TABLE Settings ADD BackupMailTo nvarchar(120) NULL,
+        BackupMailAuto bit NOT NULL CONSTRAINT DF_Settings_BackupMailAuto DEFAULT 0,
+        BackupMailTime nvarchar(5) NULL,
+        BackupMailSince datetime2 NULL,
+        BackupMailOkAt datetime2 NULL,
+        BackupMailTryAt datetime2 NULL,
+        BackupMailError nvarchar(500) NULL;");
     }
 }
 

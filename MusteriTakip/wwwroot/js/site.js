@@ -2160,21 +2160,21 @@ window.mtHide = function (el, hide) {
             renderDir();
             toast("Yedekler yine İndirilenler klasörüne kaydedilecek.");
         });
-        // ---- Gmail ile gönder ----
-        var em = $id('abEmail');
-        em.value = getAB().email || '';
-        em.addEventListener('change', function () { var c = getAB(); c.email = em.value.trim(); setAB(c); });
-        $id('abMailBtn').addEventListener('click', async function () {
-            var email = em.value.trim(), c = getAB(); c.email = email; setAB(c);
-            var d = new Date(), when = d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-            var body = 'Müşteri Takip yedek dosyası ektedir (' + when + ').\n\nDosya adı: ' + stampName('musteri-takip-yedek', 'json') + '\n';
-            var url = 'https://mail.google.com/mail/?view=cm&fs=1' + (email ? '&to=' + encodeURIComponent(email) : '') +
-                '&su=' + encodeURIComponent('Müşteri Takip yedeği ' + when) + '&body=' + encodeURIComponent(body);
-            // Pencere açılır pencere engeline takılmasın diye tıklama anında açılır
-            var w = null; try { w = window.open(url, '_blank'); } catch (e) { w = null; }
-            var fn = await doBackup(false);
-            if (fn) toast('Gmail açıldı. "' + fn + '" dosyasını e-postaya sürükleyip gönderin.');
-            if (!w) toast("Gmail penceresi açılamadı. Yedek kaydedildi; Gmail'de yeni e-postaya dosyayı ekleyin.");
+    }
+
+    // ---- E-postayla gönder (sunucu SMTP ile gönderir; ayarlar veritabanında) ----
+    var bmForm = $id('bmForm');
+    if (bmForm) {
+        var bmAuto = $id('bmAuto'), bmTimeWrap = $id('bmTimeWrap');
+        var bmSync = function () { bmTimeWrap.style.display = bmAuto.checked ? '' : 'none'; };
+        bmAuto.addEventListener('change', bmSync); bmSync();
+        bmForm.addEventListener('submit', function (e) {
+            var b = e.submitter, send = $id('bmSend'), save = $id('bmSave');
+            if (bmForm.dataset.busy) { e.preventDefault(); return; }   // çift tıklamada iki kez gönderilmesin
+            bmForm.dataset.busy = '1';
+            // Düğmeler devre dışı kalınca adları formla gitmez; tıklanan düğmenin hedefi formaction ile zaten belli
+            setTimeout(function () { send.disabled = true; save.disabled = true; }, 0);
+            if (b === send) send.textContent = '✉ Gönderiliyor…';
         });
     }
 

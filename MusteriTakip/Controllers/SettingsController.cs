@@ -27,12 +27,13 @@ public class SettingsController : Controller
     private readonly LedgerService _ledger;
     private readonly IWebHostEnvironment _env;
     private readonly IConfiguration _cfg;
+    private readonly BackupMailService _bkMail;
     private readonly IPasswordHasher<AppUser> _hasher = new PasswordHasher<AppUser>();
 
     public SettingsController(AppDbContext db, SettingsService settings, TrashService trash, BackupService backup,
-        ImageService img, LedgerService ledger, IWebHostEnvironment env, IConfiguration cfg)
+        ImageService img, LedgerService ledger, IWebHostEnvironment env, IConfiguration cfg, BackupMailService bkMail)
     {
-        _db = db; _settings = settings; _trash = trash; _backup = backup; _img = img; _ledger = ledger; _env = env; _cfg = cfg;
+        _db = db; _settings = settings; _trash = trash; _backup = backup; _img = img; _ledger = ledger; _env = env; _cfg = cfg; _bkMail = bkMail;
     }
 
     string ArchiveDir => Path.Combine(_env.ContentRootPath, "App_Data", "Arsiv");
@@ -61,8 +62,85 @@ public class SettingsController : Controller
             ImageText = $"{imgN} adet · {FmtBytes(imgB)}",
             EntryCount = recCount + payCount + expCount,
             Trash = trash,
-            ArchiveYears = await _backup.ArchiveYearsAsync()
+            ArchiveYears = await _backup.ArchiveYearsAsync(),
+            BackupMailTo = s.BackupMailTo,
+            BackupMailAuto = s.BackupMailAuto,
+            BackupMailTime = BackupMailService.ParseTime(s.BackupMailTime).ToString("HH:mm", CultureInfo.InvariantCulture),
+            MailConfigured = _bkMail.MailConfigured,
+            BackupMailStatus = BackupMailStatus(s),
+            BackupMailFailed = StaleError(s) == false
         });
+    }
+
+    // ======================= E-POSTA YEDEĞİ =======================
+
+    static string When(DateTime utc)
+    {
+        var d = DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime();
+        var diff = (d.Date - DateTime.Today).Days;
+        var hm = d.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return diff switch { 0 => "bugün " + hm, -1 => "dün " + hm, 1 => "yarın " + hm, _ => d.ToString("dd.MM.yyyy ", CultureInfo.InvariantCulture) + hm };
+    }
+
+    /// <summary>Son hata gösterilmeli mi? null: hata yok; true: "ayarlar yapılmamış" hatası ama ayarlar artık yapılmış (eski, gösterilmez).</summary>
+    bool? StaleError(AppSetting s) =>
+        s.BackupMailError == null ? null
+        : s.BackupMailError.EndsWith(BackupMailService.NotConfiguredText) && _bkMail.MailConfigured;
+
+    string BackupMailStatus(AppSetting s)
+    {
+        var parts = new List<string> { s.BackupMailOkAt is { } ok ? "Son e-posta yedeği: " + When(ok) + " ✓" : "Henüz e-postayla yedek gönderilmedi" };
+        if (StaleError(s) == false && s.BackupMailTryAt is { } tr) parts.Add($"Son deneme ({When(tr)}) başarısız: {s.BackupMailError}");
+        if (s.BackupMailAuto && BackupMailService.ValidAddress(s.BackupMailTo))
+        {
+            var t = BackupMailService.ParseTime(s.BackupMailTime).ToTimeSpan();
+            var next = DateTime.Today + t;
+            if (BackupMailService.DueSlot(s, DateTime.Now, DateTime.UtcNow) != null) parts.Add("Sonraki otomatik gönderim: birkaç dakika içinde");
+            else
+            {
+                if (next <= DateTime.Now || s.BackupMailOkAt >= next.ToUniversalTime()) next = next.AddDays(1);
+                parts.Add("Sonraki otomatik gönderim: " + When(next.ToUniversalTime()));
+            }
+        }
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>Formdaki adres / otomatik / saat değerlerini kaydeder; geçersizse hata metni döner.</summary>
+    async Task<string?> ApplyBackupMailAsync(string? to, bool auto, string? time)
+    {
+        to = to?.Trim();
+        if (string.IsNullOrEmpty(to)) to = null;
+        if (to != null && !BackupMailService.ValidAddress(to)) return "Geçerli bir e-posta adresi girin.";
+        if (auto && to == null) return "Otomatik gönderim için bir e-posta adresi girin.";
+        var s = await _settings.GetAsync();
+        // Yeni açıldıysa sayaç şimdiden başlasın: geçmiş saat için hemen gönderilmesin
+        if (auto && !s.BackupMailAuto) s.BackupMailSince = DateTime.UtcNow;
+        s.BackupMailTo = to;
+        s.BackupMailAuto = auto;
+        s.BackupMailTime = BackupMailService.ParseTime(time).ToString("HH:mm", CultureInfo.InvariantCulture);
+        await _db.SaveChangesAsync();
+        return null;
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveBackupMail(string? to, bool auto, string? time)
+    {
+        var err = await ApplyBackupMailAsync(to, auto, time);
+        if (err != null) TempData["Error"] = err;
+        else TempData["Ok"] = auto ? "E-posta yedeği ayarlandı: her gün " + BackupMailService.ParseTime(time).ToString("HH:mm", CultureInfo.InvariantCulture) + "'de gönderilecek."
+                                   : "E-posta yedeği ayarları kaydedildi.";
+        return Back("store");
+    }
+
+    /// <summary>"Şimdi gönder": formdaki ayarlar kaydedilir, yedek hemen gönderilir.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendBackupMail(string? to, bool auto, string? time)
+    {
+        var err = await ApplyBackupMailAsync(to, auto, time);
+        if (err != null) { TempData["Error"] = err; return Back("store"); }
+        var (ok, message) = await _bkMail.SendAsync(auto: false);
+        TempData[ok ? "Ok" : "Error"] = message;
+        return Back("store");
     }
 
     // ======================= GENEL AYARLAR =======================

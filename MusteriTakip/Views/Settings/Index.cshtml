@@ -128,14 +128,25 @@
                     </div>
                     <p class="field-hint">Google Drive'a otomatik yedek için bilgisayara <b>Google Drive</b> masaüstü uygulamasını kurun. Sonra burada Drive klasörünü (ör. <b>G:\Drive'ım</b>) seçin. Yedekler o klasöre yazılır, Drive uygulaması da onları hesabınıza yükler.</p>
                 </div>
-                <div class="restore-opt ab-box">
-                    <div class="restore-h">E-postayla gönder (Gmail)</div>
+                <form method="post" asp-action="SaveBackupMail" class="restore-opt ab-box" id="bmForm">
+                    <div class="restore-h">E-postayla gönder</div>
                     <div class="ab-btns">
-                        <input type="email" id="abEmail" placeholder="ornek@gmail.com" autocomplete="email">
-                        <button type="button" class="btn secondary" id="abMailBtn">✉ Yedeği Gmail ile gönder</button>
+                        <input type="email" id="abEmail" name="to" value="@Model.BackupMailTo" placeholder="ornek@gmail.com" autocomplete="email" maxlength="120">
+                        <label class="gc-chk bm-auto"><input type="checkbox" class="sw-in" role="switch" name="auto" value="true" id="bmAuto" checked="@Model.BackupMailAuto" /><i class="sw-ui" aria-hidden="true"></i> Her gün otomatik gönder</label>
+                        <input type="hidden" name="auto" value="false" />
+                        <span class="bm-time" id="bmTimeWrap"><label for="bmTime">Saat</label> <input type="time" id="bmTime" name="time" value="@Model.BackupMailTime"></span>
                     </div>
-                    <p class="field-hint">Yedek dosyası kaydedilir ve Gmail'de bu adrese hazır bir e-posta açılır. Kaydedilen dosyayı e-postaya sürükleyip <b>Gönder</b>'e basın.</p>
-                </div>
+                    <div class="ab-btns bm-actions">
+                        <button type="submit" class="btn save-record" id="bmSave">Kaydet</button>
+                        <button type="submit" class="btn secondary" asp-action="SendBackupMail" id="bmSend">✉ Şimdi gönder</button>
+                    </div>
+                    <p class="field-hint@(Model.BackupMailFailed ? " bm-bad" : "")" id="bmStatus">@Model.BackupMailStatus</p>
+                    <p class="field-hint">Resimsiz yedek zip dosyası olarak bu adrese gönderilir. Otomatik gönderim, program açık olduğu sürece tarayıcı kapalıyken de çalışır; o saatte program kapalıysa açıldığında gönderilir.</p>
+                    @if (!Model.MailConfigured)
+                    {
+                        <p class="field-hint bm-bad">E-posta gönderimi için önce sunucunun e-posta (SMTP) ayarlarının yapılması gerekir. Ayarlar yapılmadan yedek gönderilemez.</p>
+                    }
+                </form>
             </div>
         </div>
     </div>
