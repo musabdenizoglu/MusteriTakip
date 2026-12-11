@@ -1,0 +1,31 @@
+﻿@model List<TrashItem>
+@{
+    // Çöp kutusu listesi: Admin Paneli → Çöp Kutusu kartı ve her sayfadan açılan Çöp Kutusu penceresi (Trash/Index) aynı parçayı kullanır.
+    // ViewData["TrashBack"]: işlemden sonra dönülecek adres. İşlemler site.js'te sayfa yenilenmeden yapılır (Çöp kutusu: yerinde güncelle).
+    string Kind(string t) => t switch { "customer" => "Müşteri", "record" => "Sipariş", "debt" => "Borç", "payment" => "Ödeme", _ => "Gider" };
+    var back = ViewData["TrashBack"] as string;
+}
+<div class="trash-list">
+    @if (Model.Count == 0)
+    {
+        <div class="empty-note">Çöp kutusu boş. Sildiğiniz kayıtlar 30 gün burada kalır ve geri alınabilir.</div>
+    }
+    @foreach (var t in Model)
+    {
+        var left = TrashService.Days - (int)Math.Floor((DateTime.UtcNow - t.DeletedAt).TotalDays);
+        <div class="trash-row">
+            <span class="tr-k">@Kind(t.Type)</span>
+            <span class="tr-t" title="@t.Title">@t.Title</span>
+            <span class="tr-v">@t.Value</span>
+            <span class="tr-d" title="Silindiği tarih">@t.DeletedAt.ToLocalTime().ToString("dd.MM.yyyy", Fmt.Tr) · @left gün kaldı</span>
+            <span class="tr-b">
+                <form method="post" asp-controller="Trash" asp-action="Restore" asp-route-type="@t.Type" asp-route-id="@t.Id" class="inline"><input type="hidden" name="returnUrl" value="@back" /><button type="submit" class="btn secondary sm tr-restore">Geri al</button></form>
+                <form method="post" asp-controller="Trash" asp-action="Purge" asp-route-type="@t.Type" asp-route-id="@t.Id" class="inline" data-confirm="Bu kayıt kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-confirm-ok="Kalıcı sil"><input type="hidden" name="returnUrl" value="@back" /><button type="submit" class="btn secondary sm tr-del" title="Kalıcı olarak sil">Kalıcı sil</button></form>
+            </span>
+        </div>
+    }
+</div>
+@if (Model.Count > 0)
+{
+    <form method="post" asp-controller="Trash" asp-action="Empty" class="sc-actions" data-confirm="Çöp kutusundaki her şey kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-confirm-ok="Çöp kutusunu boşalt"><input type="hidden" name="returnUrl" value="@back" /><button type="submit" class="btn secondary settings-save tr-empty">Çöp kutusunu boşalt</button></form>
+}

@@ -6,7 +6,6 @@
     var openCard = open switch { "prices" or "tags" or "shop" => "general", "" => "", var x => x };
     var pricesSaved = TempData["PricesSaved"] as string == "1";
     var here = Url.Action("Index") + "?open=trash";
-    string Kind(string t) => t switch { "customer" => "Müşteri", "record" => "Sipariş", "debt" => "Borç", "payment" => "Ödeme", _ => "Gider" };
     var trashN = Model.Trash.Count;
 }
 <div class="home-panel active" id="panelAyarlar" data-open="@openCard">
@@ -194,30 +193,7 @@
     <div class="card" data-card="trash">
         <h2>Çöp Kutusu<span id="trashSetCnt">@(trashN > 0 ? $" ({trashN})" : "")</span> <span class="field-hint" style="font-family:var(--font-body); font-weight:400;">(son 30 gün)</span></h2>
         <p class="field-hint">Silinen siparişler, borçlar, ödemeler, giderler ve müşteriler 30 gün burada durur; "Geri al" ile eski yerine döner.</p>
-        <div id="trashList" class="trash-list">
-            @if (trashN == 0)
-            {
-                <div class="empty-note">Çöp kutusu boş. Sildiğiniz kayıtlar 30 gün burada kalır ve geri alınabilir.</div>
-            }
-            @foreach (var t in Model.Trash)
-            {
-                var left = TrashService.Days - (int)Math.Floor((DateTime.UtcNow - t.DeletedAt).TotalDays);
-                <div class="trash-row">
-                    <span class="tr-k">@Kind(t.Type)</span>
-                    <span class="tr-t" title="@t.Title">@t.Title</span>
-                    <span class="tr-v">@t.Value</span>
-                    <span class="tr-d" title="Silindiği tarih">@t.DeletedAt.ToLocalTime().ToString("dd.MM.yyyy", Fmt.Tr) · @left gün kaldı</span>
-                    <span class="tr-b">
-                        <form method="post" asp-controller="Trash" asp-action="Restore" asp-route-type="@t.Type" asp-route-id="@t.Id" asp-route-returnUrl="@here"><button type="submit" class="btn secondary sm tr-restore">Geri al</button></form>
-                        <form method="post" asp-controller="Trash" asp-action="Purge" asp-route-type="@t.Type" asp-route-id="@t.Id" asp-route-returnUrl="@here" data-confirm="Bu kayıt kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-confirm-ok="Kalıcı sil"><button type="submit" class="btn secondary sm tr-del" title="Kalıcı olarak sil">Kalıcı sil</button></form>
-                    </span>
-                </div>
-            }
-        </div>
-        @if (trashN > 0)
-        {
-            <form method="post" asp-controller="Trash" asp-action="Empty" asp-route-returnUrl="@here" class="sc-actions" data-confirm="Çöp kutusundaki her şey kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-confirm-ok="Çöp kutusunu boşalt"><button type="submit" class="btn secondary settings-save" id="trashEmptyBtn">Çöp kutusunu boşalt</button></form>
-        }
+        <div id="trashList"><partial name="_TrashList" model="Model.Trash" view-data="@(new ViewDataDictionary(ViewData) { ["TrashBack"] = here })" /></div>
     </div>
 
     <div class="card" data-card="shortcuts">

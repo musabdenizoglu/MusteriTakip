@@ -112,6 +112,16 @@ html body #toast { z-index: 10060; pointer-events: none; }
 /* Ayarlar'daki formlar HTML'deki div'lerin yerini tutar: düzeni bozmasın */
 #panelAyarlar form.settings-row, #panelAyarlar form.reset-form, #panelAyarlar .tr-b form, #panelAyarlar form.exptag-chip { margin: 0; }
 #panelAyarlar form.exptag-chip { display: inline-flex; }
+/* Çöp Kutusu (Admin Paneli kartı ve Çöp Kutusu penceresi): açık görünümde Geri al / Kalıcı sil / Boşalt programdaki mavi düğmeler gibi */
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#panelAyarlar [data-card="trash"], #trashModal) :is(.tr-restore, .tr-del, .tr-empty) { background: var(--fm-blue) !important; border-color: var(--fm-blue) !important; color: #fff !important; }
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#panelAyarlar [data-card="trash"], #trashModal) :is(.tr-restore, .tr-del, .tr-empty):hover { background: var(--fm-blue-d) !important; border-color: var(--fm-blue-d) !important; color: #fff !important; }
+#trashModal .trash-list { max-height: min(60vh, 520px); }
+#trashModal .sc-actions { justify-content: flex-end; }
+/* Çöp kutusu: "…" ile kesilen yazının tamamı — fareyle balon (.tr-tip), dokununca satırda açılır (.full) */
+.trash-row .tr-t.cut { cursor: help; }
+.trash-row .tr-t.full { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.tr-tip { position: fixed; z-index: 10200; max-width: min(440px, 92vw); padding: 8px 12px; border-radius: 10px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .22); font: 500 .84rem/1.4 var(--font-body); overflow-wrap: anywhere; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .12s, transform .12s; }
+.tr-tip.on { opacity: 1; transform: none; }
 #panelAyarlar .reset-actions form { display: flex; }
 #panelAyarlar .store-row form { display: contents; }
 /* Bu sürümün sayfa düzeni Kurumsal Mavi'ye göre hazırlandı: diğer temalar seçilemez */

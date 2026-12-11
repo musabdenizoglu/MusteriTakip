@@ -1621,6 +1621,86 @@ window.mtHide = function (el, hide) {
             window.mtOkPulse(fl);
         } catch (err) { HTMLFormElement.prototype.submit.call(f); }
     });
+
+    // ---------------- Çöp Kutusu: "…" ile kesilen yazının tamamı ----------------
+    // Fare gelince hemen balon çıkar (yalnız yazı kesilmişse); dokunmatikte ada dokununca satırda açılır/kapanır.
+    (function () {
+        var tip = null, cur = null;
+        function isCut(el) { return el.scrollWidth > el.clientWidth + 1; }
+        function full(el) { if (el.title) { el.dataset.full = el.title; el.removeAttribute('title'); } return el.dataset.full || el.textContent.trim(); }
+        function hide() { if (tip) tip.classList.remove('on'); cur = null; }
+        document.addEventListener('mouseover', function (e) {
+            var el = e.target.closest && e.target.closest('.trash-row .tr-t');
+            if (el === cur) return;
+            hide(); if (!el) return;
+            var txt = full(el);   // tarayıcının gecikmeli kendi kutusu da çıkmasın
+            if (el.classList.contains('full') || !isCut(el)) { el.classList.remove('cut'); return; }
+            el.classList.add('cut'); cur = el;
+            if (!tip) { tip = document.createElement('div'); tip.className = 'tr-tip'; tip.setAttribute('role', 'tooltip'); }
+            document.body.appendChild(tip);   // açık pencerelerin üstünde dursun
+            tip.textContent = txt;
+            var r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+            var x = Math.max(8, Math.min(r.left - 12, vw - tw - 8));
+            var y = r.top - th - 8; if (y < 8) y = r.bottom + 8;   // üstte yer yoksa altta
+            tip.style.left = x + 'px'; tip.style.top = y + 'px';
+            requestAnimationFrame(function () { if (cur === el) tip.classList.add('on'); });
+        });
+        document.addEventListener('scroll', hide, true);
+        document.addEventListener('pointerup', function (e) {
+            if (e.pointerType === 'mouse') return;
+            var el = e.target.closest && e.target.closest('.trash-row .tr-t'); if (!el) return;
+            full(el);
+            if (el.classList.contains('full') || isCut(el)) { el.classList.toggle('full'); hide(); }
+        });
+    })();
+
+    // ---------------- Çöp Kutusu: Geri al / Kalıcı sil / Boşalt sayfa yenilenmeden ----------------
+    // Pencere (#trashModal) ve Admin Paneli kartı açık kalır; liste, sayaçlar ve arkadaki sayfa yerinde güncellenir.
+    var TRASH_RX = /\/Trash\/(Restore|Purge|Empty)(\/|\?|$)/i;
+    document.addEventListener('submit', async function (e) {
+        var f = e.target;
+        if (e.defaultPrevented || !f.action || (f.method || '').toLowerCase() !== 'post') return;
+        var act = new URL(f.action, location.href); if (!TRASH_RX.test(act.pathname)) return;
+        var m = f.closest('#trashModal'), card = f.closest('[data-card="trash"]'); if (!m && !card) return;
+        e.preventDefault();
+        if (f.__busy) return; f.__busy = true;
+        var btns = $$('button', f); btns.forEach(function (b) { b.disabled = true; });
+        var emptied = /\/Empty/i.test(act.pathname);
+        try {
+            var fd = new FormData(f);
+            // Pencere: sunucu arkadaki sayfanın güncel hâline yönlendirsin (oradan yalnız değişen alanlar alınır)
+            if (m && !m.hasAttribute('data-standalone')) fd.set('returnUrl', location.pathname + location.search);
+            var res = await fetch(f.action, { method: 'POST', body: fd, credentials: 'same-origin' });
+            if (!res.ok) throw new Error('çöp kutusu işlemi başarısız');
+            var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            // Arkadaki sayfa: tablolar/toplamlar ve müşteri listesi
+            if (m) {
+                if (document.querySelector('[data-sync]')) syncPage(doc);
+                var cl = document.getElementById('custList'), ncl = doc.getElementById('custList');
+                if (cl && ncl) { cl.innerHTML = ncl.innerHTML; var cs = document.getElementById('custSearch'); if (cs) cs.dispatchEvent(new Event('input', { bubbles: true })); }
+            }
+            // Admin Paneli → Çöp Kutusu kartı
+            ['trashList', 'trashSetCnt'].forEach(function (id) { var a = document.getElementById(id), b = doc.getElementById(id); if (a && b) a.innerHTML = b.innerHTML; });
+            // Çöp Kutusu düğmelerindeki sayı
+            var np = doc.querySelector('.trash-qa .count-pill, .trash-btn .count-pill');
+            if (np) $$('.trash-qa .count-pill, .trash-btn .count-pill').forEach(function (p) { p.textContent = np.textContent; });
+            // Pencere: boşaltınca kapanır; değilse içeriği yerinde yenilenir
+            if (m && emptied) { if (m.__close) m.__close(); }
+            else if (m) {
+                var nm = doc.getElementById('trashModal');
+                if (!nm) {
+                    var r2 = await fetch(act.pathname.replace(/\/(Restore|Purge|Empty).*$/i, ''), { headers: { 'X-Modal': '1' }, credentials: 'same-origin' });
+                    var w = document.createElement('div'); w.innerHTML = await r2.text(); nm = w.querySelector('#trashModal');
+                }
+                var oc = m.querySelector('.confirm-card'), nc = nm && nm.querySelector('.confirm-card');
+                if (oc && nc) oc.innerHTML = nc.innerHTML;
+            }
+            // Bilgi mesajı (Geri alındı / Kalıcı olarak silindi / hata)
+            var fl = doc.querySelector('.flash'), host = document.querySelector('.home-content');
+            if (fl && host) { $$('.flash', host).forEach(function (x) { x.remove(); }); host.insertBefore(fl, host.firstChild); if (fl.classList.contains('ok')) window.mtOkPulse(fl); }
+        } catch (err) { HTMLFormElement.prototype.submit.call(f); }
+        finally { f.__busy = false; btns.forEach(function (b) { b.disabled = false; }); }
+    });
 })();
 
 // ---------------- Boş durum kutuları (HTML: "ARAYÜZ: BOŞ DURUM ÇİZİMLERİ") ----------------

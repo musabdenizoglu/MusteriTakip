@@ -2,7 +2,7 @@
 @inject MusteriTakip.Data.AppDbContext Db
 @using Microsoft.EntityFrameworkCore
 @{
-    // Çöp kutusu kısayolu. Model: "qa" (simgeli kutucuk) ya da "btn" (düz buton). Sayı: çöp kutusundaki kayıt adedi.
+    // Çöp kutusu kısayolu: Çöp Kutusu penceresini (Trash/Index) bulunulan sayfanın üstünde açar (data-modal). Model: "qa" (simgeli kutucuk) ya da "btn" (düz buton). Sayı: çöp kutusundaki kayıt adedi.
     var n = await Db.Customers.IgnoreQueryFilters().CountAsync(c => c.DeletedAt != null)
           + await Db.OrderRecords.IgnoreQueryFilters().CountAsync(r => r.DeletedAt != null)
           + await Db.Payments.IgnoreQueryFilters().CountAsync(p => p.DeletedAt != null)
@@ -12,9 +12,9 @@
 }
 @if (Model == "qa")
 {
-    <a class="qa trash-qa" asp-controller="Trash" asp-action="Index" title="Çöp kutusu (son 30 gün)" aria-label="Çöp kutusu (son 30 gün)"><span class="qa-i k-red">@Html.Raw(Ico)</span>Çöp Kutusu <span class="count-pill">@cnt</span></a>
+    <a class="qa trash-qa" data-modal asp-controller="Trash" asp-action="Index" title="Çöp kutusu (son 30 gün)" aria-label="Çöp kutusu (son 30 gün)"><span class="qa-i k-red">@Html.Raw(Ico)</span>Çöp Kutusu <span class="count-pill">@cnt</span></a>
 }
 else
 {
-    <a class="btn secondary save-record trash-btn" asp-controller="Trash" asp-action="Index" title="Çöp kutusu (son 30 gün)" aria-label="Çöp kutusu (son 30 gün)">🗑 Çöp Kutusu <span class="count-pill">@cnt</span></a>
+    <a class="btn secondary save-record trash-btn" data-modal asp-controller="Trash" asp-action="Index" title="Çöp kutusu (son 30 gün)" aria-label="Çöp kutusu (son 30 gün)">🗑 Çöp Kutusu <span class="count-pill">@cnt</span></a>
 }

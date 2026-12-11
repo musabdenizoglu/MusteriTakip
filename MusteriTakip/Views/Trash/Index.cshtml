@@ -1,36 +1,11 @@
 @model List<TrashItem>
 @{
     ViewData["Title"] = "Çöp Kutusu";
-    string Kind(string t) => t switch { "customer" => "Müşteri", "record" => "Sipariş", "debt" => "Borç", "payment" => "Ödeme", _ => "Gider" };
+    // Çöp Kutusu penceresi (musteritakip.html → #trashModal). Çöp Kutusu düğmelerinden data-modal ile
+    // bulunulan sayfanın üstünde açılır; doğrudan açılırsa pencere açık gelir, kapatınca geri dönülür.
 }
-<div class="card">
-    <div class="records-head">
-        <h2>Çöp Kutusu <span class="count-pill">@Model.Count</span></h2>
-        @if (Model.Count > 0)
-        {
-            <form method="post" asp-action="Empty" data-confirm="Çöp kutusundaki her şey kalıcı olarak silinsin mi? Bu işlem geri alınamaz.">
-                <button class="btn danger" type="submit">Çöp kutusunu boşalt</button>
-            </form>
-        }
-    </div>
-    <p class="field-hint">Silinenler 30 gün burada tutulur, sonra kendiliğinden kalıcı olarak silinir.</p>
-    @if (Model.Count == 0)
-    {
-        <div class="empty-note">Çöp kutusu boş.</div>
-    }
-    <div class="trash-list">
-        @foreach (var t in Model)
-        {
-            <div class="trash-row">
-                <span class="tr-k">@Kind(t.Type)</span>
-                <span class="tr-t">@t.Title</span>
-                <span class="tr-v">@t.Value</span>
-                <span class="tr-d">@t.DeletedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm", Fmt.Tr)</span>
-                <span class="tr-b">
-                    <form method="post" asp-action="Restore" asp-route-type="@t.Type" asp-route-id="@t.Id"><button class="btn secondary sm" type="submit">↩ Geri al</button></form>
-                    <form method="post" asp-action="Purge" asp-route-type="@t.Type" asp-route-id="@t.Id" data-confirm="Kalıcı olarak silinsin mi?"><button class="btn secondary sm tr-del" type="submit">Kalıcı sil</button></form>
-                </span>
-            </div>
-        }
-    </div>
-</div>
+<div class="confirm-modal open" id="trashModal" data-standalone data-back="@Url.Action("Index", "Home")"><div class="confirm-card pay-card order-card yn-card" role="dialog" aria-modal="true" aria-label="Çöp Kutusu" style="max-width:920px;width:96vw">
+    <div class="pay-head"><h2>Çöp Kutusu <span class="count-pill">@(Model.Count > 0 ? Model.Count.ToString() : "")</span> <span class="field-hint" style="font-family:var(--font-body);font-weight:400;">(son 30 gün)</span></h2><button type="button" class="x-close" aria-label="Kapat">✕</button></div>
+    <p class="field-hint">Silinen siparişler, borçlar, ödemeler, giderler ve müşteriler 30 gün burada durur; "Geri al" ile eski yerine döner.</p>
+    <partial name="_TrashList" model="Model" />
+</div></div>
