@@ -16,10 +16,11 @@ public class CustomersController : Controller
     private readonly CodeService _codes;
     private readonly ImageService _img;
     private readonly SettingsService _settings;
+    private readonly PeriodService _period;
 
-    public CustomersController(AppDbContext db, LedgerService ledger, CodeService codes, ImageService img, SettingsService settings)
+    public CustomersController(AppDbContext db, LedgerService ledger, CodeService codes, ImageService img, SettingsService settings, PeriodService period)
     {
-        _db = db; _ledger = ledger; _codes = codes; _img = img; _settings = settings;
+        _db = db; _ledger = ledger; _codes = codes; _img = img; _settings = settings; _period = period;
     }
 
     // GET /Customers
@@ -205,14 +206,17 @@ public class CustomersController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    // GET /Customers/Details/5?tab=records|cari&kind=Altın
-    public async Task<IActionResult> Details(int id, string? tab, string? kind)
+    // GET /Customers/Details/5?tab=records|cari&kind=Altın&year=2026|all
+    public async Task<IActionResult> Details(int id, string? tab, string? kind, string? year)
     {
-        var c = await _ledger.LoadCustomerAsync(id);
-        if (c == null) return NotFound();
+        var full = await _ledger.LoadCustomerAsync(id);
+        if (full == null) return NotFound();
+        // Sene sonu devri yapıldıysa tablolar seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını gösterir
+        var per = await _period.ResolveAsync(year);
+        var c = LedgerService.PeriodView(full, per);
         IslemTuru? k = kind switch { "Altın" => IslemTuru.Altin, "Kalıp" => IslemTuru.Kalip, _ => null };
         var totals = LedgerService.CustomerTotals(c, k);
-        var all = LedgerService.CustomerTotals(c);
+        var all = LedgerService.CustomerTotals(full);
 
         var wa = new StringBuilder();
         wa.AppendLine($"Sayın {c.Name},");
@@ -231,7 +235,9 @@ public class CustomersController : Controller
             Tab = tab == "cari" ? "cari" : "records",
             Records = c.Records.Where(r => !r.IsDebt).OrderByDescending(r => r.Date).ThenByDescending(r => r.CreatedAt).ToList(),
             History = LedgerService.Movements(new[] { c }, null).Where(m => k == null || m.Kind == k || m.Kind == null).ToList(),
-            WhatsAppText = wa.ToString()
+            WhatsAppText = wa.ToString(),
+            Full = full,
+            Period = per
         });
     }
 
@@ -285,6 +291,8 @@ public class CustomersController : Controller
         var f = Dates.TryParse(from);
         var t = Dates.TryParse(to);
         var set = string.IsNullOrWhiteSpace(sel) ? null : sel.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+        // Sene sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
+        if (f == null && t == null && set == null && from == null && st.ClosedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
         return View(new StatementVm
         {
             Customer = c,

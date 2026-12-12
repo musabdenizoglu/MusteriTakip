@@ -5,16 +5,18 @@
     ViewData["Title"] = c.Name;
     ViewData["ContentClass"] = "cust-mode";
     var t = Model.Totals;
-    var all = LedgerService.CustomerTotals(c);
+    // c: seçilen dönemin görünümü (devir satırlarıyla) · full: tüm yıllar (özet, borç rozeti, kur riski)
+    var full = Model.Full ?? c;
+    var all = LedgerService.CustomerTotals(full);
     var here = Context.Request.Path + Context.Request.QueryString;
     var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
 
     // ---- Müşteri özeti (HTML: renderInsight) ----
     var today = Dates.Today;
     int? Days(DateOnly? d) => d is { } x ? Math.Max(0, today.DayNumber - x.DayNumber) : null;
-    var priced = c.Records.Where(r => r.Price != null).ToList();
+    var priced = full.Records.Where(r => r.Price != null).ToList();
     var lr = priced.Count > 0 ? priced.Max(r => r.Date) : (DateOnly?)null;
-    var lp = c.Payments.Count > 0 ? c.Payments.Max(p => p.Date) : (DateOnly?)null;
+    var lp = full.Payments.Count > 0 ? full.Payments.Max(p => p.Date) : (DateOnly?)null;
     int? dr = Days(lr), dp = Days(lp);
     var ratio = all.Ciro > 0 ? Math.Min(100m, Math.Max(0m, all.Paid / all.Ciro * 100m)) : 0m;
     decimal Sum(int from, int to) => priced.Where(r => Days(r.Date) is { } d && d >= from && d < to).Sum(r => r.Price ?? 0m);
@@ -29,9 +31,9 @@
     else if (dp > 20) { pillCls = "warn"; pillTxt = "Yakında hatırlat"; ciTxt = "Son ödeme " + Ago(dp.Value) + ", kalan " + Fmt.Usd(all.Rest) + "."; }
     else { pillCls = "info"; pillTxt = "Düzenli"; ciTxt = "Son ödeme " + Ago(dp.Value) + ", kalan " + Fmt.Usd(all.Rest) + "."; }
     string F(int? d) => d == null ? "—" : Ago(d.Value);
-    var hasAny = c.Records.Count > 0 || c.Payments.Count > 0;
+    var hasAny = full.Records.Count > 0 || full.Payments.Count > 0;
     // Kur Riski (HTML: fxData) — siparişlerin kayıt günü kurlarının fiyat ağırlıklı ortalaması
-    var fxRecs = c.Records.Where(r => (r.SnapUsdTry ?? 0) > 0 && (r.Price ?? 0) > 0).ToList();
+    var fxRecs = full.Records.Where(r => (r.SnapUsdTry ?? 0) > 0 && (r.Price ?? 0) > 0).ToList();
     var fxW = fxRecs.Sum(r => r.Price!.Value);
     var fxRate = fxW > 0 ? fxRecs.Sum(r => r.Price!.Value * r.SnapUsdTry!.Value) / fxW : 0m;
     var waUrl = "https://wa.me/" + Fmt.WaPhone(c.Phone) + "?text=" + Uri.EscapeDataString(Model.WhatsAppText);
@@ -78,7 +80,10 @@
                         <option value="Altın" selected="@(Model.KindFilter == "Altın")">Altın</option>
                         <option value="Kalıp" selected="@(Model.KindFilter == "Kalıp")">Kalıp</option>
                     </select>
+                    @if (Model.Period.Key != "")
+                    {<input type="hidden" name="year" value="@Model.Period.Key">}
                 </form>
+                <partial name="_YearSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "custYear" }' />
             </div>
         </div>
         <div class="cust-toolbar">
@@ -241,7 +246,7 @@
                         </div>
                     </div>
                     <div id="historyList" data-sync="html">
-                        @foreach (var m in Model.History.Where(h => h.Type != MovementType.Expense && (h.Type == MovementType.Payment || h.Rec?.Price != null)))
+                        @foreach (var m in Model.History.Where(h => h.Type != MovementType.Expense && (h.IsCarry || h.Type == MovementType.Payment || h.Rec?.Price != null)))
                         {
                             <partial name="_HistRow" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "cust" }' />
                         }

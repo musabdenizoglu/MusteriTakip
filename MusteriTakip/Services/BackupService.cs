@@ -66,6 +66,9 @@ public class BackupService
             settings.AltinGrFiyat = Dec(st, "altinGrFiyat") ?? settings.AltinGrFiyat;
             var shop = Str(st, "shopName");
             if (!string.IsNullOrWhiteSpace(shop)) settings.ShopName = Cut(shop, 60);
+            // Sene sonu devri: tümüyle geri yüklemede yedekteki kapanmış yıl da geri gelir (eski yedeklerde yoksa değişmez)
+            if (replaceAll && st.TryGetProperty("closedYear", out var cyEl))
+                settings.ClosedYear = cyEl.ValueKind == JsonValueKind.Number && cyEl.TryGetInt32(out var cyv) && cyv > 1900 ? cyv : null;
             if (st.TryGetProperty("expTags", out var et) && et.ValueKind == JsonValueKind.Array)
                 foreach (var t in et.EnumerateArray())
                     EnsureTag(tags, t.ValueKind == JsonValueKind.String ? t.GetString() : null);
@@ -101,7 +104,8 @@ public class BackupService
                 Code = Cut(CodeService.LettersOnly(Str(c, "code")), 3) is { Length: >= 2 } cc ? cc : null,
                 Note = Cut(Str(c, "note"), 2000),
                 LegacyId = Cut(Str(c, "id"), 40),
-                CreatedAt = FromLegacyId(Str(c, "id")) ?? DateTime.UtcNow
+                CreatedAt = FromLegacyId(Str(c, "id")) ?? DateTime.UtcNow,
+                LastModelNo = Dec(c, "lastModelNo") is > 0 and var lmn ? (int)lmn : null
             };
             // Müşteri girişi ayarları (eski yedeklerde yoksa varsayılanlar kalır). Şifre yedekte yoktur:
             // müşteri ilk girişte 1234 ile girip yeni şifre oluşturur.
@@ -264,15 +268,16 @@ public class BackupService
     static string ExpKey(Expense e) => e.LegacyId ?? "e_" + e.Id;
     static string CustKey(Customer c) => c.LegacyId ?? "c_" + c.Id;
 
-    /// <summary>Arşivlenebilecek yıllar: içinde devir olmayan sipariş/ödeme ya da gider bulunan, bu yıldan önceki yıllar.</summary>
+    /// <summary>Arşivlenebilecek yıllar: içinde (eski devir kaydı olmayan) sipariş/ödeme ya da gider bulunan, bu yıl dahil yıllar.
+    /// Arşivleme kayıt silmediği için bu yıl da arşivlenebilir (o ana kadarki kayıtların yedeği).</summary>
     public async Task<List<int>> ArchiveYearsAsync()
     {
         var cy = Dates.Today.Year;
         var ys = new HashSet<int>();
-        ys.UnionWith(await _db.OrderRecords.Where(r => r.ArchDevirYear == null && r.Date.Year < cy).Select(r => r.Date.Year).Distinct().ToListAsync());
-        ys.UnionWith(await _db.Payments.Where(p => p.ArchDevirYear == null && p.Date.Year < cy).Select(p => p.Date.Year).Distinct().ToListAsync());
-        ys.UnionWith(await _db.Expenses.Where(e => e.Date.Year < cy).Select(e => e.Date.Year).Distinct().ToListAsync());
-        return ys.OrderBy(y => y).ToList();
+        ys.UnionWith(await _db.OrderRecords.Where(r => r.ArchDevirYear == null && r.Date.Year <= cy).Select(r => r.Date.Year).Distinct().ToListAsync());
+        ys.UnionWith(await _db.Payments.Where(p => p.ArchDevirYear == null && p.Date.Year <= cy).Select(p => p.Date.Year).Distinct().ToListAsync());
+        ys.UnionWith(await _db.Expenses.Where(e => e.Date.Year <= cy).Select(e => e.Date.Year).Distinct().ToListAsync());
+        return ys.OrderByDescending(y => y).ToList();
     }
 
     /// <summary>Arşivlenecek kayıt sayıları (onay mesajı için).</summary>
@@ -282,15 +287,15 @@ public class BackupService
          await _db.Expenses.CountAsync(e => e.Date.Year == year));
 
     /// <summary>
-    /// HTML: archBtn — yılın siparişleri, ödemeleri ve giderleri bir dosyaya yazılıp programdan çıkarılır;
-    /// her müşterinin o yıldan kalan bakiyesi (dolar ve altın hesabı ayrı ayrı) 31 Aralık tarihli "Devir" olarak kalır.
+    /// HTML: archBtn — yılın siparişleri, ödemeleri ve giderleri bir arşiv dosyasına yazılır ve sunucudaki arşiv klasörüne kaydedilir.
+    /// Hiçbir kayıt silinmez (sene sonu devri tabloları ayrıca sıfırlar). Müşteri şifresi, giriş bilgileri ve izinleri arşive yazılmaz.
     /// </summary>
-    public async Task<(byte[] json, int recs, int pays, int exps)> ArchiveYearAsync(int year, string saveDir)
+    public async Task<(byte[] json, int recs, int pays, int exps, string path)> ArchiveYearAsync(int year, string saveDir)
     {
         var customers = await _db.Customers
             .Include(c => c.Records.Where(r => r.ArchDevirYear == null && r.Date.Year == year)).ThenInclude(r => r.Expenses)
             .Include(c => c.Payments.Where(p => p.ArchDevirYear == null && p.Date.Year == year))
-            .AsSplitQuery().ToListAsync();
+            .AsSplitQuery().AsNoTracking().ToListAsync();
         var expenses = await _db.Expenses.Where(e => e.Date.Year == year).ToListAsync();
 
         var outCustomers = new List<object>();
@@ -315,36 +320,18 @@ public class BackupService
         };
         var bytes = JsonSerializer.SerializeToUtf8Bytes(data);
 
-        // Dosya indirilmeden önce sunucuda da bir kopyası saklanır: indirme yarım kalsa bile arşiv kaybolmaz
-        Directory.CreateDirectory(saveDir);
-        await File.WriteAllBytesAsync(Path.Combine(saveDir, $"musteri-takip-arsiv-{year}_{DateTime.Now:yyyyMMdd-HHmmss}.json"), bytes);
+        // Sunucudaki arşiv klasörüne kaydedilir (program yerelde çalışıyorsa bu bilgisayarda, sunucudaysa sunucuda)
+        var path = await SaveToDirAsync(saveDir, $"musteri-takip-arsiv-{year}_{DateTime.Now:yyyyMMdd-HHmmss}.json", bytes);
+        return (bytes, nR, nP, expenses.Count, path);
+    }
 
-        await using var tx = await _db.Database.BeginTransactionAsync();
-        var images = new List<string?>();
-        var stamp = DateTime.UtcNow;
-        foreach (var c in customers.Where(c => c.Records.Count > 0 || c.Payments.Count > 0))
-        {
-            var net = Math.Round(c.Records.Sum(r => r.Price ?? 0m) - c.Payments.Sum(LedgerService.PayUsd), 2);
-            var gold = Math.Round(c.Records.Sum(LedgerService.RecGoldOut) - c.Payments.Sum(LedgerService.GoldPaid), 3);
-            images.AddRange(c.Records.Select(r => r.ImagePath));
-            _db.OrderRecords.RemoveRange(c.Records.ToList());
-            _db.Payments.RemoveRange(c.Payments.ToList());
-
-            var date = new DateOnly(year, 12, 31);
-            var model = $"Devir ({year} arşivi)";
-            decimal? debtUsd = net > 0.004m ? net : null, debtGold = gold > 0.0004m ? gold : null;
-            if (debtUsd != null || debtGold != null)
-                _db.OrderRecords.Add(new OrderRecord { CustomerId = c.Id, Model = model, IsDebt = true, Date = date, Price = debtUsd, AltinCikis = debtGold, ArchDevirYear = year, CreatedAt = stamp });
-            if (net < -0.004m)
-                _db.Payments.Add(new Payment { CustomerId = c.Id, Date = date, Amount = -net, Kind = null, PayType = OdemeTuru.Usd, Method = "Nakit", Note = model, ArchDevirYear = year, CreatedAt = stamp });
-            if (gold < -0.0004m)
-                _db.Payments.Add(new Payment { CustomerId = c.Id, Date = date, Amount = 0m, Kind = IslemTuru.Altin, PayType = OdemeTuru.Gram, Gram = -gold, Method = "Nakit", Note = model, ArchDevirYear = year, CreatedAt = stamp });
-        }
-        _db.Expenses.RemoveRange(expenses);
-        await _db.SaveChangesAsync();
-        await tx.CommitAsync();
-        foreach (var p in images) _img.Delete(p);
-        return (bytes, nR, nP, expenses.Count);
+    /// <summary>Dosyayı klasöre yazar (klasör yoksa oluşturur), tam yolunu döndürür.</summary>
+    public static async Task<string> SaveToDirAsync(string dir, string fileName, byte[] bytes)
+    {
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, fileName);
+        await File.WriteAllBytesAsync(path, bytes);
+        return path;
     }
 
     /// <summary>Dosyanın yıl arşivi olup olmadığını ve yılını döndürür (geçersizse null).</summary>
@@ -429,7 +416,9 @@ public class BackupService
     // ======================= DIŞA AKTARMA =======================
 
     /// <summary>HTML sürümünün de açabileceği biçimde tam yedek (resimler data URL olarak gömülür).</summary>
-    public async Task<byte[]> ExportAsync(bool includeImages)
+    /// <param name="includePortal">false: müşteri giriş bilgileri, izinleri ve bakiye limitleri yazılmaz (sene sonu devri yedeği).
+    /// Şifre hiçbir yedeğe yazılmaz.</param>
+    public async Task<byte[]> ExportAsync(bool includeImages, bool includePortal = true)
     {
         var customers = await _db.Customers
             .Include(c => c.Records).ThenInclude(r => r.Expenses)
@@ -453,10 +442,11 @@ public class BackupService
                 ["phone"] = c.Phone ?? "",
                 ["email"] = c.Email ?? "",
                 ["code"] = c.Code,
+                ["lastModelNo"] = c.LastModelNo,
                 ["note"] = c.Note,
                 ["image"] = includeImages ? await _img.ReadAsDataUrlAsync(c.ImagePath) : null,
                 // Müşteri girişi ayarları ve bakiye limitleri (şifre güvenlik için yedeğe yazılmaz)
-                ["portal"] = new Dictionary<string, object?>
+                ["portal"] = !includePortal ? null : new Dictionary<string, object?>
                 {
                     ["enabled"] = c.PortalEnabled,
                     ["records"] = c.PortalRecords,
@@ -489,7 +479,8 @@ public class BackupService
                 gumusGrFiyat = settings.GumusGrFiyat,
                 altinGrFiyat = settings.AltinGrFiyat,
                 shopName = settings.ShopName,
-                expTags = tags
+                expTags = tags,
+                closedYear = settings.ClosedYear
             }
         };
         return JsonSerializer.SerializeToUtf8Bytes(data, new JsonSerializerOptions { WriteIndented = false });

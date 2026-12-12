@@ -28,6 +28,10 @@
     </div>
     <div class="card activity-card exp-list-card">
         <div class="records-head exp-head kasa-head head-btns-row"><h2>Giderler</h2><div class="kasa-head-btns"><partial name="_TrashBtn" model="@("qa")" /></div></div>
+        @if (Model.Year.ClosedYear != null)
+        {
+            <div class="exp-year"><partial name="_YearSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "expYear" }' /></div>
+        }
         @* Seçim çubuğu (Kasa'daki gibi): Tümünü seç · sayaç · Seçimi temizle · Seçilenleri sil *@
         <div id="expSelBar" class="hist-selbar" hidden="@(Model.Items.Count == 0)">
             <label class="hsel"><input type="checkbox" id="expSelAll" aria-label="Tümünü seç"> <span>Tümünü seç</span></label>

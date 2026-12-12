@@ -15,10 +15,11 @@ public class OrdersController : Controller
     private readonly CodeService _codes;
     private readonly ImageService _img;
     private readonly SettingsService _settings;
+    private readonly PeriodService _period;
 
-    public OrdersController(AppDbContext db, CodeService codes, ImageService img, SettingsService settings)
+    public OrdersController(AppDbContext db, CodeService codes, ImageService img, SettingsService settings, PeriodService period)
     {
-        _db = db; _codes = codes; _img = img; _settings = settings;
+        _db = db; _codes = codes; _img = img; _settings = settings; _period = period;
     }
 
     /// <summary>Yeni Sipariş: müşteri seçilmemişse önce müşteri seçtirir.</summary>
@@ -59,7 +60,7 @@ public class OrdersController : Controller
         SyncCustomerCode(c, code);
         _db.OrderRecords.Add(r);
         await _db.SaveChangesAsync();
-        TempData["Ok"] = $"Sipariş kaydedildi{(code != null ? " (" + code + ")" : "")}.";
+        TempData["Ok"] = $"Sipariş kaydedildi{(code != null ? " (" + code + ")" : "")}." + await _period.ClosedNoteAsync(r.Date);
         return RedirectToAction("Details", "Customers", new { id = c.Id });
     }
 
@@ -119,7 +120,7 @@ public class OrdersController : Controller
         r.EditNote = string.IsNullOrWhiteSpace(vm.EditNote) ? null : vm.EditNote.Trim();
         SyncCustomerCode(r.Customer, code);
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "Sipariş güncellendi.";
+        TempData["Ok"] = "Sipariş güncellendi." + await _period.ClosedNoteAsync(r.Date);
         TempData["EditedRec"] = "price:" + r.Id;   // dönülen sayfada bu siparişin satırı kısa süre yeşil yanar
         if (localReturn != null) return Redirect(localReturn);   // düzenlemenin açıldığı sayfaya dön
         return RedirectToAction("Details", "Customers", new { id = r.CustomerId });
@@ -192,19 +193,20 @@ public class OrdersController : Controller
         var c = await _db.Customers.FindAsync(vm.CustomerId);
         if (c == null) return NotFound();
         if (!ModelState.IsValid) { vm.CustomerName = c.Name; return View("DebtForm", vm); }
+        var debtDate = Dates.ParseOrToday(vm.Date);
         _db.OrderRecords.Add(new OrderRecord
         {
             CustomerId = c.Id,
             Model = vm.Description.Trim(),
             IsDebt = true,
-            Date = Dates.ParseOrToday(vm.Date),
+            Date = debtDate,
             Price = Math.Round(vm.Amount!.Value, 2),
             Note = vm.Note?.Trim(),
             Kind = vm.Kind == "Kalıp" ? IslemTuru.Kalip : IslemTuru.Altin,
             CreatedAt = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "Borç eklendi.";
+        TempData["Ok"] = "Borç eklendi." + await _period.ClosedNoteAsync(debtDate);
         if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl)) return Redirect(vm.ReturnUrl);
         return RedirectToAction("Details", "Customers", new { id = c.Id, tab = "cari" });
     }
@@ -233,7 +235,7 @@ public class OrdersController : Controller
         if (!string.IsNullOrEmpty(vm.Kind)) r.Kind = vm.Kind == "Kalıp" ? IslemTuru.Kalip : IslemTuru.Altin;
         r.EditedAt = r.UpdatedAt = DateTime.UtcNow; // borç düzenlemesi soru sormadan en üste çıkar (önceki davranış)
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "Borç güncellendi.";
+        TempData["Ok"] = "Borç güncellendi." + await _period.ClosedNoteAsync(r.Date);
         TempData["EditedRec"] = "price:" + r.Id;   // dönülen sayfada bu borcun satırı kısa süre yeşil yanar
         if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl)) return Redirect(vm.ReturnUrl);
         return RedirectToAction("Details", "Customers", new { id = r.CustomerId, tab = "cari" });
@@ -326,7 +328,10 @@ public class OrdersController : Controller
     private static void SyncCustomerCode(Customer c, string? code)
     {
         if (code == null) return;
-        var cc = code.Split('-')[0];
+        var parts = code.Split('-');
+        var cc = parts[0];
         if (c.Code != cc) c.Code = cc;
+        // Verilen en büyük numara saklanır: yeni yılda ve kayıtlar silinse bile sıradaki numara buradan devam eder
+        if (parts.Length > 1 && int.TryParse(parts[1], out var n) && n > (c.LastModelNo ?? 0)) c.LastModelNo = n;
     }
 }

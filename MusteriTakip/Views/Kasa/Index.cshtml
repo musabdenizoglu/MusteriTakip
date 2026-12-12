@@ -68,15 +68,19 @@
                             <option value="y1" selected="@(Model.Period == "y1")">Geçen yıl</option>
                         </select>
                     </div>
+                    @if (Model.Year.ClosedYear != null)
+                    {
+                        <div class="kasa-period"><partial name="_YearSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "kasaYear" }' /></div>
+                    }
                 </div>
             </div>
             <div id="kasaList" data-sync="html">
-                @foreach (var m in items)
+                @foreach (var m in items.Concat(Model.CarryRows))
                 {
                     <partial name="_HistRow" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "kasa" }' />
                 }
             </div>
-            <div class="empty-note" id="kasaEmptyNote" style="@(items.Count == 0 ? "" : "display:none;")"></div>
+            <div class="empty-note" id="kasaEmptyNote" style="@(items.Count + Model.CarryRows.Count == 0 ? "" : "display:none;")"></div>
         </div>
     </div>
 </div>

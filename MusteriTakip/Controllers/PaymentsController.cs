@@ -12,8 +12,9 @@ public class PaymentsController : Controller
 {
     private readonly AppDbContext _db;
     private readonly LedgerService _ledger;
+    private readonly PeriodService _period;
 
-    public PaymentsController(AppDbContext db, LedgerService ledger) { _db = db; _ledger = ledger; }
+    public PaymentsController(AppDbContext db, LedgerService ledger, PeriodService period) { _db = db; _ledger = ledger; _period = period; }
 
     // GET /Payments/Create?customerId=5  (customerId yoksa — Genel Kasa'dan — müşteri seçilir)
     public async Task<IActionResult> Create(int? customerId, bool fromKasa = false)
@@ -34,7 +35,7 @@ public class PaymentsController : Controller
         p.CustomerId = c.Id;
         _db.Payments.Add(p);
         await _db.SaveChangesAsync();
-        TempData["Ok"] = $"{c.Name}: {Fmt.Usd(p.Amount)} ödeme eklendi.";
+        TempData["Ok"] = $"{c.Name}: {Fmt.Usd(p.Amount)} ödeme eklendi." + await _period.ClosedNoteAsync(p.Date);
         if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl)) return Redirect(vm.ReturnUrl);
         return vm.FromKasa ? RedirectToAction("Index", "Kasa") : RedirectToAction("Details", "Customers", new { id = c.Id, tab = "cari" });
     }
@@ -86,7 +87,7 @@ public class PaymentsController : Controller
         Validate(vm, c, id, p);
         if (!ModelState.IsValid) { vm.Id = id; await FillAsync(vm, id); return View("Form", vm); }
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "Ödeme güncellendi.";
+        TempData["Ok"] = "Ödeme güncellendi." + await _period.ClosedNoteAsync(p.Date);
         TempData["EditedRec"] = "payment:" + p.Id;   // dönülen sayfada bu ödemenin satırı kısa süre yeşil yanar
         if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl)) return Redirect(vm.ReturnUrl);
         return RedirectToAction("Details", "Customers", new { id = p.CustomerId, tab = "cari" });

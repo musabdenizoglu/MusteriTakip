@@ -41,9 +41,11 @@ public class PortalController : Controller
 
     private readonly ActivityService _act;
 
-    public PortalController(LedgerService ledger, SettingsService settings, MailService mail, ILogger<PortalController> log, ActivityService act)
+    private readonly PeriodService _period;
+
+    public PortalController(LedgerService ledger, SettingsService settings, MailService mail, ILogger<PortalController> log, ActivityService act, PeriodService period)
     {
-        _ledger = ledger; _settings = settings; _mail = mail; _log = log; _act = act;
+        _ledger = ledger; _settings = settings; _mail = mail; _log = log; _act = act; _period = period;
     }
 
     /// <summary>Aynı sayfanın görüntülenmesi 10 dakikada bir kez kaydedilir (yenilemeler kayıtları doldurmasın).</summary>
@@ -101,10 +103,13 @@ public class PortalController : Controller
 
     // GET /Portal?tab=records|cari&kind=Altın
     // Görünüm yöneticinin müşteri sayfasıyla (Customers/Details) aynıdır; yalnız okunur.
-    public async Task<IActionResult> Index(string? tab, string? kind)
+    public async Task<IActionResult> Index(string? tab, string? kind, string? year)
     {
-        var c = await CurrentAsync();
-        if (c == null) return await Kick();
+        var full = await CurrentAsync();
+        if (full == null) return await Kick();
+        // Sene sonu devri yapıldıysa müşteri de seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını görür
+        var per = await _period.ResolveAsync(year);
+        var c = LedgerService.PeriodView(full, per);
         var st = await _settings.GetAsync();
         var t = tab == "cari" && c.PortalMovements ? "cari" : (c.PortalOrders ? "records" : (c.PortalMovements ? "cari" : "none"));
         IslemTuru? k = kind switch { "Altın" => IslemTuru.Altin, "Kalıp" => IslemTuru.Kalip, _ => null };
@@ -116,7 +121,8 @@ public class PortalController : Controller
             Totals = LedgerService.CustomerTotals(c, k),
             KindFilter = k == null ? null : kind,
             Tab = t,
-            DownloadLocked = LedgerService.DownloadLocked(c),
+            DownloadLocked = LedgerService.DownloadLocked(full),
+            Period = per,
             Records = c.PortalOrders
                 ? c.Records.Where(r => !r.IsDebt).OrderByDescending(r => r.Date).ThenByDescending(r => r.CreatedAt).ToList()
                 : new(),
@@ -221,6 +227,8 @@ public class PortalController : Controller
         var st = await _settings.GetAsync();
         var f = Dates.TryParse(from);
         var t = Dates.TryParse(to);
+        // Sene sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
+        if (f == null && t == null && from == null && st.ClosedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
         ViewData["Portal"] = true;
         return View("~/Views/Customers/Statement.cshtml", new StatementVm
         {

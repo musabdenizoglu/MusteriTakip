@@ -156,6 +156,7 @@ public class PortalVm
     public string Tab { get; set; } = "records";
     /// <summary>Bakiye limitine ulaşıldı: sayfa görünür, dosya indirme ve link gönderme kapalı.</summary>
     public bool DownloadLocked { get; set; }
+    public PeriodSel Period { get; set; } = PeriodSel.None;
 }
 
 public class RegisterVm
@@ -195,6 +196,8 @@ public class DashboardVm
     public string? Search { get; set; }
     /// <summary>Ana sayfa "Son Eklenen Kayıtlar" (sipariş + ödeme + gider, en yeni üstte).</summary>
     public List<RecentItem> Recent { get; set; } = new();
+    /// <summary>Sene sonu devri yapıldıysa açık dönemin ilk yılı (All toplamları ve listeler bu dönemi gösterir).</summary>
+    public int? OpenYear { get; set; }
 }
 
 /// <summary>Ana sayfa listesindeki bir satır (HTML: homeRecentAllItems).</summary>
@@ -303,6 +306,9 @@ public class CustomerDetailsVm
     public List<OrderRecord> Records { get; set; } = new();
     public List<Movement> History { get; set; } = new();
     public string WhatsAppText { get; set; } = "";
+    /// <summary>Tüm yılların kayıtlarıyla müşteri (özet kartı, borç rozeti ve kur riski için). Customer ise seçilen dönemin görünümüdür.</summary>
+    public Customer Full { get; set; } = null!;
+    public PeriodSel Period { get; set; } = PeriodSel.None;
 }
 
 public class StatementVm
@@ -444,6 +450,9 @@ public class KasaVm
     public decimal SumDebt { get; set; }
     public decimal SumPay { get; set; }
     public decimal SumExpense { get; set; }
+    public PeriodSel Year { get; set; } = PeriodSel.None;
+    /// <summary>Kasa tablosunun en altındaki devir satırları (kasa devri, müşteri alacakları devri).</summary>
+    public List<Movement> CarryRows { get; set; } = new();
 }
 
 // ---------------- Giderler ----------------
@@ -467,6 +476,7 @@ public class ExpensesVm
     public decimal TotalTl { get; set; }
     public decimal TotalUsd { get; set; }
     public string? Period { get; set; }
+    public PeriodSel Year { get; set; } = PeriodSel.None;
 }
 
 // ---------------- Raporlar ----------------
@@ -522,6 +532,9 @@ public class SettingsVm
     public string ImageText { get; set; } = "";
     public int EntryCount { get; set; }
     public List<int> ArchiveYears { get; set; } = new();
+    /// <summary>"Sene sonu devri" ile kapatılan son yıl (yoksa null) ve düğmeye basılınca kapatılacak yıl.</summary>
+    public int? ClosedYear { get; set; }
+    public int DevirYear { get; set; }
 
     // Arşiv ve Yedekleme → E-postayla gönder
     public string? BackupMailTo { get; set; }

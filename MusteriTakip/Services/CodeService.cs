@@ -65,13 +65,14 @@ public class CodeService
         return (v, null);
     }
 
-    /// <summary>Müşterinin sıradaki model numarası (0001, 0002 …).</summary>
+    /// <summary>Müşterinin sıradaki model numarası (0001, 0002 …). Yıl değişince sıfırlanmaz; kayıtlarda kalan en büyük numara
+    /// ile müşteride saklanan son numaradan (LastModelNo: kayıtlar silinse / arşivlense bile) büyük olanın bir fazlası.</summary>
     public async Task<string> NextModelNoAsync(int customerId, string custCode)
     {
         var codes = await _db.OrderRecords.IgnoreQueryFilters()
             .Where(r => r.CustomerId == customerId && r.Code != null)
             .Select(r => r.Code!).ToListAsync();
-        int max = 0;
+        int max = await _db.Customers.IgnoreQueryFilters().Where(c => c.Id == customerId).Select(c => c.LastModelNo ?? 0).FirstOrDefaultAsync();
         var re = new Regex("^" + Regex.Escape(custCode) + @"-(\d+)$", RegexOptions.IgnoreCase);
         foreach (var c in codes)
         {
@@ -79,6 +80,24 @@ public class CodeService
             if (m.Success && int.TryParse(m.Groups[1].Value, out var n) && n > max) max = n;
         }
         return (max + 1).ToString("D4");
+    }
+
+    /// <summary>Her müşterinin son model numarasını kayıtlardaki kodlardan günceller (sene sonu devrinde ve arşivlemede).</summary>
+    public async Task BackfillLastModelNoAsync()
+    {
+        var customers = await _db.Customers.IgnoreQueryFilters().ToListAsync();
+        var codes = await _db.OrderRecords.IgnoreQueryFilters().Where(r => r.Code != null).Select(r => new { r.CustomerId, r.Code }).ToListAsync();
+        foreach (var c in customers)
+        {
+            var max = c.LastModelNo ?? 0;
+            foreach (var x in codes.Where(x => x.CustomerId == c.Id))
+            {
+                var i = x.Code!.LastIndexOf('-');
+                if (i > 0 && int.TryParse(x.Code[(i + 1)..], out var n) && n > max) max = n;
+            }
+            if (max > 0 && max != c.LastModelNo) c.LastModelNo = max;
+        }
+        await _db.SaveChangesAsync();
     }
 
     public async Task<bool> ModelCodeTakenAsync(int customerId, string code, int? exceptRecordId)

@@ -69,11 +69,15 @@
         <div class="gs-box">
             <div class="gs-head">Arşiv</div>
             <div class="gs-body">
+                @{ var devirDone = Model.ClosedYear >= Model.DevirYear; }
                 <div class="store-row">
+                    <button type="button" class="btn secondary" id="yearEndBtn" disabled="@devirDone" data-info="@Url.Action("YearEndInfo")"
+                            title="@(devirDone ? Model.DevirYear + " devri yapıldı" : Model.DevirYear + " yılını kapat: tablolar yeni yıla sıfırlanır, kalan bakiyeler devir olarak listelenir")">🗓 Sene sonu devri (@Model.DevirYear)</button>
+                    <form method="post" asp-action="YearEnd" id="yearEndForm" hidden></form>
                     <select id="archYear" aria-label="Arşivlenecek yıl">
                         @if (Model.ArchiveYears.Count == 0)
                         {
-                            <option value="">Eski yıl yok</option>
+                            <option value="">Kayıtlı yıl yok</option>
                         }
                         @foreach (var y in Model.ArchiveYears)
                         {
@@ -84,7 +88,16 @@
                     <button type="button" class="btn secondary" id="archRestoreBtn">↩ Arşivi geri yükle</button>
                     <form method="post" asp-action="ArchiveRestore" enctype="multipart/form-data" id="archForm"><input type="file" id="archFile" name="file" accept=".json,application/json" style="display:none;"></form>
                 </div>
-                <p class="field-hint">Arşivlenen yılın siparişleri, ödemeleri ve giderleri ayrı bir dosyaya kaydedilip programdan çıkarılır. Müşterilerin o yıldan kalan borcu "Devir" olarak kalır. Çöp kutusundakiler 30 gün sonra kendiliğinden temizlenir.</p>
+                @if (Model.ClosedYear != null)
+                {
+                    <div class="store-row">
+                        <span class="devir-info">✓ @Model.ClosedYear yılı kapalı (sene sonu devri yapıldı). Tablolar @(Model.ClosedYear + 1) yılından itibaren gösterilir; eski yıllar sayfalardaki "Yıl" seçiminden açılır.</span>
+                        <form method="post" asp-action="YearEndUndo" class="inline" data-confirm="@Model.ClosedYear sene sonu devri geri alınsın mı? Hiçbir kayıt silinmez; @Model.ClosedYear kayıtları yeniden açık dönemde görünür."><button type="submit" class="btn secondary sm" id="yearEndUndoBtn">↶ Devri geri al</button></form>
+                    </div>
+                }
+                <p class="field-hint"><b>Sene sonu devri:</b> yılı kapatır. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıl için sıfırlanır; kalan bakiyeler "@Model.DevirYear yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir. Hiçbir kayıt silinmez, geçmiş yıllar "Yıl" seçimiyle görülür. Basınca önce otomatik yedek alınır.<br>
+                    <b>Yılı arşivle:</b> seçilen yılın kayıtlarını bir arşiv dosyasına yazar; tablolar sıfırlanmaz, kayıt silinmez.<br>
+                    İki işlemde de dosya arşiv klasörüne (program bu bilgisayarda çalışıyorsa burada, sunucudaysa sunucuda) kaydedilir ve yedek e-posta adresine gönderilir. Müşteri şifreleri, giriş bilgileri ve izinleri bu dosyalara yazılmaz.</p>
             </div>
         </div>
         <div class="gs-box">
@@ -346,16 +359,37 @@
         var btn = this, y = $id('archYear').value; if (!y) return;
         var n = { recs: 0, pays: 0, exps: 0 };
         try { n = await (await fetch(btn.dataset.info + '?year=' + encodeURIComponent(y), { credentials: 'same-origin' })).json(); } catch (e) { }
-        ask(y + ' yılına ait ' + n.recs + ' sipariş, ' + n.pays + ' ödeme ve ' + n.exps + ' gider "musteri-takip-arsiv-' + y + '.json" dosyasına kaydedilip programdan çıkarılacak. Müşterilerin ' + y + ' sonundaki bakiyesi "Devir" olarak kalır. Devam edilsin mi?', async function () {
+        ask(y + ' yılına ait ' + n.recs + ' sipariş/borç, ' + n.pays + ' ödeme ve ' + n.exps + ' gider "musteri-takip-arsiv-' + y + '.json" dosyasına yazılacak: dosya indirilir, arşiv klasörüne kaydedilir ve yedek e-posta adresine gönderilir. Hiçbir kayıt silinmez, tablolar sıfırlanmaz. Devam edilsin mi?', async function () {
             btn.disabled = true;
             var fd = new FormData(); fd.append('year', y); fd.append('__RequestVerificationToken', window.mtToken());
             try {
                 var r = await fetch(btn.dataset.post, { method: 'POST', body: fd, credentials: 'same-origin' });
-                if (!r.ok || r.redirected) { btn.disabled = false; toast(r.ok ? 'Arşivlenemedi.' : (await r.text()) || 'Arşiv dosyası kaydedilemedi; hiçbir şey silinmedi.'); return; }
+                if (!r.ok || r.redirected) { btn.disabled = false; toast(r.ok ? 'Arşivlenemedi.' : (await r.text()) || 'Arşiv dosyası kaydedilemedi.'); return; }
                 window.mtSaveBlob(window.mtFileNameOf(r) || ('musteri-takip-arsiv-' + y + '.json'), await r.blob());
                 setTimeout(function () { location.href = location.pathname + '?open=store'; }, 600);
-            } catch (e) { btn.disabled = false; toast('Arşiv dosyası kaydedilemedi; hiçbir şey silinmedi.'); }
+            } catch (e) { btn.disabled = false; toast('Arşiv dosyası kaydedilemedi.'); }
         }, 'Arşivle');
+    });
+    // ---------- SENE SONU DEVRİ: iki aşamalı onay ----------
+    $id('yearEndBtn').addEventListener('click', async function () {
+        var btn = this; if (btn.disabled) return;
+        var i = null;
+        try { i = await (await fetch(btn.dataset.info, { credentials: 'same-origin' })).json(); } catch (e) { toast('Bilgi alınamadı.'); return; }
+        if (i.done) { toast(i.year + ' yılının devri zaten yapılmış.'); return; }
+        var y = i.year, ny = y + 1;
+        var msg1 = y + ' yılı kapatılacak. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler ' + ny + ' için sıfırlanır. '
+            + 'Kalan bakiyeler "' + y + ' yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir (' + i.debtors + ' borçlu, ' + i.creditors + ' alacaklı müşteri). '
+            + (i.later ? ny + ' tarihli ' + i.later + ' kayıt açık dönemde kalır. ' : '')
+            + (new Date().getFullYear() === y ? 'DİKKAT: Henüz ' + y + ' bitmedi. Devirden sonra ' + y + ' tarihiyle girilen kayıtlar kapanmış yıla yazılır ve açık dönemde görünmez (devir tutarı yine de güncellenir). En doğrusu devri yılın son işinden sonra yapmaktır. ' : '')
+            + 'Hiçbir kayıt silinmez; geçmiş yıl "Yıl" seçiminden görülür. Devam edilsin mi?';
+        ask(msg1, function () {
+            setTimeout(function () {
+                ask('Son onay: önce otomatik yedek alınacak (arşiv klasörüne kaydedilir ve e-postayla gönderilir), sonra ' + y + ' yılı kapatılacak. "Devri geri al" ile geri alınabilir. Sene sonu devri yapılsın mı?', function () {
+                    btn.disabled = true; toast('Yedek alınıyor, sene sonu devri yapılıyor…');
+                    $id('yearEndForm').submit();
+                }, 'Devri yap');
+            }, 250);
+        }, 'Devam');
     });
     $id('archRestoreBtn').addEventListener('click', function () { $id('archFile').click(); });
     $id('archFile').addEventListener('change', function (e) {

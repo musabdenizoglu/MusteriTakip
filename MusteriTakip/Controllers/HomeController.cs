@@ -10,7 +10,8 @@ namespace MusteriTakip.Controllers;
 public class HomeController : Controller
 {
     private readonly LedgerService _ledger;
-    public HomeController(LedgerService ledger) { _ledger = ledger; }
+    private readonly PeriodService _period;
+    public HomeController(LedgerService ledger, PeriodService period) { _ledger = ledger; _period = period; }
 
     public async Task<IActionResult> Index(string? q)
     {
@@ -35,10 +36,13 @@ public class HomeController : Controller
             };
         }
 
-        var kasa = LedgerService.Kasa(customers, expenses);
+        // Sene sonu devri yapıldıysa: Ciro / Tahsilat / Gider açık dönemin toplamı; Kasa Bakiye devirle birlikte;
+        // son kayıtlar listesi açık dönemden. Müşteri borçları (kalan) her zaman tüm yılların bakiyesidir.
+        var per = await _period.ResolveAsync(null);
+        var kasa = LedgerService.Kasa(customers, expenses, per);
         var rests = customers.Select(c => (c, rest: LedgerService.CustomerTotals(c).Rest)).ToList();
 
-        var timeline = LedgerService.Movements(customers, null);
+        var timeline = LedgerService.Movements(customers, null).Where(m => per.Contains(m.Date)).ToList();
         if (!string.IsNullOrWhiteSpace(q))
         {
             var terms = q.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -65,7 +69,8 @@ public class HomeController : Controller
             TopDebtors = rests.Where(x => x.rest > 0.004m).OrderByDescending(x => x.rest).Take(5).ToList(),
             Timeline = timeline.Take(200).ToList(),
             Search = q,
-            Recent = BuildRecent(customers, expenses)
+            Recent = BuildRecent(customers, expenses).Where(i => per.Contains(i.Date)).ToList(),
+            OpenYear = per.Active ? per.OpenYear : null
         };
         return View(vm);
     }

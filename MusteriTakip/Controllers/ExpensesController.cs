@@ -12,13 +12,15 @@ namespace MusteriTakip.Controllers;
 public class ExpensesController : Controller
 {
     private readonly AppDbContext _db;
-    public ExpensesController(AppDbContext db) { _db = db; }
+    private readonly PeriodService _period;
+    public ExpensesController(AppDbContext db, PeriodService period) { _db = db; _period = period; }
 
-    public async Task<IActionResult> Index(string? period, int? edit)
+    public async Task<IActionResult> Index(string? period, int? edit, string? year)
     {
         // Eski "?edit=" bağlantıları: düzenleme artık ayrı pencere (Edit) ile açılır
         if (edit != null) return RedirectToAction(nameof(Edit), new { id = edit.Value, returnUrl = Url.Action(nameof(Index)) });
-        var vm = new ExpensesVm { Period = period };
+        // Sene sonu devri yapıldıysa yalnız seçilen dönemin giderleri (giderler devretmez, tablo yalnız sıfırlanır)
+        var vm = new ExpensesVm { Period = period, Year = await _period.ResolveAsync(year) };
         vm.Form.Date = Fmt.InputDate(Dates.Today);
         await FillAsync(vm);
         // Yan "Gider Ekle" kartı: kayıttan sonra bu sayfaya (aynı dönem filtresiyle) dönülsün
@@ -97,7 +99,7 @@ public class ExpensesController : Controller
         e.Rate = form.Rate > 0 ? form.Rate : null;
         e.Date = Dates.ParseOrToday(form.Date);
         await _db.SaveChangesAsync();
-        TempData["Ok"] = form.Id != null ? "Gider güncellendi." : "Gider eklendi.";
+        TempData["Ok"] = (form.Id != null ? "Gider güncellendi." : "Gider eklendi.") + await _period.ClosedNoteAsync(e.Date);
         TempData["EditedRec"] = "expense:" + e.Id;   // dönülen sayfada bu giderin satırı kısa süre yeşil yanar
         if (fromModal) return Redirect(returnUrl!);
         return RedirectToAction(nameof(Index));
@@ -137,7 +139,7 @@ public class ExpensesController : Controller
     private async Task FillAsync(ExpensesVm vm)
     {
         vm.Tags = await _db.ExpenseTags.OrderBy(t => t.SortOrder).ThenBy(t => t.Name).ToListAsync();
-        var list = await _db.Expenses.AsNoTracking().ToListAsync();
+        var list = (await _db.Expenses.AsNoTracking().ToListAsync()).Where(e => vm.Year.Contains(e.Date)).ToList();
         var range = Dates.Period(vm.Period);
         if (range != null) list = list.Where(e => e.Date >= range.Value.from && e.Date <= range.Value.to).ToList();
         vm.Items = list.OrderByDescending(e => e.Date).ThenByDescending(e => e.CreatedAt).ToList();

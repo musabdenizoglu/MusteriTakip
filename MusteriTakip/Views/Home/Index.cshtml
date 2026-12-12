@@ -18,7 +18,8 @@
     var dJobs = Delta(Model.This.Jobs, Model.Prev.Jobs, false, v => v.ToString("0", Fmt.Tr) + " iş");
     // Ciro / Gider / Tahsilat kartları tüm zamanlar toplamını gösterir; alt satırda bu ayın payı yazar.
     string ThisMonth(decimal v, string sign) => v > 0.004m ? "bu ay " + sign + Fmt.Usd(v) : "bu ay yok";
-    var allTitle = "Tüm zamanlar toplamı";
+    // Sene sonu devri yapıldıysa açık dönemin toplamı (devir hariç)
+    var allTitle = Model.OpenYear is { } oy ? oy + " açık dönem toplamı (devir hariç)" : "Tüm zamanlar toplamı";
     var detailsUrl = Url.Action("Details", "Customers");
 }
 

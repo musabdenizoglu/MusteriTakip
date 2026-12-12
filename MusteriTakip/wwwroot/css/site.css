@@ -4331,3 +4331,18 @@ html body .home-recent > .home-recent-head > .quick-search > #homeRecentModeBtn:
 html:not([data-tbl="klasik"]) body .home-recent > .home-recent-head{padding-right:40px !important}
 /* Başlık solda; Hızlı Arama ve görünüm butonu şeridin sağında */
 html body .home-recent > .home-recent-head > .quick-search{flex:0 1 auto !important; margin-left:auto !important}
+
+/* ===== Sene sonu devri: yıl seçimi ve devir satırları ===== */
+html body .year-sel{display:inline-flex; align-items:center; gap:8px; margin:0;}
+html body .year-sel label{font-size:.78rem; font-weight:600; white-space:nowrap; margin:0;}
+html body .year-sel select{height:28px !important; min-height:0 !important; width:auto !important; min-width:130px; padding:0 22px 0 8px !important; font-size:.78rem !important; border-radius:6px;}
+html body .kasa-period .year-sel, html body .exp-year .year-sel{flex-direction:column; align-items:flex-start; gap:4px;}
+html body .exp-year{display:flex; justify-content:flex-end; margin:-4px 0 8px;}
+html body .hist-row.carry-row{background:rgba(196,150,40,.10) !important;}
+html body .hist-row.carry-row .carry-desc{font-weight:700;}
+html body .badge.carry{background:#8A6D1E !important; color:#fff !important; border-color:#8A6D1E !important;}
+html body .kind-tag.k-carry{background:rgba(196,150,40,.18) !important; color:#7A5E12 !important; border-color:rgba(196,150,40,.45) !important;}
+html[data-theme="dark"] body .kind-tag.k-carry{color:#E6C766 !important;}
+html body .carry-pos{color:#2E7D4F; font-weight:700;}
+html body .carry-neg{color:var(--danger); font-weight:700;}
+html body .devir-info{margin:6px 0 0; font-size:.82rem; font-weight:600;}

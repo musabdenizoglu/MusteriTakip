@@ -114,8 +114,14 @@ public class Customer : ISoftDelete
     /// <summary>Şifrenin son değiştirildiği an (UTC).</summary>
     public DateTime? PortalPasswordAt { get; set; }
 
+    /// <summary>Verilen en büyük model numarası (KOD-0012 → 12). Yeni yılda ve kayıtlar silinse bile numara buradan devam eder.</summary>
+    public int? LastModelNo { get; set; }
+
     public List<OrderRecord> Records { get; set; } = new();
     public List<Payment> Payments { get; set; } = new();
+
+    /// <summary>Alanların kopyası (kayıt listeleri aynı nesneler); dönem görünümü için, kaydedilmez.</summary>
+    public Customer ShallowCopy() => (Customer)MemberwiseClone();
 }
 
 /// <summary>Sipariş (iş) ya da müşteriye yazılan eski borç / açılış bakiyesi.</summary>
@@ -406,4 +412,10 @@ public class AppSetting
     /// <summary>Son denemenin hatası; son deneme başarılıysa boş.</summary>
     [MaxLength(500)]
     public string? BackupMailError { get; set; }
+
+    /// <summary>"Sene sonu devri" ile kapatılan son yıl. Tablolar varsayılan olarak bu yıldan sonrasını (açık dönem) gösterir;
+    /// önceki yıllardan kalan bakiyeler devir satırı olarak hesaplanır. Boşsa hiçbir yıl kapatılmamıştır.</summary>
+    public int? ClosedYear { get; set; }
+    /// <summary>Son devirden önce kapalı olan yıl ("Devri geri al" buna döner).</summary>
+    public int? PrevClosedYear { get; set; }
 }

@@ -26,7 +26,8 @@
     var gold = c.PortalGold;
     var anyLink = hasLink && !locked && canMail;
     // Ödemelerim: hesap hareketlerinden yalnız ödemeler (borç / sipariş satırları gösterilmez); altın izni yoksa altın ödemeleri de
-    var hist = Model.History.Where(h => h.Type == MovementType.Payment && (gold || h.Pay?.PayType != OdemeTuru.Gram)).ToList();
+    // Sene sonu devri satırları (borç ya da alacak devri) de gösterilir; altın devri yalnız altın izni varsa
+    var hist = Model.History.Where(h => (h.Type == MovementType.Payment || h.IsCarry) && (gold || (h.IsCarry ? h.CarryUnit != "gr" : h.Pay?.PayType != OdemeTuru.Gram))).ToList();
 }
 
 <style>
@@ -174,10 +175,15 @@
                     {<button type="button" class="btn secondary save-record" id="openCariBtn">Ödemelerim</button>}
                 </div>
                 <div class="cust-tools">
+                    <partial name="_YearSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "ptYear" }' />
                     @if (c.PortalStatement)
                     {<a class="btn secondary sm" id="stmtBtn" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
                 </div>
             </div>
+        }
+        else if (Model.Period.ClosedYear != null)
+        {
+            <div class="cust-toolbar"><div class="rec-btns"></div><div class="cust-tools"><partial name="_YearSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "ptYear" }' /></div></div>
         }
         @* Bakiye / Ödenen / Kalan: listelerin üstünde görünür *@
         @if (c.PortalOrders || c.PortalMovements)

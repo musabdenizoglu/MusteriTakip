@@ -55,6 +55,14 @@ public class Movement
     public string? ImagePath { get; set; }
     public bool MissingRate { get; set; }
 
+    /// <summary>Hesaplanan devir satırı (kayıt değil): düzenlenemez, silinemez, seçilemez.</summary>
+    public bool IsCarry { get; set; }
+    /// <summary>Devir satırının tutarı ve birimi ("usd" ya da "gr"); Description devrin adıdır.</summary>
+    public decimal CarryAmount { get; set; }
+    public string CarryUnit { get; set; } = "usd";
+    /// <summary>Devir satırı alacak (müşteri fazla ödemiş) ya da kasa devri mi (yeşil gösterilir)?</summary>
+    public bool CarryCredit { get; set; }
+
     // Kaynak kayıtlar (ekranda HTML'deki gibi rozet/kod/etiket çizmek için)
     public Customer? Cust { get; set; }
     public OrderRecord? Rec { get; set; }
@@ -87,10 +95,16 @@ public class KasaTotals
     public decimal GiderUsd { get; set; }
     public decimal GiderTl { get; set; }
     public int MissingRate { get; set; }
-    public decimal Bakiye => Tahsilat - GiderUsd;
+    /// <summary>Önceki yıllardan devreden kasa (nakit: tahsilat − gider). Dönem seçilmediyse 0.</summary>
+    public decimal CarryCash { get; set; }
+    /// <summary>Önceki yıllardan devreden müşteri altın alacağı (gr). Dönem seçilmediyse 0.</summary>
+    public decimal CarryGold { get; set; }
+    /// <summary>Önceki yıllardan devreden müşteri dolar alacağı ($) — yalnız bilgi, kasaya eklenmez.</summary>
+    public decimal CarryRest { get; set; }
+    public decimal Bakiye => CarryCash + Tahsilat - GiderUsd;
     public decimal GoldTotal { get; set; }
     public decimal GoldPaid { get; set; }
-    public decimal GoldRest => GoldTotal - GoldPaid;
+    public decimal GoldRest => CarryGold + GoldTotal - GoldPaid;
 }
 
 public class StatementRow
@@ -238,20 +252,88 @@ public class LedgerService
         return Math.Round(outG - paid, 3);
     }
 
-    public static KasaTotals Kasa(IEnumerable<Customer> customers, IEnumerable<Expense> expenses)
+    public static KasaTotals Kasa(IEnumerable<Customer> customers, IEnumerable<Expense> expenses) => Kasa(customers, expenses, PeriodSel.None);
+
+    /// <summary>Kasa toplamları: Ciro / Tahsilat / Gider dönemin kendisi; Kasa Bakiye ve Kalan Altın devirle birlikte.</summary>
+    public static KasaTotals Kasa(IEnumerable<Customer> customers, IEnumerable<Expense> expenses, PeriodSel per)
     {
-        var cs = customers.ToList();
-        var ex = expenses.ToList();
-        return new KasaTotals
+        var recs = customers.SelectMany(c => c.Records).ToList();
+        var pays = customers.SelectMany(c => c.Payments).ToList();
+        var exAll = expenses.ToList();
+        var ex = exAll.Where(e => per.Contains(e.Date)).ToList();
+        var t = new KasaTotals
         {
-            Ciro = cs.SelectMany(c => c.Records).Sum(r => r.Price ?? 0m),
-            Tahsilat = cs.SelectMany(c => c.Payments).Sum(PayCash),
+            Ciro = recs.Where(r => per.Contains(r.Date)).Sum(r => r.Price ?? 0m),
+            Tahsilat = pays.Where(p => per.Contains(p.Date)).Sum(PayCash),
             GiderUsd = ex.Sum(e => ExpenseUsd(e) ?? 0m),
             GiderTl = ex.Sum(e => e.Amount),
             MissingRate = ex.Count(e => !(e.Rate > 0)),
-            GoldTotal = cs.SelectMany(c => c.Records).Sum(RecGoldOut),
-            GoldPaid = cs.SelectMany(c => c.Payments).Sum(GoldPaid)
+            GoldTotal = recs.Where(r => per.Contains(r.Date)).Sum(RecGoldOut),
+            GoldPaid = pays.Where(p => per.Contains(p.Date)).Sum(GoldPaid)
         };
+        if (per.From is { } from)
+        {
+            t.CarryCash = Math.Round(pays.Where(p => p.Date < from).Sum(PayCash) - exAll.Where(e => e.Date < from).Sum(e => ExpenseUsd(e) ?? 0m), 2);
+            t.CarryGold = Math.Round(recs.Where(r => r.Date < from).Sum(RecGoldOut) - pays.Where(p => p.Date < from).Sum(GoldPaid), 3);
+            t.CarryRest = Math.Round(recs.Where(r => r.Date < from).Sum(r => r.Price ?? 0m) - pays.Where(p => p.Date < from).Sum(PayUsd), 2);
+        }
+        return t;
+    }
+
+    // ---------------- Dönem (sene sonu devri) ----------------
+
+    /// <summary>Devir satırlarının kimlikleri (eksi: veritabanında yok, düzenlenemez).</summary>
+    public const int CarryUsdId = -1, CarryGoldId = -2, CarryCashId = -3, CarryRestId = -4, CarryRestGoldId = -5;
+
+    static DateTime CarryAt(DateOnly d) => DateTime.SpecifyKind(d.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+
+    /// <summary>
+    /// Müşterinin seçilen dönemdeki görünümü: yalnız o dönemin kayıtları ve ödemeleri, en başta önceki yıllardan kalan bakiye
+    /// (dolar ve altın ayrı ayrı; borçsa borç kaydı, alacaksa ödeme olarak). Kopya döner, kaydedilmez.
+    /// Böylece toplamlar (Ciro, Tahsilat, Kalan) devir dahil doğru çıkar; Kalan, dönem sonundaki gerçek bakiyedir.
+    /// </summary>
+    public static Customer PeriodView(Customer c, PeriodSel per)
+    {
+        if (!per.Active) return c;
+        var v = c.ShallowCopy();
+        v.Records = c.Records.Where(r => per.Contains(r.Date)).ToList();
+        v.Payments = c.Payments.Where(p => per.Contains(p.Date)).ToList();
+        if (per.From is not { } from) return v;
+        var y = per.CarryYear!.Value;
+        var cd = per.CarryDate!.Value;
+        var oldR = c.Records.Where(r => r.Date < from).ToList();
+        var oldP = c.Payments.Where(p => p.Date < from).ToList();
+        var usd = Math.Round(oldR.Sum(r => r.Price ?? 0m) - oldP.Sum(PayUsd), 2);
+        var gold = Math.Round(oldR.Sum(RecGoldOut) - oldP.Sum(GoldPaid), 3);
+        if (usd > 0.004m)
+            v.Records.Add(new OrderRecord { Id = CarryUsdId, CustomerId = c.Id, Customer = v, IsDebt = true, Date = cd, CreatedAt = CarryAt(cd), Price = usd, Model = $"{y} yılı Dolar ($) borcu devri" });
+        else if (usd < -0.004m)
+            v.Payments.Add(new Payment { Id = CarryUsdId, CustomerId = c.Id, Customer = v, Date = cd, CreatedAt = CarryAt(cd), Kind = null, PayType = OdemeTuru.Usd, Amount = -usd, Note = $"{y} yılı Dolar ($) alacağı devri" });
+        if (gold > 0.0004m)
+            v.Records.Add(new OrderRecord { Id = CarryGoldId, CustomerId = c.Id, Customer = v, IsDebt = true, Date = cd, CreatedAt = CarryAt(cd), AltinCikis = gold, Model = $"{y} yılı Altın (gr) borcu devri" });
+        else if (gold < -0.0004m)
+            v.Payments.Add(new Payment { Id = CarryGoldId, CustomerId = c.Id, Customer = v, Date = cd, CreatedAt = CarryAt(cd), Kind = null, PayType = OdemeTuru.Gram, Gram = -gold, Amount = 0m, Note = $"{y} yılı Altın (gr) alacağı devri" });
+        return v;
+    }
+
+    /// <summary>Kasa tablosunun devir satırları: kasa (nakit) devri ve bilgi için müşteri alacakları devri ($ ve gr).</summary>
+    public static List<Movement> KasaCarryRows(KasaTotals t, PeriodSel per)
+    {
+        var list = new List<Movement>();
+        if (per.From is not { } from) return list;
+        var y = per.CarryYear!.Value;
+        var cd = per.CarryDate!.Value;
+        Movement Row(int id, string desc, decimal amt, string unit, bool credit) => new()
+        {
+            Type = MovementType.Payment, Id = id, Date = cd, CreatedAt = CarryAt(cd), IsCarry = true,
+            CustomerName = "Devir", Description = desc, CarryAmount = amt, CarryUnit = unit, CarryCredit = credit
+        };
+        list.Add(Row(CarryCashId, $"{y} yılı kasa devri (nakit)", t.CarryCash, "usd", t.CarryCash >= 0));
+        if (Math.Abs(t.CarryRest) > 0.004m)
+            list.Add(Row(CarryRestId, $"{y} yılı müşteri alacakları devri — Dolar ($) · bilgi, kasaya eklenmez", t.CarryRest, "usd", false));
+        if (Math.Abs(t.CarryGold) > 0.0004m)
+            list.Add(Row(CarryRestGoldId, $"{y} yılı müşteri alacakları devri — Altın (gr)", t.CarryGold, "gr", false));
+        return list;
     }
 
     // ---------------- Veri yükleme ----------------
@@ -283,6 +365,17 @@ public class LedgerService
             foreach (var r in c.Records)
             {
                 var g = RecGoldOut(r);
+                if (r.Id < 0)
+                {
+                    // Devir satırı (PeriodView): borç
+                    list.Add(new Movement
+                    {
+                        Type = MovementType.Debt, Id = r.Id, Date = r.Date, CreatedAt = r.CreatedAt, CustomerId = c.Id, CustomerName = c.Name,
+                        Description = r.Model, AmountUsd = r.Price ?? 0m, Gold = g, Cust = c, Rec = r, IsCarry = true,
+                        CarryAmount = r.Price ?? g, CarryUnit = r.Price != null ? "usd" : "gr"
+                    });
+                    continue;
+                }
                 list.Add(new Movement
                 {
                     Type = r.IsDebt ? MovementType.Debt : MovementType.Order,
@@ -303,6 +396,17 @@ public class LedgerService
             }
             foreach (var p in c.Payments)
             {
+                if (p.Id < 0)
+                {
+                    // Devir satırı (PeriodView): alacak
+                    list.Add(new Movement
+                    {
+                        Type = MovementType.Payment, Id = p.Id, Date = p.Date, CreatedAt = p.CreatedAt, CustomerId = c.Id, CustomerName = c.Name,
+                        Description = p.Note ?? "Devir", AmountUsd = p.Amount, PayUsd = PayUsd(p), Gold = -GoldPaid(p), Cust = c, Pay = p, IsCarry = true,
+                        CarryAmount = p.PayType == OdemeTuru.Gram ? (p.Gram ?? 0m) : p.Amount, CarryUnit = p.PayType == OdemeTuru.Gram ? "gr" : "usd", CarryCredit = true
+                    });
+                    continue;
+                }
                 list.Add(new Movement
                 {
                     Type = MovementType.Payment,

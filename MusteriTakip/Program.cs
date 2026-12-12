@@ -31,6 +31,7 @@ builder.Services.AddScoped<BackupService>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<TrashService>();
 builder.Services.AddScoped<ActivityService>();
+builder.Services.AddScoped<PeriodService>();
 // E-posta (müşteri girişi → "Mail Gönder"): appsettings.json → "Mail" bölümü
 builder.Services.Configure<MailOptions>(builder.Configuration.GetSection("Mail"));
 builder.Services.AddScoped<MailService>();
@@ -132,7 +133,11 @@ IF COL_LENGTH('Settings', 'BackupMailTo') IS NULL
         BackupMailSince datetime2 NULL,
         BackupMailOkAt datetime2 NULL,
         BackupMailTryAt datetime2 NULL,
-        BackupMailError nvarchar(500) NULL;");
+        BackupMailError nvarchar(500) NULL;
+IF COL_LENGTH('Settings', 'ClosedYear') IS NULL
+    ALTER TABLE Settings ADD ClosedYear int NULL, PrevClosedYear int NULL;
+IF COL_LENGTH('Customers', 'LastModelNo') IS NULL
+    ALTER TABLE Customers ADD LastModelNo int NULL;");
     }
 }
 

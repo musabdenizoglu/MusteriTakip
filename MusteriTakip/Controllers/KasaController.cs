@@ -12,7 +12,8 @@ public class KasaController : Controller
     private readonly LedgerService _ledger;
     private readonly SettingsService _settings;
     private readonly MusteriTakip.Data.AppDbContext _db;
-    public KasaController(LedgerService ledger, SettingsService settings, MusteriTakip.Data.AppDbContext db) { _ledger = ledger; _settings = settings; _db = db; }
+    private readonly PeriodService _period;
+    public KasaController(LedgerService ledger, SettingsService settings, MusteriTakip.Data.AppDbContext db, PeriodService period) { _ledger = ledger; _settings = settings; _db = db; _period = period; }
 
     // ---------------- Seçilen kasa hareketleri: PDF / JPG / silme (HTML: kasaStatement, deleteKasaSelected) ----------------
 
@@ -78,9 +79,10 @@ public class KasaController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    public async Task<IActionResult> Index(string? q, string? period)
+    public async Task<IActionResult> Index(string? q, string? period, string? year)
     {
-        var (items, totals) = await LoadAsync(q, period);
+        var per = await _period.ResolveAsync(year);
+        var (items, totals) = await LoadAsync(q, period, per);
         var vm = new KasaVm
         {
             Totals = totals,
@@ -90,15 +92,17 @@ public class KasaController : Controller
             Filtered = !string.IsNullOrWhiteSpace(q) || !string.IsNullOrEmpty(period),
             SumDebt = items.Where(i => i.Type is MovementType.Order or MovementType.Debt).Sum(i => i.AmountUsd),
             SumPay = items.Where(i => i.Type == MovementType.Payment).Sum(i => i.CashUsd),
-            SumExpense = items.Where(i => i.Type == MovementType.Expense).Sum(i => i.AmountUsd)
+            SumExpense = items.Where(i => i.Type == MovementType.Expense).Sum(i => i.AmountUsd),
+            Year = per,
+            CarryRows = LedgerService.KasaCarryRows(totals, per)
         };
         return View(vm);
     }
 
     /// <summary>Hareketleri Excel dosyasına aktar (filtre uygulanmış hali).</summary>
-    public async Task<IActionResult> Excel(string? q, string? period)
+    public async Task<IActionResult> Excel(string? q, string? period, string? year)
     {
-        var (items, _) = await LoadAsync(q, period);
+        var (items, _) = await LoadAsync(q, period, await _period.ResolveAsync(year));
         using var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("Hareketler");
         string[] head = { "Tarih", "Tür", "Müşteri / Gider", "Kod", "Açıklama", "Tutar ($)", "Kasaya giren ($)", "TL (₺)", "Altın (gr)" };
@@ -127,12 +131,13 @@ public class KasaController : Controller
         return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"kasa-hareketleri-{Dates.Today:yyyy-MM-dd}.xlsx");
     }
 
-    private async Task<(List<Movement> items, KasaTotals totals)> LoadAsync(string? q, string? period)
+    private async Task<(List<Movement> items, KasaTotals totals)> LoadAsync(string? q, string? period, PeriodSel per)
     {
         var customers = await _ledger.LoadCustomersAsync();
         var expenses = await _ledger.LoadExpensesAsync();
-        var totals = LedgerService.Kasa(customers, expenses);
-        IEnumerable<Movement> items = LedgerService.Movements(customers, expenses);
+        var totals = LedgerService.Kasa(customers, expenses, per);
+        // Sene sonu devri yapıldıysa yalnız seçilen dönemin hareketleri (devir satırları ayrıca: KasaCarryRows)
+        IEnumerable<Movement> items = LedgerService.Movements(customers, expenses).Where(m => per.Contains(m.Date));
 
         var range = Dates.Period(period);
         if (range != null) items = items.Where(m => m.Date >= range.Value.from && m.Date <= range.Value.to);

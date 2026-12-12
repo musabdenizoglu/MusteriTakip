@@ -126,6 +126,46 @@ public class BackupMailService
         return (ok, message);
     }
 
+    /// <summary>
+    /// Arşiv / sene sonu devri dosyasını ayarlardaki yedek adresine zip olarak gönderir (günlük yedeğin durum bilgisini değiştirmez).
+    /// Adres ya da e-posta ayarı yoksa gönderilmez; sonuç mesajı döner, hareket kayıtlarına yazılır.
+    /// </summary>
+    public async Task<(bool ok, string message)> SendFileAsync(string title, string jsonName, byte[] json, string note, CancellationToken ct = default)
+    {
+        var s = await _settings.GetAsync();
+        var to = s.BackupMailTo?.Trim();
+        if (!ValidAddress(to)) return (false, "E-posta adresi ayarlanmadığı için gönderilmedi (Yedekleme → E-postayla gönder).");
+        if (!_mail.IsConfigured) return (false, "E-posta (SMTP) ayarları yapılmadığı için gönderilmedi.");
+        bool ok; string message;
+        try
+        {
+            var zip = Zip(json, jsonName);
+            if (zip.LongLength > MaxZipBytes)
+                throw new InvalidOperationException($"Dosya çok büyük ({Mb(zip.LongLength)}); e-postayla gönderilemedi. Sunucudaki arşiv klasöründe duruyor.");
+            var shop = string.IsNullOrWhiteSpace(s.ShopName) ? "Müşteri Takip" : s.ShopName!;
+            var when = DateTime.Now.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+            string H(string x) => WebUtility.HtmlEncode(x);
+            var html = $@"<div style=""font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222;line-height:1.5"">
+<p><b>{H(shop)}</b> · {H(title)} ektedir ({H(when)}, {H(Mb(zip.LongLength))} zip).</p>
+<p>{H(note)}</p>
+<p style=""color:#666"">Müşteri şifreleri, giriş bilgileri ve izinleri bu dosyada yoktur. Dosyanın bir kopyası sunucudaki arşiv klasöründe de saklanır.</p>
+</div>";
+            await _mail.SendAsync(to!, $"{shop} · {title} {when}", html, shop,
+                new[] { new MailAttachment(Path.ChangeExtension(jsonName, ".zip"), zip, "application/zip") });
+            ok = true;
+            message = $"{to} adresine e-postayla gönderildi.";
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Arşiv e-postası gönderilemedi");
+            ok = false;
+            message = "E-postayla gönderilemedi: " + Friendly(ex);
+        }
+        _act.Add(ActivityCat.File, $"{title} e-postası " + (ok ? $"gönderildi: {to}" : $"gönderilemedi: {to}"), bad: !ok);
+        await _db.SaveChangesAsync(ct);
+        return (ok, message);
+    }
+
     static byte[] Zip(byte[] json, string entryName)
     {
         using var ms = new MemoryStream();
