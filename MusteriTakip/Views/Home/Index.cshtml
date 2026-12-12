@@ -179,12 +179,13 @@
                         mtHide(h, !any);
                     });
                 }
-                // Arama sonucu boş → "Sonuç bulunamadı" (kartın ortasında); hiç kayıt yoksa asıl mesaj
+                // Arama sonucu boş → "Sonuç bulunamadı"; hiç kayıt yoksa asıl mesaj. İki görünümde de
+                // liste boşken tablo gizlenir, bilgilendirme mesajı kartın ortasında durur.
                 var nf = q.length > 0 && rows.length > 0 && !shown;
-                if (m === 'timeline' && !shown && !nf) list.innerHTML = '<div class="tl-empty">Hareket yok</div>';
-                mtHide(list, nf || (m === 'classic' && !rows.length));
+                var none = nf || !rows.length;
+                mtHide(list, none);
                 mtEmptyNf('homeRecentEmptyNote', nf);
-                empty.style.display = (nf || (m === 'classic' && !rows.length)) ? 'block' : 'none';
+                empty.style.display = none ? 'block' : 'none';
             }
             btn.addEventListener('click', function () { try { localStorage.setItem('mt_home_recent', mode() === 'classic' ? 'timeline' : 'classic'); } catch (e) { } render(); });
             inp.addEventListener('input', render);
