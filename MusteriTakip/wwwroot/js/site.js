@@ -192,6 +192,34 @@ window.mtHide = function (el, hide) {
         okRun(rows.length ? OK_DUR : 4000, function (a) { parts.forEach(function (x) { x.frame(a); }); }, function () { parts.forEach(function (x) { x.end(); }); });
     };
     window.mtOkPulse(document.querySelector('.flash.ok'), document.body.dataset.editedRec);
+
+    // Hata balonu (mvc.css .flash.err): yukarıdan kayarak açılır, metnin uzunluğuna göre birkaç saniye kalır,
+    // sonra solup yukarı kayarak kapanır. Tıklayınca hemen kapanır. Sayfayı kaydırmaz, yer kaplamaz.
+    window.mtErrPulse = function (flash) {
+        if (!flash || flash.dataset.pulse) return;
+        flash.dataset.pulse = '1';
+        var IN = 260, OUT = 420, hold = Math.min(6000, 3000 + 30 * (flash.textContent || '').trim().length);
+        var t0 = performance.now(), closing = 0, done = false;
+        function set(a, y) { flash.style.opacity = a.toFixed(3); flash.style.transform = 'translate(-50%,' + y.toFixed(1) + 'px)'; }
+        function ease(p) { return 1 - Math.pow(1 - p, 3); }
+        set(0, -14);
+        flash.addEventListener('click', function () { if (!closing) closing = performance.now(); });
+        (function step(now) {
+            if (done) return;
+            now = now || t0;
+            if (!closing && now - t0 >= IN + hold) closing = now;
+            if (closing) {
+                var q = Math.min(1, (now - closing) / OUT);
+                set(1 - q * q, -10 * q);
+                if (q >= 1) { done = true; flash.remove(); return; }
+            } else {
+                var p = Math.min(1, (now - t0) / IN), e = ease(p);
+                set(e, -14 * (1 - e));
+            }
+            requestAnimationFrame(step);
+        })();
+    };
+    window.mtErrPulse(document.querySelector('.home-content > .flash.err'));
     // Kullanıcı menüsü (sağ üst)
     var fmUser = $('#fmUser');
     if (fmUser) {
@@ -1697,7 +1725,7 @@ window.mtHide = function (el, hide) {
             }
             // Bilgi mesajı (Geri alındı / Kalıcı olarak silindi / hata)
             var fl = doc.querySelector('.flash'), host = document.querySelector('.home-content');
-            if (fl && host) { $$('.flash', host).forEach(function (x) { x.remove(); }); host.insertBefore(fl, host.firstChild); if (fl.classList.contains('ok')) window.mtOkPulse(fl); }
+            if (fl && host) { $$('.flash', host).forEach(function (x) { x.remove(); }); host.insertBefore(fl, host.firstChild); if (fl.classList.contains('ok')) window.mtOkPulse(fl); else window.mtErrPulse(fl); }
         } catch (err) { HTMLFormElement.prototype.submit.call(f); }
         finally { f.__busy = false; btns.forEach(function (b) { b.disabled = false; }); }
     });
@@ -2168,13 +2196,38 @@ window.mtHide = function (el, hide) {
         var bmAuto = $id('bmAuto'), bmTimeWrap = $id('bmTimeWrap');
         var bmSync = function () { bmTimeWrap.style.display = bmAuto.checked ? '' : 'none'; };
         bmAuto.addEventListener('change', bmSync); bmSync();
-        bmForm.addEventListener('submit', function (e) {
-            var b = e.submitter, send = $id('bmSend'), save = $id('bmSave');
-            if (bmForm.dataset.busy) { e.preventDefault(); return; }   // çift tıklamada iki kez gönderilmesin
-            bmForm.dataset.busy = '1';
-            // Düğmeler devre dışı kalınca adları formla gitmez; tıklanan düğmenin hedefi formaction ile zaten belli
-            setTimeout(function () { send.disabled = true; save.disabled = true; }, 0);
+        // Sonuç balonu: sayfanın üstünde, mevcut balon düzeniyle (mvc.css .flash.ok / .flash.err)
+        var bmFlash = function (ok, msg) {
+            var host = document.querySelector('.home-content'); if (!host) { toast(msg); return; }
+            // (Bu bölümde $$ tanımlı değil: querySelectorAll doğrudan kullanılır)
+            Array.prototype.forEach.call(host.querySelectorAll('.flash'), function (x) { x.remove(); });
+            var f = document.createElement('div');
+            f.className = 'flash ' + (ok ? 'ok' : 'err'); f.setAttribute('role', ok ? 'status' : 'alert'); f.textContent = msg;
+            host.insertBefore(f, host.firstChild);
+            if (ok) window.mtOkPulse(f); else window.mtErrPulse(f);
+        };
+        // Kaydet / Şimdi gönder arka planda gönderilir: sayfa yenilenmez (yenilenince sayfa yanıp sönüyordu)
+        bmForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (bmForm.dataset.busy) return;   // çift tıklamada iki kez gönderilmesin
+            var send = $id('bmSend'), save = $id('bmSave'), b = e.submitter || save, label = send.textContent;
+            var url = b.getAttribute('formaction') || bmForm.getAttribute('action');
+            var fd = new FormData(bmForm);
+            bmForm.dataset.busy = '1'; send.disabled = true; save.disabled = true;
             if (b === send) send.textContent = '✉ Gönderiliyor…';
+            try {
+                var res = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                var ct = res.headers.get('content-type') || '';
+                if (!res.ok || ct.indexOf('json') < 0) throw new Error(String(res.status));
+                var r = await res.json();
+                var st = $id('bmStatus');
+                if (st && r.status != null) { st.textContent = r.status; st.classList.toggle('bm-bad', !!r.failed); }
+                bmFlash(!!r.ok, r.message || (r.ok ? 'Kaydedildi.' : 'İşlem yapılamadı.'));
+            } catch (err) {
+                bmFlash(false, 'İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.');
+            } finally {
+                delete bmForm.dataset.busy; send.disabled = false; save.disabled = false; send.textContent = label;
+            }
         });
     }
 

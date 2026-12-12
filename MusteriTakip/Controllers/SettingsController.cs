@@ -126,10 +126,9 @@ public class SettingsController : Controller
     public async Task<IActionResult> SaveBackupMail(string? to, bool auto, string? time)
     {
         var err = await ApplyBackupMailAsync(to, auto, time);
-        if (err != null) TempData["Error"] = err;
-        else TempData["Ok"] = auto ? "E-posta yedeği ayarlandı: her gün " + BackupMailService.ParseTime(time).ToString("HH:mm", CultureInfo.InvariantCulture) + "'de gönderilecek."
-                                   : "E-posta yedeği ayarları kaydedildi.";
-        return Back("store");
+        return await BackupMailResult(err == null, err ?? (auto
+            ? "E-posta yedeği ayarlandı: her gün " + BackupMailService.ParseTime(time).ToString("HH:mm", CultureInfo.InvariantCulture) + "'de gönderilecek."
+            : "E-posta yedeği ayarları kaydedildi."));
     }
 
     /// <summary>"Şimdi gönder": formdaki ayarlar kaydedilir, yedek hemen gönderilir.</summary>
@@ -137,8 +136,20 @@ public class SettingsController : Controller
     public async Task<IActionResult> SendBackupMail(string? to, bool auto, string? time)
     {
         var err = await ApplyBackupMailAsync(to, auto, time);
-        if (err != null) { TempData["Error"] = err; return Back("store"); }
+        if (err != null) return await BackupMailResult(false, err);
         var (ok, message) = await _bkMail.SendAsync(auto: false);
+        return await BackupMailResult(ok, message);
+    }
+
+    /// <summary>Sayfa arka planda gönderdiyse (site.js) JSON döner: sayfa yenilenmeden balon ve durum satırı güncellenir.
+    /// JS yoksa eskisi gibi Ayarlar'a dönülür.</summary>
+    async Task<IActionResult> BackupMailResult(bool ok, string message)
+    {
+        if (Request.Headers.XRequestedWith == "XMLHttpRequest")
+        {
+            var s = await _settings.GetAsync();
+            return Json(new { ok, message, status = BackupMailStatus(s), failed = StaleError(s) == false });
+        }
         TempData[ok ? "Ok" : "Error"] = message;
         return Back("store");
     }

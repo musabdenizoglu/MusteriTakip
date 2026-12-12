@@ -44,13 +44,19 @@ html[data-theme="dark"] .flash.err { background: rgba(178, 59, 59, .18); border-
 .flash.out { opacity: 0; transform: translateY(-8px); height: 0 !important; margin: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
 /* Başarı mesajı balon: ekranın üst ortasında, içeriğin üstünde durur; yer kaplamaz, sayfayı kaydırmaz.
    Genişlik metne göre (eski kutu ölçüsü); solma site.js (mtOkPulse) ile satır vurgusuyla birlikte yapılır. */
-.flash.ok {
+.flash.ok, .flash.err {
     position: fixed; top: 16px; left: 50%; z-index: 10050;
     width: max-content; min-width: min(420px, calc(100vw - 32px)); max-width: min(640px, calc(100vw - 32px));
     padding: 10px 32px; text-align: center; display: flex; align-items: center; justify-content: center;
     margin: 0; transform: translateX(-50%); transition: none;
     box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
 }
+/* Hata balonu: aynı yerde, yukarıdan kayarak açılır ve kısa süre sonra kendiliğinden kapanır (site.js mtErrPulse).
+   Uzun hata metinleri birkaç satıra bölünür; tıklayınca hemen kapanır. (Müşteri sayfası kendi kurallarını kullanır.) */
+.flash.err { cursor: pointer; text-wrap: balance; box-shadow: 0 8px 24px rgba(155, 44, 44, .18); }
+/* Yönetici ekranında balon gizli başlar, site.js (mtErrPulse) kaydırarak açar. Böylece sayfa yüklenirken önce tam
+   görünüp sonra kaybolup yeniden açılmaz (yanıp sönme). Müşteri sayfasında (html.pt) site.js yok, orada gizlenmez. */
+html:not(.pt) .home-content > .flash.err { opacity: 0; transform: translate(-50%, -14px); }
 
 /* Sunucuda çizilen satırlar: tıklanabilir satır bağlantısı */
 a.rec-row, a.hist-row { color: inherit; text-decoration: none; }
