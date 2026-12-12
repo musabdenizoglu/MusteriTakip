@@ -123,6 +123,11 @@ html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#panelAyarlar [data
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#panelAyarlar [data-card="trash"], #trashModal) :is(.tr-restore, .tr-del, .tr-empty):hover { background: var(--fm-blue-d) !important; border-color: var(--fm-blue-d) !important; color: #fff !important; }
 #trashModal .trash-list { max-height: min(60vh, 520px); }
 #trashModal .sc-actions { justify-content: flex-end; }
+/* Admin Paneli → Çöp Kutusu kartı: "Çöp kutusunu boşalt" başlıkla aynı hizada, sağda (açılır okun solunda); kart kapalıyken gizli.
+   Yükseklik başlık bandına eşit (16px üst/alt boşluk + başlığın satır yüksekliği), düğme dikeyde ortalanır. */
+#panelAyarlar > .card.acc[data-card="trash"] .tr-empty-f { position: absolute; top: 0; right: 44px; margin: 0; font-size: 1.22rem; height: calc(32px + 1lh); align-items: center; z-index: 1; }
+#panelAyarlar > .card.acc[data-card="trash"] .tr-empty-f .tr-empty { margin: 0; }
+#panelAyarlar > .card.acc[data-card="trash"]:not(.open) .tr-empty-f { display: none; }
 /* Çöp kutusu: "…" ile kesilen yazının tamamı — fareyle balon (.tr-tip), dokununca satırda açılır (.full) */
 .trash-row .tr-t.cut { cursor: help; }
 .trash-row .tr-t.full { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }

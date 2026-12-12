@@ -27,5 +27,5 @@
 </div>
 @if (Model.Count > 0)
 {
-    <form method="post" asp-controller="Trash" asp-action="Empty" class="sc-actions" data-confirm="Çöp kutusundaki her şey kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-confirm-ok="Çöp kutusunu boşalt"><input type="hidden" name="returnUrl" value="@back" /><button type="submit" class="btn secondary settings-save tr-empty">Çöp kutusunu boşalt</button></form>
+    <form method="post" asp-controller="Trash" asp-action="Empty" class="sc-actions tr-empty-f" data-confirm="Çöp kutusundaki her şey kalıcı olarak silinsin mi? Bu işlem geri alınamaz." data-confirm-ok="Çöp kutusunu boşalt"><input type="hidden" name="returnUrl" value="@back" /><button type="submit" class="btn secondary settings-save tr-empty">Çöp kutusunu boşalt</button></form>
 }
