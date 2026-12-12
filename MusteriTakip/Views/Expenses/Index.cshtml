@@ -14,6 +14,7 @@
 
     </div>
     <div class="exp-split">
+    <div class="exp-left">
     @* "Gider Ekle" kartı: listenin solunda sürekli açık; kayıt sayfa yenilenmeden yapılır, sonra kart boş hâline döner.
        Listede ✎ Düzenle'ye basılınca gider bu kartta düzenlenir (başlık "Gideri Düzenle", düğme "Kaydet"; çevre bulanıklaşır). *@
     <div class="card exp-card exp-side-card" id="expSideCard" data-inline-form>
@@ -26,12 +27,24 @@
             <partial name="_ExpenseForm" model="Model" />
         </div>
     </div>
+    @* Toplam gider kartı: listede görünen dönemin toplamı. Sene sonu devrinden sonra açık dönem
+       yalnız yeni yılın giderlerini içerdiği için yeni yılda sıfırdan başlar. Kayıt/silme sonrası sayfa yenilenmeden güncellenir. *@
+    @{ var noRate = Model.Items.Count(e => LedgerService.ExpenseUsd(e) == null); }
+    <div class="card exp-total-card" id="expTotalCard" data-sync>
+        <div class="exp-total-head">
+            <h2>Toplam Gider</h2>
+            <span class="exp-total-per">@Model.Year.Label</span>
+        </div>
+        <div class="exp-total-tl">@Fmt.Tl(Model.TotalTl)</div>
+        <div class="exp-total-usd">@Fmt.Usd(Model.TotalUsd)</div>
+        <div class="exp-total-sub">
+            @Model.Items.Count gider@(noRate > 0 ? $" · {noRate} giderde kur girilmedi ($ toplamına katılmadı)" : "")
+        </div>
+    </div>
+    </div>
     <div class="card activity-card exp-list-card">
-        <div class="records-head exp-head kasa-head head-btns-row"><h2>Giderler</h2><div class="kasa-head-btns"><partial name="_TrashBtn" model="@("qa")" /></div></div>
-        @if (Model.Year.ClosedYear != null)
-        {
-            <div class="exp-year"><partial name="_YearSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "expYear" }' /></div>
-        }
+        <div class="records-head exp-head kasa-head head-btns-row"><h2>Giderler</h2><div class="kasa-head-btns">@if (Model.Year.ClosedYear != null)
+            {<div class="exp-year"><partial name="_YearSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "expYear" }' /></div>}<partial name="_TrashBtn" model="@("qa")" /></div></div>
         @* Seçim çubuğu (Kasa'daki gibi): Tümünü seç · sayaç · Seçimi temizle · Seçilenleri sil *@
         <div id="expSelBar" class="hist-selbar" hidden="@(Model.Items.Count == 0)">
             <label class="hsel"><input type="checkbox" id="expSelAll" aria-label="Tümünü seç"> <span>Tümünü seç</span></label>

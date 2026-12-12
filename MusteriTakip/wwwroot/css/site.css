@@ -373,7 +373,8 @@
   /* Giderler: liste kartı daraltıldı, yanında sürekli açık "Gider Ekle" kartı */
   .exp-split{display:flex; gap:16px; align-items:flex-start;}
   .exp-split > .exp-list-card{flex:1 1 auto; min-width:0; margin:0 !important;}
-  .exp-split > .exp-side-card{flex:0 0 460px; min-width:0; margin:0 !important; box-sizing:border-box;}
+  .exp-split > .exp-left{flex:0 0 460px; min-width:0; display:flex; flex-direction:column; gap:16px;}
+  .exp-left > .card{margin:0 !important; box-sizing:border-box; min-width:0;}
   .exp-side-card .exp-quick-tag input.exp-date{flex:0 0 150px; width:150px;}
   /* Düzenleme: kart dışı bulanık, kart öne çıkar; ✕ yalnız düzenlemede görünür */
   #expSideCard:not(.editing) .exp-edit-x{display:none;}
@@ -383,15 +384,17 @@
   /* Kart dışını örten katman: Yeni Sipariş penceresinin arka planıyla aynı (karartma + bulanıklık + doygunluk);
      kartın yeri clip-path ile boş bırakılır (site.js: expShade) */
   #expEditShade{position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.55); -webkit-backdrop-filter:blur(5px) saturate(.9); backdrop-filter:blur(5px) saturate(.9); animation:mtBg .18s ease both;}
-  @media (max-width:1200px){ .exp-split > .exp-side-card{flex-basis:400px;} }
-  @media (max-width:1000px){ .exp-split > .exp-side-card{flex-basis:340px;} }
+  @media (max-width:1200px){ .exp-split > .exp-left{flex-basis:400px;} }
+  @media (max-width:1000px){ .exp-split > .exp-left{flex-basis:340px;} }
   @media (min-width:761px){
     /* Sayfa kaymaz; fare tekerleği yalnızca Giderler listesinde çalışır */
     html:has(.home-content.exp-mode), html:has(.home-content.exp-mode) body{overflow:hidden;}
     .home-content.exp-mode{overflow:hidden;}
     .home-content.exp-mode #panelGiderler > .exp-split{flex:1 1 auto; min-height:0; align-items:stretch;}
     .home-content.exp-mode .exp-split > .exp-list-card{min-height:200px; display:flex; flex-direction:column; margin-bottom:0;}
-    .home-content.exp-mode .exp-split > .exp-side-card{align-self:flex-start; max-height:100%; overflow-y:auto; overscroll-behavior:contain;}
+    .home-content.exp-mode .exp-split > .exp-left{align-self:flex-start; max-height:100%; min-height:0;}
+    .home-content.exp-mode .exp-left > .exp-side-card{flex:0 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;}
+    .home-content.exp-mode .exp-left > .exp-total-card{flex:0 0 auto;}
   }
   @media (max-width:760px){
     .exp-split{display:block;}
@@ -4352,3 +4355,27 @@ html body #kasaList .hist-row.carry-row > .cust.cust-carry{text-align:left !impo
 html body .carry-pos{color:#2E7D4F; font-weight:700;}
 html body .carry-neg{color:var(--danger); font-weight:700;}
 html body .devir-info{margin:6px 0 0; font-size:.82rem; font-weight:600;}
+
+/* ---- Giderler: Yıl kutusu başlıkta, çöp kutusunun solunda; renkleri diğer kutularla (Kasa · Dönem) aynı ---- */
+html body .exp-head .kasa-head-btns{display:flex; align-items:center; gap:10px;}
+html body .exp-head .exp-year{display:flex; margin:0 !important;}
+html body .exp-head .exp-year .year-sel{flex-direction:row !important; align-items:center !important; gap:8px !important;}
+html body .exp-head .exp-year .year-sel label{font-size:.95rem !important; font-weight:700 !important; color:var(--ink) !important;}
+html body .exp-head .exp-year .year-sel select#expYear{height:36px !important; min-width:150px; border-radius:10px; border:1px solid var(--line); padding:0 26px 0 10px !important; font-size:.9rem !important; font-weight:700 !important; color:var(--ink) !important;}
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw) body select#expYear{background-color:#fef9e9 !important; border-color:#e8d9a0 !important;}
+html:not([data-skin]) body select#expYear{background-color:var(--bg,#f3f0e8) !important; border-color:var(--line,#ddd6c6) !important;}
+html[data-skin][data-theme="dark"]:not(.zz):not(.zy):not(.zx):not(.zw) body select#expYear{background-color:rgba(230,190,70,.06) !important; border-color:rgba(230,195,90,.4) !important;}
+@media (prefers-color-scheme: dark){html[data-skin]:not([data-theme="light"]):not(.zz):not(.zy):not(.zx):not(.zw) body select#expYear{background-color:rgba(230,190,70,.06) !important; border-color:rgba(230,195,90,.4) !important;}}
+
+/* ---- Giderler: Gider Ekle kartının altındaki Toplam Gider kartı ---- */
+.exp-total-card{padding:16px 20px !important;}
+.exp-total-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px;}
+.exp-total-head h2{margin:0 !important; font-size:1.05rem;}
+.exp-total-per{font-size:.82rem; font-weight:600; color:var(--ink-soft); white-space:nowrap;}
+.exp-total-tl{font-size:1.7rem; font-weight:800; color:var(--gider, #b8453a); line-height:1.15; font-variant-numeric:tabular-nums;}
+.exp-total-usd{font-size:1.05rem; font-weight:700; color:var(--ink); margin-top:2px; font-variant-numeric:tabular-nums;}
+.exp-total-sub{font-size:.8rem; color:var(--ink-soft); margin-top:6px;}
+
+/* ---- Giderler boşken: tablo alanı gizlenir, yalnız başlık kalır; bilgilendirme mesajı kartın ortasında ---- */
+html body .exp-list-card:has(> #expenseEmptyNote:not([hidden])) :is(#expenseList, #expenseListHead, #expSelBar){display:none !important;}
+html body .exp-list-card > #expenseEmptyNote:not([hidden]){flex:1 1 auto; display:flex !important; align-items:center; justify-content:center; margin:0 !important; padding:24px 16px !important; min-height:240px; background:transparent !important; border:0 !important;}
