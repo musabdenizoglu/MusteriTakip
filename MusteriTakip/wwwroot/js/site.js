@@ -6,6 +6,48 @@ window.mtHide = function (el, hide) {
     el.hidden = !!hide;
     if (hide) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display');
 };
+// ---- periodSel: Dönem kutusu (_PeriodSelect) ----
+// "y:2026" / "y:all" seçilince sayfa o yılla yeniden açılır. Hızlı süzme (bu ay, geçen ay, bu yıl, geçen yıl) yüklü dönemin
+// dışındaysa (ör. açık dönemdeyken "Geçen yıl" = kapanmış yıl) sayfa önce o yılla açılır, süzme ?per= ile sonra uygulanır.
+// Yüklü dönemin içindeyse sayfanın kendi süzmesi çalışır (bu dinleyici yakalama aşamasında önce çalışır).
+(function () {
+    function rangeYear(v) {
+        var d = new Date(), y = d.getFullYear();
+        if (v === 'm1') return new Date(y, d.getMonth() - 1, 1).getFullYear();
+        return v === 'y1' ? y - 1 : y;
+    }
+    function go(e, year, per) {
+        e.stopImmediatePropagation();
+        var u = new URL(location.href);
+        if (year) u.searchParams.set('year', year); else u.searchParams.delete('year');
+        if (per) u.searchParams.set('per', per); else u.searchParams.delete('per');
+        u.searchParams.delete('period');   // kasanın eski sunucu süzmesi (?period=) yeni yılda kalmasın
+        location.href = u.toString();
+    }
+    function remember(per) {
+        var u = new URL(location.href);
+        if (per) u.searchParams.set('per', per); else u.searchParams.delete('per');
+        history.replaceState(history.state, '', u);
+    }
+    document.addEventListener('change', function (e) {
+        var s = e.target;
+        if (!s || !s.matches || !s.matches('select[data-period-sel]')) return;
+        var v = s.value, key = s.dataset.key || '', closed = parseInt(s.dataset.closed, 10);
+        if (v.indexOf('y:') === 0) return go(e, v.slice(2), null);
+        if (!v) { if (key) return go(e, '', null); remember(''); return; }
+        if (!isNaN(closed) && key !== 'all') {
+            var ry = rangeYear(v), target = ry <= closed ? String(ry) : '';
+            if (target !== key) return go(e, target, v);
+        }
+        remember(v);
+    }, true);
+    // ?per= ile açıldıysa sayfanın süzmesi de çalışsın
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('select[data-period-sel]').forEach(function (s) {
+            if (/^[my][01]$/.test(s.value)) s.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    });
+})();
 (function () {
     'use strict';
     var $ = function (s, r) { return (r || document).querySelector(s); };

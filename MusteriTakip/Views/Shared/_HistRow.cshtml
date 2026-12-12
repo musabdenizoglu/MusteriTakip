@@ -51,12 +51,14 @@
         <span class="hsel-cell hsel-none"></span>
         @if (kasa)
         {
-            <span class="bd-wrap"><span class="badge carry">Devir</span></span>
-            <span class="cust">Devir</span>
+            @* Tür sütunu: müşteri hesap hareketlerindeki gibi etiket (mcode) görünümünde "Devir" *@
+            <span class="bd-wrap"><span class="mcode mc-tur mc-carry" title="Sene sonu devri">Devir</span></span>
+            <span class="cust cust-carry" title="Devir (müşteriye ait değil)">—</span>
         }
         else
         {
-            <span class="bd-wrap"><span class="badge carry rz" title="Devir">DV</span></span>
+            @* Tür sütunu: Model Kodu sütunundaki etiket (mcode) görünümünde "Devir" *@
+            <span class="bd-wrap"><span class="mcode mc-tur mc-carry" title="Sene sonu devri">Devir</span></span>
             <span class="hist-code"><span class="hc-in"><span class="mcode-none">—</span></span></span>
             <span class="hist-cust">@m.CustomerName</span>
         }

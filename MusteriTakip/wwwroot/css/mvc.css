@@ -130,6 +130,10 @@ html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#panelAyarlar [data
 .tr-tip.on { opacity: 1; transform: none; }
 #panelAyarlar .reset-actions form { display: flex; }
 #panelAyarlar .store-row form { display: contents; }
+/* Arşiv satırı: yıl kutusu ile butonlar aynı yükseklikte ve dikey ortalı */
+html body #panelAyarlar .store-row { display: flex; align-items: center; }
+html body #panelAyarlar .store-row > select, html body #panelAyarlar .store-row > .btn, html body #panelAyarlar .store-row form > .btn { margin-top: 0 !important; margin-bottom: 0 !important; align-self: center; }
+html body #panelAyarlar .store-row > select#archYear { height: 40px !important; min-height: 0 !important; box-sizing: border-box; }
 /* Bu sürümün sayfa düzeni Kurumsal Mavi'ye göre hazırlandı: diğer temalar seçilemez */
 #panelAyarlar .theme-opt:disabled { opacity: .5; cursor: not-allowed; }
 #panelAyarlar .theme-opt:disabled:hover { border-color: var(--line); }

@@ -4343,6 +4343,12 @@ html body .hist-row.carry-row .carry-desc{font-weight:700;}
 html body .badge.carry{background:#8A6D1E !important; color:#fff !important; border-color:#8A6D1E !important;}
 html body .kind-tag.k-carry{background:rgba(196,150,40,.18) !important; color:#7A5E12 !important; border-color:rgba(196,150,40,.45) !important;}
 html[data-theme="dark"] body .kind-tag.k-carry{color:#E6C766 !important;}
+/* Müşteri hesap hareketleri ve kasa hareketleri: devir satırının Tür sütunu, Model Kodu etiketi (mcode) görünümünde */
+html body .carry-row .mcode.mc-carry{--k:#8A6D1E; background:color-mix(in srgb, var(--k) 16%, transparent) !important; color:var(--k) !important; border-color:color-mix(in srgb, var(--k) 40%, transparent) !important; margin:0; font-size:.74em; white-space:nowrap;}
+html[data-theme="dark"] body .carry-row .mcode.mc-carry{--k:#E6C766;}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body .carry-row .mcode.mc-carry{--k:#E6C766;}}
+/* Kasa: devir satırının müşteri sütunundaki çizgi, "Müşteri" başlığıyla soldan aynı hizada (başlık: 1px ayraç + 12px boşluk) */
+html body #kasaList .hist-row.carry-row > .cust.cust-carry{text-align:left !important; justify-content:flex-start !important; padding-left:12px !important; font-size:1.25em; font-weight:700; color:var(--ink-soft);}
 html body .carry-pos{color:#2E7D4F; font-weight:700;}
 html body .carry-neg{color:var(--danger); font-weight:700;}
 html body .devir-info{margin:6px 0 0; font-size:.82rem; font-weight:600;}
