@@ -26,31 +26,6 @@ public class CustomerSetupVm
     public string Password2 { get; set; } = "";
 }
 
-/// <summary>Yöneticinin müşteri girişi ayarları (Müşteriyi Düzenle sayfası).</summary>
-public class PortalSettingsVm
-{
-    public int CustomerId { get; set; }
-    public bool Enabled { get; set; }
-    public bool Records { get; set; } = true;
-    /// <summary>Sipariş geçmişi model ismi / açıklama ve fiyat olmadan.</summary>
-    public bool RecordsBasic { get; set; }
-    public bool Movements { get; set; } = true;
-    public bool Statement { get; set; } = true;
-    /// <summary>Bakiye limiti ($) ve altın bakiye limiti (gr): kalan borç buna ulaşınca indirme kapanır. Boş = sınır yok.</summary>
-    public decimal? LimitUsd { get; set; }
-    public decimal? LimitGold { get; set; }
-    /// <summary>Formda bilgi için: müşterinin şu anki kalan bakiyeleri.</summary>
-    public decimal RestUsd { get; set; }
-    public decimal RestGold { get; set; }
-    public bool HasPassword { get; set; }
-    public bool HasPhone { get; set; }
-    public DateTime? LastLogin { get; set; }
-    /// <summary>Doluysa şifre bununla değiştirilir.</summary>
-    [MaxLength(100)] public string? NewPassword { get; set; }
-    /// <summary>Şifreyi sil: müşteri giriş sayfasında yeniden oluşturur.</summary>
-    public bool ClearPassword { get; set; }
-}
-
 // ---------------- Müşteri Yönetimi (Admin Paneli) ----------------
 
 /// <summary>Hesaplar listesindeki bir satır.</summary>
@@ -297,9 +272,6 @@ public class CustomerFormVm
     public string? ImageData { get; set; }
     public string? ExistingImage { get; set; }
     public bool RemoveImage { get; set; }
-
-    /// <summary>Düzenlemede: müşteri girişi ayarları kartı.</summary>
-    public PortalSettingsVm? Portal { get; set; }
 }
 
 public class CustomerDetailsVm
