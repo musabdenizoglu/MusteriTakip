@@ -66,7 +66,7 @@ public class PortalController : Controller
         var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
         if (r == null || string.IsNullOrEmpty(r.DownloadUrl)) return RedirectToAction(nameof(Index));
         var title = (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + (!c.PortalRecords && c.PortalRecordsBasic ? "" : r.Model);
-        if (!c.PortalDownload)
+        if (!c.PortalDownload || !c.PortalFiles)
         {
             await _act.LogAsync(ActivityCat.File, $"Dosya indirmek istedi, indirme izni olmadığı için engellendi · {title}", c.Id, bad: true);
             TempData["Error"] = "Dosya indirme izniniz yok. Bilgi için işletmeyle iletişime geçin.";
@@ -191,7 +191,7 @@ public class PortalController : Controller
             ? c.Records.Where(x => want.Contains(x.Id) && !x.IsDebt && !string.IsNullOrEmpty(x.DownloadUrl))
                 .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt).ToList()
             : new List<OrderRecord>();
-        if (!c.PortalMail) return (false, NoMailMsg);
+        if (!c.PortalMail || !c.PortalFiles) return (false, NoMailMsg);
         if (want.Count == 0) return (false, "Lütfen dosyası gönderilecek siparişleri seçin.");
         if (recs.Count == 0) return (false, "Seçilen siparişlerde gönderilecek dosya yok.");
         // Bakiye limitine ulaşıldıysa linkler gönderilmez (sayfadaki düğmeler de kapalıdır)

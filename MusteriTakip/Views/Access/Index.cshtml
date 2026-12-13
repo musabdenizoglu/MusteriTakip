@@ -26,11 +26,11 @@
         var t = new List<string>();
         if (c.PortalRecords) t.Add(c.PortalPrices ? "Sipariş + fiyat" : "Sipariş");
         else if (c.PortalRecordsBasic) t.Add("Sipariş · sınırlı");
-        if (c.PortalMovements) t.Add("Bakiye");
-        if (c.PortalGold) t.Add("Altın");
+        if (c.PortalMovements) t.Add("Ödemeler");
+        if (c.PortalBalance) t.Add("Bakiye");
         if (c.PortalStatement) t.Add("Ekstre");
-        if (c.PortalDownload) t.Add("İndirme");
-        if (c.PortalMail) t.Add("E-posta");
+        if (c.PortalFiles && c.PortalDownload) t.Add("İndirme");
+        if (c.PortalFiles && c.PortalMail) t.Add("E-posta");
         return t;
     }
 }

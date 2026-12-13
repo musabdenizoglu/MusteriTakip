@@ -163,12 +163,16 @@ public class AccessController : Controller
         c.PortalEnabled = vm.Enabled;
         c.PortalUserName = un == "" ? null : un;
         c.Email = email == "" ? null : email;
-        c.PortalRecords = vm.Records == "full";
-        c.PortalRecordsBasic = vm.Records == "basic";
+        // Sipariş geçmişi: tam (model adı açık) ya da sınırlı (model adı / açıklama gizli); sayfa kapalıysa ikisi de kapalı
+        c.PortalRecords = vm.Records && vm.ModelName;
+        c.PortalRecordsBasic = vm.Records && !vm.ModelName;
         c.PortalPrices = vm.Prices;
-        c.PortalGold = vm.Gold;
+        c.PortalGold = true;   // altın bilgisi seçeneği kaldırıldı: her zaman görünür
         c.PortalMovements = vm.Movements;
+        c.PortalBalance = vm.Balance;
+        c.PortalNoZoom = vm.NoZoom;
         c.PortalStatement = vm.Statement;
+        c.PortalFiles = vm.Files;
         c.PortalDownload = vm.Download;
         c.PortalMail = vm.Mail;
         c.PortalLimitUsd = vm.LimitUsd is > 0 ? Math.Round(vm.LimitUsd.Value, 2) : null;
@@ -196,27 +200,49 @@ public class AccessController : Controller
         return Json(new { ok = true, on, msg = $"{c.Name}: giriş {(on ? "açıldı" : "kapatıldı")}." });
     }
 
+    /// <summary>Paneldeki "Müşteri neyi görür" yöntemlerinin tik değerleri (sırası: panel tikleri).
+    /// Tikler bunlardan birine uymazsa yöntem "Özel" görünür. Panel betiği de bu tabloyu kullanır.</summary>
+    public static readonly Dictionary<string, Dictionary<string, bool>> Modes = new()
+    {
+        ["full"] = new() { ["Records"] = true, ["Movements"] = true, ["Prices"] = true, ["ModelName"] = true, ["Balance"] = true, ["NoZoom"] = false, ["Statement"] = true, ["Files"] = true, ["Download"] = true, ["Mail"] = true },
+        ["basic"] = new() { ["Records"] = true, ["Movements"] = true, ["Prices"] = false, ["ModelName"] = false, ["Balance"] = true, ["NoZoom"] = true, ["Statement"] = false, ["Files"] = true, ["Download"] = true, ["Mail"] = true },
+        ["off"] = new() { ["Records"] = false, ["Movements"] = false, ["Prices"] = false, ["ModelName"] = false, ["Balance"] = false, ["NoZoom"] = true, ["Statement"] = false, ["Files"] = false, ["Download"] = false, ["Mail"] = false }
+    };
+
+    /// <summary>Müşterinin panel tik değerleri (Modes ile aynı anahtarlar).</summary>
+    public static Dictionary<string, bool> PanelValues(Customer c) => new()
+    {
+        ["Records"] = c.PortalOrders, ["Movements"] = c.PortalMovements, ["Prices"] = c.PortalPrices,
+        ["ModelName"] = c.PortalRecords,   // sipariş geçmişi kapalıysa da kapalı görünür (Kapalı yöntemine uysun)
+        ["Balance"] = c.PortalBalance, ["NoZoom"] = c.PortalNoZoom, ["Statement"] = c.PortalStatement,
+        ["Files"] = c.PortalFiles, ["Download"] = c.PortalDownload, ["Mail"] = c.PortalMail
+    };
+
+    public static string ModeOf(Dictionary<string, bool> v) =>
+        Modes.FirstOrDefault(m => m.Value.All(kv => v.TryGetValue(kv.Key, out var x) && x == kv.Value)).Key ?? "custom";
+
     /// <summary>Hazır yetki şablonları (toplu işlemde uygulanır).</summary>
     public static readonly (string Key, string Label, string Desc)[] Templates =
     {
-        ("full", "Tam erişim", "Sipariş geçmişi (fiyatlı), altın, bakiye ve ödemeler, ekstre, dosya indirme ve e-posta"),
-        ("balance", "Sadece bakiye", "Bakiye ve ödemeler, ekstre; sipariş geçmişi ve dosyalar kapalı"),
-        ("basic", "Sınırlı sipariş", "Sipariş geçmişi fiyatsız ve model adı olmadan, bakiye ve ödemeler, dosya indirme")
+        ("full", "Tam erişim", "Sipariş geçmişi (fiyatlı), ödemeler, bakiye, ekstre, dosyaları görüntüleme, indirme ve e-posta"),
+        ("balance", "Sadece bakiye", "Ödemeler, bakiye, ekstre; sipariş geçmişi ve dosyalar kapalı"),
+        ("basic", "Sınırlı sipariş", "Sipariş geçmişi fiyatsız ve model adı olmadan, ödemeler, bakiye, dosya indirme ve e-posta")
     };
 
     private static void ApplyTemplate(Customer c, string key)
     {
+        c.PortalGold = true;
         switch (key)
         {
             case "full":
-                c.PortalRecords = true; c.PortalRecordsBasic = false; c.PortalPrices = true; c.PortalGold = true;
-                c.PortalMovements = true; c.PortalStatement = true; c.PortalDownload = true; c.PortalMail = true; break;
+                c.PortalRecords = true; c.PortalRecordsBasic = false; c.PortalPrices = true; c.PortalMovements = true; c.PortalBalance = true;
+                c.PortalNoZoom = false; c.PortalStatement = true; c.PortalFiles = true; c.PortalDownload = true; c.PortalMail = true; break;
             case "balance":
-                c.PortalRecords = false; c.PortalRecordsBasic = false; c.PortalPrices = false; c.PortalGold = true;
-                c.PortalMovements = true; c.PortalStatement = true; c.PortalDownload = false; c.PortalMail = false; break;
+                c.PortalRecords = false; c.PortalRecordsBasic = false; c.PortalPrices = false; c.PortalMovements = true; c.PortalBalance = true;
+                c.PortalNoZoom = true; c.PortalStatement = true; c.PortalFiles = false; c.PortalDownload = false; c.PortalMail = false; break;
             case "basic":
-                c.PortalRecords = false; c.PortalRecordsBasic = true; c.PortalPrices = false; c.PortalGold = false;
-                c.PortalMovements = true; c.PortalStatement = false; c.PortalDownload = true; c.PortalMail = true; break;
+                c.PortalRecords = false; c.PortalRecordsBasic = true; c.PortalPrices = false; c.PortalMovements = true; c.PortalBalance = true;
+                c.PortalNoZoom = true; c.PortalStatement = false; c.PortalFiles = true; c.PortalDownload = true; c.PortalMail = true; break;
         }
     }
 
@@ -414,10 +440,10 @@ public class AccessController : Controller
     }
 
     // ---- Değişiklikleri cümle olarak yazmak için ----
-    private record Snap(bool En, string? User, string? Email, string Rec, bool Pr, bool Go, bool Mv, bool St, bool Dl, bool Ml, decimal? LUsd, decimal? LGold);
+    private record Snap(bool En, string? User, string? Email, string Rec, bool Pr, bool Mv, bool Bl, bool Nz, bool St, bool Fl, bool Dl, bool Ml, decimal? LUsd, decimal? LGold);
     private static Snap Snapshot(Customer c) => new(c.PortalEnabled, c.PortalUserName, c.Email,
         c.PortalRecordsBasic ? "basic" : (c.PortalRecords ? "full" : "off"),
-        c.PortalPrices, c.PortalGold, c.PortalMovements, c.PortalStatement, c.PortalDownload, c.PortalMail, c.PortalLimitUsd, c.PortalLimitGold);
+        c.PortalPrices, c.PortalMovements, c.PortalBalance, c.PortalNoZoom, c.PortalStatement, c.PortalFiles, c.PortalDownload, c.PortalMail, c.PortalLimitUsd, c.PortalLimitGold);
 
     private static string RecText(string r) => r switch { "full" => "tam", "basic" => "sınırlı", _ => "kapalı" };
 
@@ -429,8 +455,9 @@ public class AccessController : Controller
         var perms = new List<string>();
         if (a.Rec != b.Rec) perms.Add($"sipariş geçmişi {RecText(b.Rec)}");
         void P(bool x, bool y, string n) { if (x != y) perms.Add(n + (y ? " açıldı" : " kapatıldı")); }
-        P(a.Pr, b.Pr, "fiyatlar"); P(a.Go, b.Go, "altın bilgisi"); P(a.Mv, b.Mv, "bakiye ve ödemeler");
-        P(a.St, b.St, "ekstre"); P(a.Dl, b.Dl, "dosya indirme"); P(a.Ml, b.Ml, "e-postaya gönderme");
+        P(a.Pr, b.Pr, "fiyatlar"); P(a.Mv, b.Mv, "Ödemelerim sayfası"); P(a.Bl, b.Bl, "bakiye kutuları");
+        if (a.Nz != b.Nz) perms.Add(b.Nz ? "model fotosu büyütme kapatıldı" : "model fotosu büyütme açıldı");
+        P(a.St, b.St, "ekstre"); P(a.Fl, b.Fl, "dosyaları görüntüleme"); P(a.Dl, b.Dl, "dosya indirme"); P(a.Ml, b.Ml, "e-postaya gönderme");
         if (perms.Count > 0) yield return "Yetkiler değişti: " + string.Join(", ", perms);
         if (a.LUsd != b.LUsd) yield return b.LUsd == null ? "Dolar limiti kaldırıldı" : $"Dolar limiti: {Fmt.Usd(b.LUsd)}";
         if (a.LGold != b.LGold) yield return b.LGold == null ? "Altın limiti kaldırıldı" : $"Altın limiti: {Fmt.Gr(b.LGold)}";

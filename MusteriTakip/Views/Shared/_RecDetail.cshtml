@@ -5,10 +5,12 @@
     var kind = Ui.RecKind(r);
     // Müşteri girişi: masraf kalemleri ve hesaplama ayarları (işletmenin iç bilgisi) gösterilmez
     var portal = ViewData["PortalView"] is true;
-    // Müşteri girişi, sınırlı sipariş geçmişi: model ismi, not ve fiyat ($ tutarlar, kur bilgisi) gösterilmez
+    // Müşteri girişi, sınırlı sipariş geçmişi: model ismi ve not gösterilmez
     var basic = portal && ViewData["PortalBasic"] is true;
-    // Müşteri Yönetimi: fiyat izni yoksa $ tutarlar, altın izni yoksa altın bilgileri gösterilmez
-    var noUsd = basic || (portal && ViewData["PortalNoPrice"] is true);
+    // Müşteri Yönetimi: fiyat izni yoksa $ tutarlar (kur bilgisi dahil), altın izni yoksa altın bilgileri gösterilmez
+    var noUsd = portal && ViewData["PortalNoPrice"] is true;
+    // "Model fotosu tıklamayla açılmasın": ayrıntı penceresindeki foto da büyütülmez
+    var zoom = !(portal && ViewData["PortalNoZoom"] is true);
     var noGold = portal && ViewData["PortalNoGold"] is true;
     string G3(decimal v) => v.ToString("N3", Fmt.Tr) + " gr";
     string Nm(decimal v) => v.ToString("#,##0.##", Fmt.Tr);
@@ -41,8 +43,10 @@
         {<span class="kind-tag@(Ui.RecKindCls(r))">@kind</span>}</div>
 </div>
 <div class="rd-body">
-    <div class="rd-img@(r.ImagePath != null ? " zoomable" : "")" data-note="@(basic ? null : r.Note)" data-note2="@(portal ? null : r.EditNote)">@if (r.ImagePath != null)
+    <div class="rd-img@(r.ImagePath != null && zoom ? " zoomable" : "")" data-note="@(basic ? null : r.Note)" data-note2="@(portal ? null : r.EditNote)">@if (r.ImagePath != null && zoom)
         {<img src="@r.ImagePath" alt="" data-zoom data-caption="@(basic ? r.Code : r.Model)">}
+        else if (r.ImagePath != null)
+        {<img src="@r.ImagePath" alt="">}
         else
         {@Html.Raw(Ui.PhRing)}</div>
     <div class="rd-info">

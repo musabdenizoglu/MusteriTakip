@@ -102,12 +102,17 @@ public class AccessSaveVm
     public bool Enabled { get; set; }
     [MaxLength(60)] public string? UserName { get; set; }
     [MaxLength(120)] public string? Email { get; set; }
-    /// <summary>Sipariş geçmişi: full, basic, off.</summary>
-    public string Records { get; set; } = "full";
+    /// <summary>Sipariş geçmişi sayfası.</summary>
+    public bool Records { get; set; }
+    /// <summary>Sipariş geçmişinde model adı ve açıklama (kapalıysa sınırlı görünüm).</summary>
+    public bool ModelName { get; set; }
     public bool Prices { get; set; }
-    public bool Gold { get; set; }
+    /// <summary>Ödemelerim sayfası.</summary>
     public bool Movements { get; set; }
+    public bool Balance { get; set; }
+    public bool NoZoom { get; set; }
     public bool Statement { get; set; }
+    public bool Files { get; set; }
     public bool Download { get; set; }
     public bool Mail { get; set; }
     public decimal? LimitUsd { get; set; }

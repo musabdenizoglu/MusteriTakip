@@ -123,6 +123,10 @@ public class BackupService
                 cust.PortalGold = BoolOr(po, "gold", true);
                 cust.PortalDownload = BoolOr(po, "download", true);
                 cust.PortalMail = BoolOr(po, "mail", true);
+                // Eski yedeklerde yok: bakiye kutuları eskiden sipariş geçmişi ya da ödemelerle birlikte görünürdü
+                cust.PortalBalance = BoolOr(po, "balance", cust.PortalOrders || cust.PortalMovements);
+                cust.PortalNoZoom = BoolOr(po, "noZoom", false);
+                cust.PortalFiles = BoolOr(po, "files", true);
             }
             var cimg = Str(c, "image");
             if (!string.IsNullOrEmpty(cimg)) { cust.ImagePath = await _img.SaveDataUrlAsync(cimg, "customers"); if (cust.ImagePath != null) res.Images++; }
@@ -459,7 +463,10 @@ public class BackupService
                     ["prices"] = c.PortalPrices,
                     ["gold"] = c.PortalGold,
                     ["download"] = c.PortalDownload,
-                    ["mail"] = c.PortalMail
+                    ["mail"] = c.PortalMail,
+                    ["balance"] = c.PortalBalance,
+                    ["noZoom"] = c.PortalNoZoom,
+                    ["files"] = c.PortalFiles
                 },
                 ["records"] = recs,
                 ["payments"] = pays

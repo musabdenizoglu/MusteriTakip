@@ -111,6 +111,12 @@ public class Customer : ISoftDelete
     public bool PortalDownload { get; set; } = true;
     /// <summary>Yetki: sipariş dosyalarının linklerini e-postasına gönderebilir.</summary>
     public bool PortalMail { get; set; } = true;
+    /// <summary>Yetki: bakiye kutularını (Bakiye / Ödenen / Kalan, altın kutuları) görür.</summary>
+    public bool PortalBalance { get; set; } = true;
+    /// <summary>Model fotosu tıklamayla büyütülmez (sipariş listesi ve ayrıntı penceresi).</summary>
+    public bool PortalNoZoom { get; set; }
+    /// <summary>Yetki: sipariş dosyalarını (İndirme Linki sütunu) görür. Kapalıysa sütun ve e-postayla gönderme hiç çıkmaz.</summary>
+    public bool PortalFiles { get; set; } = true;
     /// <summary>Şifrenin son değiştirildiği an (UTC).</summary>
     public DateTime? PortalPasswordAt { get; set; }
 

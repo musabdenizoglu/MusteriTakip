@@ -112,6 +112,17 @@ IF COL_LENGTH('Customers', 'PortalUserName') IS NULL
         PortalDownload bit NOT NULL CONSTRAINT DF_Customers_PortalDownload DEFAULT 1,
         PortalMail bit NOT NULL CONSTRAINT DF_Customers_PortalMail DEFAULT 1,
         PortalPasswordAt datetime2 NULL;
+-- Müşteri Yönetimi: bakiye kutuları ayrı yetki, model fotosu büyütme, dosyaları görüntüleme.
+-- Altın bilgisi seçeneği kaldırıldı: herkeste açık (bir kez)
+IF COL_LENGTH('Customers', 'PortalBalance') IS NULL
+BEGIN
+    ALTER TABLE Customers ADD PortalBalance bit NOT NULL CONSTRAINT DF_Customers_PortalBalance DEFAULT 1,
+        PortalNoZoom bit NOT NULL CONSTRAINT DF_Customers_PortalNoZoom DEFAULT 0,
+        PortalFiles bit NOT NULL CONSTRAINT DF_Customers_PortalFiles DEFAULT 1;
+    UPDATE Customers SET PortalGold = 1 WHERE PortalGold = 0;
+    -- Bakiye kutuları eskiden sipariş geçmişi ya da ödemelerle birlikte görünürdü (yeni sütun aynı toplu işte EXEC ile)
+    EXEC('UPDATE Customers SET PortalBalance = 0 WHERE PortalRecords = 0 AND PortalRecordsBasic = 0 AND PortalMovements = 0');
+END
 IF OBJECT_ID('ActivityLogs') IS NULL
 BEGIN
     CREATE TABLE ActivityLogs (
