@@ -95,6 +95,24 @@ public class AccessSaveVm
     public string? ReturnUrl { get; set; }
 }
 
+/// <summary>Müşteri sayfasındaki "Müşteri Erişimi" kartının kaydı.</summary>
+public class CustAccessSaveVm
+{
+    public bool Enabled { get; set; }
+    [MaxLength(60)] public string? UserName { get; set; }
+    [MaxLength(100)] public string? NewPassword { get; set; }
+    [MaxLength(120)] public string? Email { get; set; }
+    public bool NotifyFiles { get; set; }
+    public bool Prices { get; set; }
+    public bool Gold { get; set; }
+    public bool Balance { get; set; }
+    public bool Movements { get; set; }
+    public bool Download { get; set; }
+    /// <summary>"3B dosyaları tarayıcıda önizleyebilsin" → dosyaları görüntüleme (PortalFiles).</summary>
+    public bool Files { get; set; }
+    public bool Mail { get; set; }
+}
+
 public class LogItem
 {
     public ActivityLog L { get; set; } = null!;

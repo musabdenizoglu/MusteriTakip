@@ -117,6 +117,8 @@ public class Customer : ISoftDelete
     public bool PortalNoZoom { get; set; }
     /// <summary>Yetki: sipariş dosyalarını (İndirme Linki sütunu) görür. Kapalıysa sütun ve e-postayla gönderme hiç çıkmaz.</summary>
     public bool PortalFiles { get; set; } = true;
+    /// <summary>Siparişine yeni indirme linki (dosya) eklenince müşteriye e-posta bildirimi gönderilir.</summary>
+    public bool PortalNotifyFiles { get; set; }
     /// <summary>Şifrenin son değiştirildiği an (UTC).</summary>
     public DateTime? PortalPasswordAt { get; set; }
 

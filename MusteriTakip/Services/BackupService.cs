@@ -127,6 +127,7 @@ public class BackupService
                 cust.PortalBalance = BoolOr(po, "balance", cust.PortalOrders || cust.PortalMovements);
                 cust.PortalNoZoom = BoolOr(po, "noZoom", false);
                 cust.PortalFiles = BoolOr(po, "files", true);
+                cust.PortalNotifyFiles = BoolOr(po, "notifyFiles", false);
             }
             var cimg = Str(c, "image");
             if (!string.IsNullOrEmpty(cimg)) { cust.ImagePath = await _img.SaveDataUrlAsync(cimg, "customers"); if (cust.ImagePath != null) res.Images++; }
@@ -466,7 +467,8 @@ public class BackupService
                     ["mail"] = c.PortalMail,
                     ["balance"] = c.PortalBalance,
                     ["noZoom"] = c.PortalNoZoom,
-                    ["files"] = c.PortalFiles
+                    ["files"] = c.PortalFiles,
+                    ["notifyFiles"] = c.PortalNotifyFiles
                 },
                 ["records"] = recs,
                 ["payments"] = pays

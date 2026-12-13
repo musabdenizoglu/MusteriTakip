@@ -1,0 +1,92 @@
+@model AccessPanelVm
+@{
+    // Müşteri sayfası → "Müşteri Erişimi" kartı (Customers/Details.cshtml'deki #custAccModal içine yüklenir)
+    var c = Model.C;
+    var hasPw = !string.IsNullOrEmpty(c.PasswordHash);
+    string L(DateTime? utc) => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Fmt.Tr) : "";
+    Microsoft.AspNetCore.Html.IHtmlContent Chk(string name, bool on, string text, bool disabled = false) =>
+        Html.Raw($"<label class=\"ca-chk{(disabled ? " fixed" : "")}\"><input type=\"checkbox\"{(disabled ? " disabled" : $" name=\"{name}\" value=\"true\"")}{(on ? " checked" : "")} /><span>{System.Net.WebUtility.HtmlEncode(text)}</span></label>"
+            + (disabled ? "" : $"<input type=\"hidden\" name=\"{name}\" value=\"false\" />"));
+}
+<div class="pay-head ca-head">
+    <h2 id="custAccTitle">Müşteri Erişimi — @c.Name</h2>
+    <button type="button" class="x-close" data-ca-close aria-label="Kapat">✕</button>
+</div>
+<div class="ca-tabs" role="tablist">
+    <button type="button" role="tab" class="on" aria-selected="true" data-ca-tab="acc">Giriş ve yetkiler</button>
+    <button type="button" role="tab" aria-selected="false" data-ca-tab="log">Girişler ve hareketler</button>
+</div>
+
+<form method="post" asp-controller="Access" asp-action="CustSave" asp-route-id="@c.Id" class="ca-form" data-ca-pane="acc" autocomplete="off">
+    <div class="ca-body">
+        @Chk("Enabled", c.PortalEnabled, "Müşteri programa girebilsin")
+        <div class="ca-grid">
+            <label class="ca-field">Kullanıcı adı
+                <input type="text" name="UserName" value="@c.PortalUserName" maxlength="60" autocomplete="off" spellcheck="false" />
+            </label>
+            <div class="ca-field">
+                <label for="caNewPw">Yeni şifre (değiştirmek için)</label>
+                <div class="ca-pw">
+                    <input type="text" id="caNewPw" name="NewPassword" maxlength="100" autocomplete="new-password" spellcheck="false"
+                           placeholder="@(hasPw ? "Şifre belirlenmiş — boş bırakılırsa değişmez" : "Şifre yok — müşteri ilk girişte 1234 ile oluşturur")" />
+                    <button type="button" class="btn secondary sm" data-ca-gen title="Rastgele bir şifre yazar; Kaydet'e basınca geçerli olur">Şifre oluştur</button>
+                </div>
+            </div>
+            <label class="ca-field">E-posta (bildirimler için)
+                <input type="email" name="Email" value="@c.Email" maxlength="120" placeholder="ornek@eposta.com" autocomplete="off" spellcheck="false" />
+            </label>
+            <div class="ca-field ca-notify">
+                @Chk("NotifyFiles", c.PortalNotifyFiles, "Siparişine yeni dosya yüklediğimde müşteriye e-posta bildirimi hazırlansın")
+                @if (!Model.MailReady)
+                {<small class="ca-hint">E-posta gönderimi ayarlanmadığı için bildirim şu an gönderilemez.</small>}
+            </div>
+        </div>
+
+        <div class="ca-box">
+            <p class="ca-box-t">Müşteri neleri görebilsin?</p>
+            @Chk("", true, "Kendi siparişlerinin listesini görsün (her zaman açık)", disabled: true)
+            @Chk("Prices", c.PortalPrices, "Sipariş fiyatlarını görsün")
+            @Chk("Gold", c.PortalGold, "Altın bilgisini (kalan altın, altın ödemeleri) görsün")
+            @Chk("Balance", c.PortalBalance, "Para bakiyesini (toplam / ödenen / kalan) görsün")
+            @Chk("Movements", c.PortalMovements, "Ödemelerini görsün")
+            @Chk("Download", c.PortalDownload, "Sipariş dosyalarını indirebilsin")
+            @Chk("Files", c.PortalFiles, "3B dosyaları tarayıcıda önizleyebilsin")
+            @Chk("Mail", c.PortalMail, "Dosyaları e-postaya gönderebilsin")
+        </div>
+
+        <p class="ca-meta">Son giriş: @(c.PortalLastLogin != null ? L(c.PortalLastLogin) : "henüz giriş yapmadı") · Hesap açılış: @L(c.CreatedAt)</p>
+        <p class="ca-err" data-ca-err role="alert" hidden></p>
+    </div>
+    <div class="ca-foot">
+        <button type="button" class="btn secondary" data-ca-remove
+                disabled="@(!c.PortalEnabled && !hasPw && string.IsNullOrEmpty(c.PortalUserName))"
+                data-msg="@c.Name müşterisinin hesabı kaldırılsın mı? Giriş kapanır, şifre ve kullanıcı adı silinir. Müşterinin kayıtları silinmez.">Hesabı kaldır</button>
+        <span class="sp"></span>
+        <button type="button" class="btn secondary" data-ca-close>Vazgeç</button>
+        <button type="submit" class="btn">Kaydet</button>
+    </div>
+</form>
+<form method="post" asp-controller="Access" asp-action="CustRemove" asp-route-id="@c.Id" data-ca-remove-form hidden></form>
+
+<div class="ca-body ca-log" data-ca-pane="log" hidden>
+    @if (Model.Logs.Count == 0)
+    {
+        <p class="ca-empty">Bu müşteriyle ilgili kayıtlı giriş ya da hareket yok.</p>
+    }
+    else
+    {
+        foreach (var l in Model.Logs)
+        {
+            var at = DateTime.SpecifyKind(l.At, DateTimeKind.Utc).ToLocalTime();
+            <div class="ca-li@(l.Bad ? " bad" : "")">
+                <span class="tm"><b>@at.ToString("HH:mm")</b>@at.ToString("d MMM yyyy", Fmt.Tr)</span>
+                <span class="wh">@(l.Who == ActivityWho.Admin ? (l.UserName ?? "Yönetici") : l.Who == ActivityWho.Customer ? "Müşteri" : "Sistem") · @ActivityCat.ShortOf(l.Category)</span>
+                <span class="tx">@l.Text</span>
+            </div>
+        }
+        if (Model.LogCount > Model.Logs.Count)
+        {
+            <a class="btn secondary sm ca-all" asp-controller="Access" asp-action="Logs" asp-route-who="@c.Id" asp-route-range="all">Tüm hareketleri gör (@Model.LogCount)</a>
+        }
+    }
+</div>

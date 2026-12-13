@@ -123,6 +123,8 @@ BEGIN
     -- Bakiye kutuları eskiden sipariş geçmişi ya da ödemelerle birlikte görünürdü (yeni sütun aynı toplu işte EXEC ile)
     EXEC('UPDATE Customers SET PortalBalance = 0 WHERE PortalRecords = 0 AND PortalRecordsBasic = 0 AND PortalMovements = 0');
 END
+IF COL_LENGTH('Customers', 'PortalNotifyFiles') IS NULL
+    ALTER TABLE Customers ADD PortalNotifyFiles bit NOT NULL CONSTRAINT DF_Customers_PortalNotifyFiles DEFAULT 0;
 IF OBJECT_ID('ActivityLogs') IS NULL
 BEGIN
     CREATE TABLE ActivityLogs (

@@ -138,21 +138,9 @@ public class AccessController : Controller
         var c = await _db.Customers.FindAsync(id);
         if (c == null) return NotFound();
 
-        // Kullanıcı adı: isteğe bağlı; 3–60 karakter, boşluksuz; yöneticide ya da başka müşteride kullanılmıyor olmalı
         var un = (vm.UserName ?? "").Trim();
-        string? err = null;
-        if (un != "")
-        {
-            var key = AccountController.UserKey(un);
-            if (un.Length < 3) err = "Kullanıcı adı en az 3 karakter olmalı.";
-            else if (un.Any(char.IsWhiteSpace)) err = "Kullanıcı adında boşluk olmamalı (ör. kemal.yildiz).";
-            else if ((await _db.Users.Select(u => u.UserName).ToListAsync()).Any(u => AccountController.UserKey(u) == key))
-                err = "Bu kullanıcı adı yönetici hesabında kullanılıyor. Başka bir ad seçin.";
-            else if ((await _db.Customers.Where(x => x.Id != id && x.PortalUserName != null).Select(x => x.PortalUserName).ToListAsync()).Any(u => AccountController.UserKey(u) == key))
-                err = "Bu kullanıcı adı başka bir müşteride kullanılıyor.";
-        }
         var email = (vm.Email ?? "").Trim();
-        if (err == null && email != "" && !IsEmail(email)) err = "E-posta adresi geçerli görünmüyor.";
+        var err = await CheckUserEmailAsync(id, un, email);
         if (err != null)
         {
             TempData["Error"] = err;
@@ -167,7 +155,7 @@ public class AccessController : Controller
         c.PortalRecords = vm.Records && vm.ModelName;
         c.PortalRecordsBasic = vm.Records && !vm.ModelName;
         c.PortalPrices = vm.Prices;
-        c.PortalGold = true;   // altın bilgisi seçeneği kaldırıldı: her zaman görünür
+        // Altın bilgisi bu panelde yok; müşteri sayfasındaki "Müşteri Erişimi" kartından ayarlanır (burada dokunulmaz)
         c.PortalMovements = vm.Movements;
         c.PortalBalance = vm.Balance;
         c.PortalNoZoom = vm.NoZoom;
@@ -183,6 +171,98 @@ public class AccessController : Controller
         TempData["Ok"] = $"{c.Name} hesabı kaydedildi.";
         TempData["EditedRec"] = "account:" + c.Id;   // dönülen listede bu müşterinin satırı balonla birlikte yeşil yanar
         return Redirect(back);
+    }
+
+    /// <summary>Kullanıcı adı (isteğe bağlı; 3–60 karakter, boşluksuz; yöneticide ya da başka müşteride kullanılmıyor olmalı)
+    /// ve e-posta denetimi. Hata yoksa null.</summary>
+    private async Task<string?> CheckUserEmailAsync(int id, string un, string email)
+    {
+        if (un != "")
+        {
+            var key = AccountController.UserKey(un);
+            if (un.Length < 3) return "Kullanıcı adı en az 3 karakter olmalı.";
+            if (un.Any(char.IsWhiteSpace)) return "Kullanıcı adında boşluk olmamalı (ör. kemal.yildiz).";
+            if ((await _db.Users.Select(u => u.UserName).ToListAsync()).Any(u => AccountController.UserKey(u) == key))
+                return "Bu kullanıcı adı yönetici hesabında kullanılıyor. Başka bir ad seçin.";
+            if ((await _db.Customers.Where(x => x.Id != id && x.PortalUserName != null).Select(x => x.PortalUserName).ToListAsync()).Any(u => AccountController.UserKey(u) == key))
+                return "Bu kullanıcı adı başka bir müşteride kullanılıyor.";
+        }
+        if (email != "" && !IsEmail(email)) return "E-posta adresi geçerli görünmüyor.";
+        return null;
+    }
+
+    // ======================= MÜŞTERİ SAYFASI → "MÜŞTERİ ERİŞİMİ" KARTI =======================
+    // Müşteri sayfasının sağ üstündeki düğmeyle açılan kart. Kayıt ve hesap kaldırma sayfa yenilenmeden (fetch) yapılır.
+
+    // GET /Access/CustCard/5
+    public async Task<IActionResult> CustCard(int id)
+    {
+        var c = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (c == null) return NotFound();
+        var logs = _db.ActivityLogs.AsNoTracking().Where(x => x.CustomerId == id);
+        return PartialView("_CustCard", new AccessPanelVm
+        {
+            C = c,
+            MailReady = _mail.IsConfigured,
+            Logs = await logs.OrderByDescending(x => x.At).ThenByDescending(x => x.Id).Take(60).ToListAsync(),
+            LogCount = await logs.CountAsync()
+        });
+    }
+
+    /// <summary>Kartın Kaydet düğmesi: giriş izni, kullanıcı adı, şifre, e-posta, bildirim ve görünürlük seçenekleri.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CustSave(int id, CustAccessSaveVm vm)
+    {
+        var c = await _db.Customers.FindAsync(id);
+        if (c == null) return Json(new { ok = false, msg = "Müşteri bulunamadı." });
+        var un = (vm.UserName ?? "").Trim();
+        var email = (vm.Email ?? "").Trim();
+        var pw = vm.NewPassword ?? "";
+        var err = await CheckUserEmailAsync(id, un, email);
+        if (err == null && pw != "" && pw.Trim().Length < 4) err = "Şifre en az 4 karakter olmalı.";
+        if (err == null && pw != "" && pw.Trim() == "1234") err = "1234 ilk giriş şifresidir; başka bir şifre yazın.";
+        if (err == null && vm.NotifyFiles && email == "") err = "E-posta bildirimi için önce müşterinin e-posta adresini yazın.";
+        if (err != null) return Json(new { ok = false, msg = err });
+
+        var before = Snapshot(c);
+        c.PortalEnabled = vm.Enabled;
+        c.PortalUserName = un == "" ? null : un;
+        c.Email = email == "" ? null : email;
+        c.PortalNotifyFiles = vm.NotifyFiles;
+        // "Kendi siparişlerinin listesini görsün (her zaman açık)": sipariş geçmişi kapalıysa tam olarak açılır
+        if (!c.PortalOrders) { c.PortalRecords = true; c.PortalRecordsBasic = false; }
+        c.PortalPrices = vm.Prices;
+        c.PortalGold = vm.Gold;
+        c.PortalBalance = vm.Balance;
+        c.PortalMovements = vm.Movements;
+        c.PortalDownload = vm.Download;
+        c.PortalFiles = vm.Files;
+        c.PortalMail = vm.Mail;
+        foreach (var line in Changes(before, Snapshot(c)))
+            _act.Add(ActivityCat.Account, line, c.Id);
+        if (pw != "")
+        {
+            c.PasswordHash = _hasher.HashPassword(c, pw.Trim());
+            c.PortalPasswordAt = DateTime.UtcNow;
+            _act.Add(ActivityCat.Account, "Şifre yönetici tarafından değiştirildi", c.Id);
+        }
+        await _db.SaveChangesAsync();
+        return Json(new { ok = true, msg = $"{c.Name}: müşteri erişimi kaydedildi.", on = c.PortalEnabled });
+    }
+
+    /// <summary>Kartın "Hesabı kaldır" düğmesi: giriş kapanır, şifre ve kullanıcı adı silinir (yetki ayarları kalır).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CustRemove(int id)
+    {
+        var c = await _db.Customers.FindAsync(id);
+        if (c == null) return Json(new { ok = false, msg = "Müşteri bulunamadı." });
+        c.PortalEnabled = false;
+        c.PasswordHash = null;
+        c.PortalPasswordAt = null;
+        c.PortalUserName = null;
+        _act.Add(ActivityCat.Account, "Müşteri hesabı kaldırıldı (giriş kapatıldı, şifre ve kullanıcı adı silindi)", c.Id);
+        await _db.SaveChangesAsync();
+        return Json(new { ok = true, msg = $"{c.Name}: hesap kaldırıldı. Müşteri artık giriş yapamaz." });
     }
 
     /// <summary>Listedeki giriş tiki (arka planda): girişi açar / kapatır.</summary>
@@ -440,10 +520,11 @@ public class AccessController : Controller
     }
 
     // ---- Değişiklikleri cümle olarak yazmak için ----
-    private record Snap(bool En, string? User, string? Email, string Rec, bool Pr, bool Mv, bool Bl, bool Nz, bool St, bool Fl, bool Dl, bool Ml, decimal? LUsd, decimal? LGold);
+    private record Snap(bool En, string? User, string? Email, string Rec, bool Pr, bool Mv, bool Bl, bool Nz, bool St, bool Fl, bool Dl, bool Ml, decimal? LUsd, decimal? LGold, bool Gd, bool Nf);
     private static Snap Snapshot(Customer c) => new(c.PortalEnabled, c.PortalUserName, c.Email,
         c.PortalRecordsBasic ? "basic" : (c.PortalRecords ? "full" : "off"),
-        c.PortalPrices, c.PortalMovements, c.PortalBalance, c.PortalNoZoom, c.PortalStatement, c.PortalFiles, c.PortalDownload, c.PortalMail, c.PortalLimitUsd, c.PortalLimitGold);
+        c.PortalPrices, c.PortalMovements, c.PortalBalance, c.PortalNoZoom, c.PortalStatement, c.PortalFiles, c.PortalDownload, c.PortalMail, c.PortalLimitUsd, c.PortalLimitGold,
+        c.PortalGold, c.PortalNotifyFiles);
 
     private static string RecText(string r) => r switch { "full" => "tam", "basic" => "sınırlı", _ => "kapalı" };
 
@@ -458,7 +539,9 @@ public class AccessController : Controller
         P(a.Pr, b.Pr, "fiyatlar"); P(a.Mv, b.Mv, "Ödemelerim sayfası"); P(a.Bl, b.Bl, "bakiye kutuları");
         if (a.Nz != b.Nz) perms.Add(b.Nz ? "model fotosu büyütme kapatıldı" : "model fotosu büyütme açıldı");
         P(a.St, b.St, "ekstre"); P(a.Fl, b.Fl, "dosyaları görüntüleme"); P(a.Dl, b.Dl, "dosya indirme"); P(a.Ml, b.Ml, "e-postaya gönderme");
+        P(a.Gd, b.Gd, "altın bilgisi");
         if (perms.Count > 0) yield return "Yetkiler değişti: " + string.Join(", ", perms);
+        if (a.Nf != b.Nf) yield return b.Nf ? "Yeni dosya e-posta bildirimi açıldı" : "Yeni dosya e-posta bildirimi kapatıldı";
         if (a.LUsd != b.LUsd) yield return b.LUsd == null ? "Dolar limiti kaldırıldı" : $"Dolar limiti: {Fmt.Usd(b.LUsd)}";
         if (a.LGold != b.LGold) yield return b.LGold == null ? "Altın limiti kaldırıldı" : $"Altın limiti: {Fmt.Gr(b.LGold)}";
     }

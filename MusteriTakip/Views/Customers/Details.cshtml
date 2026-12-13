@@ -44,6 +44,7 @@
     <div class="screen-actions">
         <span class="back-pair"><a class="btn secondary" id="backHomeBtn" asp-controller="Home" asp-action="Index">← Ana Sayfaya Dön</a><button type="button" class="btn secondary back-step" title="Geri: önceki sayfaya dön" aria-label="Geri" data-back>@Html.Raw(BackSvg)</button></span>
         <span class="cust-head-btns">
+            <button type="button" class="btn secondary ca-open" id="custAccBtn" data-card-url="@Url.Action("CustCard", "Access", new { id = c.Id })" title="Müşterinin programa girişi ve neleri görebileceği">🔑 Müşteri Erişimi <i class="ca-dot@(c.PortalEnabled ? " on" : "")" id="custAccDot" aria-hidden="true"></i></button>
             <span class="more-wrap">
                 <button class="btn" id="custMoreBtn" type="button" aria-haspopup="true">⋯ İşlemler</button>
                 <div class="more-menu" id="custMoreMenu" hidden>
@@ -250,6 +251,9 @@
     </div>
 </div>
 
+@* ---------- Müşteri Erişimi kartı (içerik Access/CustCard'dan yüklenir) ---------- *@
+<div class="confirm-modal" id="custAccModal"><div class="confirm-card ca-card" role="dialog" aria-modal="true" aria-labelledby="custAccTitle" id="custAccCard"></div></div>
+
 @* ---------- Kur Riski penceresi (HTML: #fxModal) ---------- *@
 <div class="confirm-modal" id="fxModal" data-open="@Fmt.Input(all.Rest)" data-rate="@Fmt.Input(fxRate)" data-name="@c.Name"><div class="confirm-card pay-card order-card yn-card" role="dialog" aria-modal="true" style="max-width:720px;width:96vw">
     <div class="pay-head"><h2 id="fxTitle">Kur Riski · @c.Name</h2><button type="button" class="x-close" id="fxX" aria-label="Kapat">✕</button></div>
@@ -348,6 +352,71 @@
             iw.addEventListener('transitionend', function (e) { if (e.target === iw && window.mtFit) window.mtFit(); });
             $('openCariBtn').addEventListener('click', function () { show('cari'); });
             $('closeCariBtn').addEventListener('click', function () { show('records'); });
+            // ---- Müşteri Erişimi kartı: açılınca sunucudan yüklenir, kayıt sayfa yenilenmeden yapılır ----
+            (function () {
+                var btn = $('custAccBtn'), md = $('custAccModal'), card = $('custAccCard');
+                function close() { md.classList.remove('open'); card.innerHTML = ''; btn.focus(); }
+                function note(msg) { if (window.mtToast && document.getElementById('toast')) mtToast(msg); else toast(msg); }
+                async function post(form) {
+                    var res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!res.ok) throw 0;
+                    return res.json();
+                }
+                function wire() {
+                    var form = card.querySelector('.ca-form'), err = card.querySelector('[data-ca-err]');
+                    function showErr(m) { err.textContent = m || ''; err.hidden = !m; }
+                    card.querySelectorAll('[data-ca-close]').forEach(function (b) { b.addEventListener('click', close); });
+                    card.querySelectorAll('[data-ca-tab]').forEach(function (t) {
+                        t.addEventListener('click', function () {
+                            card.querySelectorAll('[data-ca-tab]').forEach(function (x) { var on = x === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+                            card.querySelectorAll('[data-ca-pane]').forEach(function (p) { p.hidden = p.dataset.caPane !== t.dataset.caTab; });
+                        });
+                    });
+                    card.querySelector('[data-ca-gen]').addEventListener('click', function () {
+                        var a = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint32Array(10), s = '';
+                        crypto.getRandomValues(b); b.forEach(function (x) { s += a[x % a.length]; });
+                        var i = $('caNewPw'); i.value = s; i.focus(); i.select();
+                    });
+                    form.addEventListener('submit', async function (e) {
+                        e.preventDefault(); showErr('');
+                        var sb = form.querySelector('button[type="submit"]'); sb.disabled = true;
+                        try {
+                            var d = await post(form);
+                            if (!d.ok) { showErr(d.msg); return; }
+                            $('custAccDot').classList.toggle('on', !!d.on);
+                            var em = form.querySelector('[name="Email"]').value.trim();
+                            $('activeCustEmail').textContent = em ? 'Mail: ' + em : 'Mail:---';
+                            close(); note(d.msg);
+                        } catch (x) { showErr('Kaydedilemedi. Bağlantıyı kontrol edip yeniden deneyin.'); }
+                        finally { sb.disabled = false; }
+                    });
+                    var rb = card.querySelector('[data-ca-remove]');
+                    rb.addEventListener('click', function () {
+                        mtAsk(rb.dataset.msg, {
+                            okLabel: 'Hesabı kaldır', cancelLabel: 'Vazgeç', onOk: async function () {
+                                try {
+                                    var d = await post(card.querySelector('[data-ca-remove-form]'));
+                                    if (!d.ok) { showErr(d.msg); return; }
+                                    $('custAccDot').classList.remove('on'); close(); note(d.msg);
+                                } catch (x) { showErr('Hesap kaldırılamadı. Yeniden deneyin.'); }
+                            }
+                        });
+                    });
+                }
+                btn.addEventListener('click', async function () {
+                    btn.disabled = true;
+                    try {
+                        var res = await fetch(btn.dataset.cardUrl + '?_=' + Date.now(), { credentials: 'same-origin' });
+                        if (!res.ok) throw 0;
+                        card.innerHTML = await res.text();
+                        wire(); md.classList.add('open');
+                        var f = card.querySelector('input[name="UserName"]'); if (f) f.focus();
+                    } catch (x) { note('Müşteri erişimi açılamadı.'); }
+                    finally { btn.disabled = false; }
+                });
+                md.addEventListener('click', function (e) { if (e.target === md) close(); });
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && md.classList.contains('open') && !document.querySelector('#mtAskModal.open')) close(); });
+            })();
             // ⋯ İşlemler menüsü
             var mb = $('custMoreBtn'), mm = $('custMoreMenu');
             mb.addEventListener('click', function (e) { e.stopPropagation(); mm.hidden = !mm.hidden; });

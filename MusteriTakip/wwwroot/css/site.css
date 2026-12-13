@@ -4379,3 +4379,50 @@ html[data-skin][data-theme="dark"]:not(.zz):not(.zy):not(.zx):not(.zw) body sele
 /* ---- Giderler boşken: tablo alanı gizlenir, yalnız başlık kalır; bilgilendirme mesajı kartın ortasında ---- */
 html body .exp-list-card:has(> #expenseEmptyNote:not([hidden])) :is(#expenseList, #expenseListHead, #expSelBar){display:none !important;}
 html body .exp-list-card > #expenseEmptyNote:not([hidden]){flex:1 1 auto; display:flex !important; align-items:center; justify-content:center; margin:0 !important; padding:24px 16px !important; min-height:240px; background:transparent !important; border:0 !important;}
+
+/* ---- Müşteri sayfası → "Müşteri Erişimi" düğmesi ve kartı (Views/Access/_CustCard.cshtml) ---- */
+html body .ca-open{display:inline-flex; align-items:center; gap:8px;}
+.ca-dot{width:8px; height:8px; border-radius:50%; background:#B8BEC4; display:inline-block; flex:0 0 auto;}
+.ca-dot.on{background:#1FA463; box-shadow:0 0 0 3px color-mix(in srgb, #1FA463 22%, transparent);}
+html body .confirm-card.ca-card{max-width:920px; width:96vw; max-height:calc(100vh - 48px); overflow:auto; padding:26px 30px; text-align:left;}
+.ca-card .ca-head h2{font-size:1.2rem; margin:0;}
+.ca-tabs{display:flex; gap:6px; border-bottom:1px solid var(--line); margin:16px 0 14px;}
+.ca-tabs button{background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; padding:9px 16px; font:inherit; font-weight:600; color:var(--ink-soft); cursor:pointer;}
+.ca-tabs button.on{color:var(--ink); border-bottom-color:var(--fm-blue, #1769AA);}
+.ca-body{display:flex; flex-direction:column; gap:14px;}
+.ca-chk{display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:.95rem; line-height:1.4;}
+.ca-chk input{width:16px; height:16px; margin:2px 0 0; flex:0 0 auto; accent-color:var(--fm-blue, #1769AA);}
+.ca-chk.fixed{cursor:default; color:var(--ink);}
+.ca-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; align-items:start;}
+.ca-field{display:flex; flex-direction:column; gap:6px; font-size:.9rem; font-weight:600; min-width:0;}
+.ca-field input:not([type=checkbox]){width:100%; font-weight:400; margin:0;}
+.ca-pw{display:flex; gap:8px; align-items:center;}
+.ca-pw input{flex:1 1 auto; min-width:0;}
+html body .ca-pw .btn{margin:0; white-space:nowrap;}
+.ca-notify{padding-top:26px; font-weight:600;}
+.ca-hint{font-weight:400; color:var(--ink-soft); font-size:.8rem;}
+.ca-box{border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; display:flex; flex-direction:column; gap:16px;}
+.ca-box-t{margin:0 !important; font-weight:700; font-size:1rem !important;}
+.ca-meta{margin:0 !important; color:var(--ink-soft); font-size:.9rem !important;}
+.ca-err{margin:0 !important; color:var(--danger, #B42318); font-weight:600; font-size:.9rem !important;}
+.ca-foot{display:flex; align-items:center; gap:10px; margin-top:22px;}
+.ca-foot .sp{flex:1 1 auto;}
+html body .ca-foot .btn{margin:0;}
+.ca-log{gap:0; max-height:60vh; overflow:auto;}
+.ca-li{display:grid; grid-template-columns:96px minmax(0,1fr); gap:2px 12px; padding:9px 0; border-bottom:1px solid color-mix(in srgb, var(--line) 55%, transparent); font-size:.88rem;}
+.ca-li .tm{grid-row:span 2; color:var(--ink-soft); font-size:.8rem; font-variant-numeric:tabular-nums;}
+.ca-li .tm b{display:block; color:var(--ink); font-weight:600;}
+.ca-li .wh{color:var(--ink-soft); font-size:.8rem;}
+.ca-li.bad .tx{color:var(--danger, #B42318);}
+.ca-empty{color:var(--ink-soft); margin:8px 0 !important;}
+html body .ca-all{margin-top:12px; align-self:flex-start;}
+@media (max-width:700px){ .ca-grid{grid-template-columns:1fr;} .ca-notify{padding-top:0;} html body .confirm-card.ca-card{padding:20px;} }
+/* Erişim kartı: genel label kuralının boşluğu kalkar; temanın kesikli çerçevesi yerine düz çerçeve */
+html body .ca-card label.ca-chk, html body .ca-card label.ca-field, html body .ca-card .ca-field > label{margin:0; color:var(--ink);}
+html body .ca-card .ca-field, html body .ca-card .ca-field > label{font-size:.9rem;}
+html body .ca-card .ca-chk input[type=checkbox]{min-width:0; min-height:0; width:16px; height:16px;}
+html body .ca-card .ca-chk span{flex:1 1 auto; min-width:0;}
+html body .ca-card .ca-box{gap:14px;}
+html body .ca-card .ca-body{gap:12px;}
+html body .ca-card .ca-notify{padding-top:24px;}
+html[data-skin] body #custAccModal .confirm-card.ca-card:not(.dz-over), html body #custAccModal .confirm-card.ca-card{border:1px solid var(--line) !important; outline:0 !important; border-radius:14px !important; overflow-x:hidden; box-shadow:0 18px 50px rgba(0,0,0,.25);}
