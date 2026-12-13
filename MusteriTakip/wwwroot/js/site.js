@@ -2448,3 +2448,41 @@ window.mtPerRange = function (p) {
         act.run();
     }, true);
 })();
+
+// Müşteri Yönetimi: Hesaplar ↔ Hareket kayıtları (acSeg). Beyaz seçim kutusu tıklanan sekmeye kayar,
+// altındaki içerik söner, sonra sayfa değişir; yeni sayfada içerik yumuşakça belirir (access.css "ac-enter").
+(function () {
+    var seg = document.querySelector('#accPage .ac-seg'); if (!seg) return;
+    var page = document.getElementById('accPage');
+    var pill = document.createElement('span'); pill.className = 'ac-pill'; pill.setAttribute('aria-hidden', 'true');
+    seg.insertBefore(pill, seg.firstChild); seg.classList.add('pill');
+    var links = Array.prototype.slice.call(seg.querySelectorAll('a'));
+    var orig = links.filter(function (a) { return a.classList.contains('on'); })[0];
+    function place(a) { if (!a) return; pill.style.width = a.offsetWidth + 'px'; pill.style.transform = 'translateX(' + a.offsetLeft + 'px)'; }
+    place(orig);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { seg.classList.add('ready'); }); });
+    window.addEventListener('resize', function () { place(seg.querySelector('a.on')); });
+    var leaving = false;
+    seg.addEventListener('click', function (e) {
+        var a = e.target.closest('a'); if (!a) return;
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (leaving || a.classList.contains('on')) return;
+        leaving = true;
+        links.forEach(function (l) { l.classList.toggle('on', l === a); });
+        place(a);
+        page.classList.add('ac-leave');
+        try { sessionStorage.setItem('mt_acenter', '1'); } catch (x) { }
+        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(function () { location.href = a.href; }, reduce ? 0 : 300);
+    });
+    // Geri tuşuyla dönülürse (tarayıcı önbelleği) eski hâline getir
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        leaving = false; page.classList.remove('ac-leave');
+        links.forEach(function (l) { l.classList.toggle('on', l === orig); });
+        seg.classList.remove('ready'); place(orig);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { seg.classList.add('ready'); }); });
+        try { sessionStorage.removeItem('mt_acenter'); } catch (x) { }
+    });
+})();

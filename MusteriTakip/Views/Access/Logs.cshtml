@@ -14,6 +14,8 @@
     var anyFilter = !string.IsNullOrWhiteSpace(Model.Q) || !string.IsNullOrEmpty(Model.Who) || !string.IsNullOrEmpty(Model.Cat) || Model.Range != "7";
 }
 <link rel="stylesheet" href="~/css/access.css" asp-append-version="true" />
+@* Hesaplar ↔ Hareket kayıtları geçişiyle gelindiyse içerik yumuşakça belirir (bkz. site.js "acSeg", access.css) *@
+<script>(function () { function go() { try { if (sessionStorage.getItem("mt_acenter")) { sessionStorage.removeItem("mt_acenter"); document.documentElement.classList.add("ac-enter"); } } catch (e) { } } if (document.prerendering) document.addEventListener("prerenderingchange", go, { once: true }); else go(); })();</script>
 
 <div id="accPage">
     <div class="ac-head">
