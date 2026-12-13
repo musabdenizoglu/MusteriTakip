@@ -64,17 +64,12 @@
     html.pt body :is(#recordsList .rec-row .rec-top, #historyList .hist-row) > .row-actions { display: none !important; }
     html.pt body #recordsList .rec-row > .hsel-none { border-left: 0 !important; padding: 0 !important; }
     @@media (min-width:761px) {
-        /* 1: seçim tiki, 9: İndirme Linki — Model İsmi / Açıklama sütunu (5) kalan yeri doldurur */
-        html.pt body #recordsList .rec-row, html.pt body .col-head#recordsListHead { grid-template-columns: 40px 90px 114px 130px minmax(0,1fr) auto 200px 0px 210px !important; }
+        /* 1: seçim tiki, 7: Tutar (--c7), 9: İndirme Linki (--c9) — Model İsmi / Açıklama sütunu (5) kalan yeri doldurur */
+        html.pt body #recordsList .rec-row, html.pt body .col-head#recordsListHead { grid-template-columns: 40px 90px 114px 130px minmax(0,1fr) auto var(--c7) 0px var(--c9) !important; }
         html.pt body #recordsList .rec-row .pt-dl { grid-column: 9 !important; }
         html.pt body .col-head#recordsListHead > .pt-xh { justify-content: center !important; text-align: center !important; }
-        /* Sınırlı görünüm: Model İsmi / Açıklama (5–6) ve Fiyat (7) sütunları yok; Model Kodu sütunu boşluğu doldurur */
-        html.pt body #recordsList.pt-basic .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic) { grid-template-columns: 40px 90px 114px minmax(100px,1fr) 0px 0px 0px 0px 210px !important; }
-        /* Sınırlı görünümde fiyat izni varsa Fiyat (7) sütunu görünür; dosyalar görünmüyorsa İndirme Linki (9) sütunu 0 genişlikte */
-        html.pt body #recordsList.pt-basic.pt-price .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic.pt-price) { grid-template-columns: 40px 90px 114px minmax(100px,1fr) 0px 0px 200px 0px 210px !important; }
-        html.pt body #recordsList.pt-nofile .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-nofile) { grid-template-columns: 40px 90px 114px 130px minmax(0,1fr) auto 200px 0px 0px !important; }
-        html.pt body #recordsList.pt-basic.pt-nofile .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic.pt-nofile) { grid-template-columns: 40px 90px 114px minmax(100px,1fr) 0px 0px 0px 0px 0px !important; }
-        html.pt body #recordsList.pt-basic.pt-price.pt-nofile .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic.pt-price.pt-nofile) { grid-template-columns: 40px 90px 114px minmax(100px,1fr) 0px 0px 200px 0px 0px !important; }
+        /* Sınırlı görünüm: Model İsmi / Açıklama (5–6) sütunları yok; Model Kodu sütunu boşluğu doldurur */
+        html.pt body #recordsList.pt-basic .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic) { grid-template-columns: 40px 90px 114px minmax(100px,1fr) 0px 0px var(--c7) 0px var(--c9) !important; }
         /* Ödemelerim: Tür (3) ve Model Kodu (4) sütunları 0 genişlikte; Açıklama (5) kalan yeri doldurur */
         html.pt body #historyList .hist-row, html.pt body .col-head#historyListHead { grid-template-columns: 0px 90px 0px 0px minmax(0,1fr) 94px 196px 0px !important; }
     }
@@ -128,18 +123,19 @@
     html.pt body #ptLockBar { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #E0A800; border-radius: 10px; background: #FFF6D6; color: #6B4E00; font-size: .92rem; line-height: 1.4; }
 
     html.pt body #recordsList.pt-basic .rec-row :is(.model-body, .kalip-info) { display: none !important; }
-    html.pt body #recordsList.pt-basic:not(.pt-price) .rec-row .price-col { display: none !important; }
+    /* Sütun genişlikleri: fiyat izni yoksa Tutar (7), dosyalar görünmüyorsa İndirme Linki (9) sütunu hiç yer kaplamaz
+       (html'de tanımlı: hem liste hem kardeşi olan başlık şeridi kullanır) */
+    html.pt { --c7: 200px; --c9: 210px; }
+    html.pt:has(#recordsList.pt-noprice) { --c7: 0px; }
+    html.pt:has(#recordsList.pt-nofile) { --c9: 0px; }
     /* Sınırlı görünüm: müşteri kartı sağdan ve soldan eşit daralır (yalnız Model Kodu sütunu daralır, diğer sütunlar aynı);
        üst çubuk da kartla aynı genişlikte; ikisi de sayfada ortalı */
-    html.pt:has(#recordsList.pt-basic) { --pt-w: 860px; }
-    html.pt:has(#recordsList.pt-basic.pt-price) { --pt-w: 1060px; }
-    html.pt:has(#recordsList.pt-basic.pt-nofile) { --pt-w: 650px; }
-    html.pt:has(#recordsList.pt-basic.pt-price.pt-nofile) { --pt-w: 850px; }
+    html.pt:has(#recordsList.pt-basic) { --pt-w: calc(650px + var(--c7) + var(--c9)); }
     /* width:100% — auto olursa (flex sütununda, yanlarda margin:auto) kart içeriği kadar daralır: seçim yazısı kısalınca sayfa daralırdı */
     html.pt:has(#recordsList.pt-basic) body #activeCustBox { width: 100% !important; max-width: var(--pt-w) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
     html.pt:has(#recordsList.pt-basic) body #mainScreen .topbar { left: max(16px, calc((100% - var(--pt-w)) / 2)) !important; right: max(16px, calc((100% - var(--pt-w)) / 2)) !important; width: auto !important; max-width: none !important; box-sizing: border-box; border-radius: 0 0 12px 12px; }
     html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic) > span[style*="grid-column:5"],
-    html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic:not(.pt-price)) > span[style*="grid-column:7"] { display: none !important; }
+    html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-noprice) > span[style*="grid-column:7"] { display: none !important; }
 
     /* Hesap hareketleri: "Altın" etiketinin altındaki kur bilgisi gösterilmez */
     html.pt body #historyList .tag-wrap:has(.kind-tag.k-altin) > .tag-rate { display: none !important; }
@@ -267,13 +263,13 @@
                         {
                             <div id="ptLockBar" role="status">🔒 @MusteriTakip.Controllers.PortalController.LockedMsg</div>
                         }
-                        <div id="recordsList" class="@(string.Join(" ", new[] { basic ? "pt-basic" : null, basic && prices ? "pt-price" : null, files ? null : "pt-nofile" }.Where(x => x != null)))" data-col5="Model İsmi / Açıklama" data-col-extra="@(files ? "9:İndirme Linki" : null)">
+                        <div id="recordsList" class="@(string.Join(" ", new[] { basic ? "pt-basic" : null, prices ? null : "pt-noprice", files ? null : "pt-nofile" }.Where(x => x != null)))" data-col5="Model İsmi / Açıklama" data-col-extra="@(files ? "9:İndirme Linki" : null)">
                             @foreach (var r in records)
                             {
                                 var gc = basic || !gold ? null : Ui.GoldCalc(r);
                                 var kind = Fmt.KindText(r.Kind);
                                 var s = ((basic ? "" : r.Model + " ") + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
-                                <div class="rec-row has-detail" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s" data-d="@r.Date.ToString("yyyy-MM-dd")">
+                                <div class="rec-row" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s" data-d="@r.Date.ToString("yyyy-MM-dd")">
                                     @if (!anyLink || string.IsNullOrEmpty(r.DownloadUrl))
                                     {<span class="hsel-cell hsel-none"></span>}
                                     else
@@ -307,7 +303,8 @@
                                             </div>
                                             <div class="kalip-info"></div>
                                             <div class="date">@Fmt.Date(r.Date)</div>
-                                            @if (!basic || prices)
+                                            @* Fiyat izni yoksa Tutar sütunu hiç yazılmaz (sütun 0 genişlikte, başlığı gizli) *@
+                                            @if (prices)
                                             {
                                                 <div class="price-col"><div class="pc-in">@if (prices)
                                                     {<div class="price">@Fmt.Usd(r.Price)</div>}@if (gc != null)
@@ -372,24 +369,10 @@
     </div>
 </div>
 
-@if (c.PortalOrders)
-{
-    @* ---------- Sipariş ayrıntı penceresi ---------- *@
-    <div id="rdTpls" hidden>@foreach (var r in records)
-        {<template id="rdt-@r.Id"><partial name="_RecDetail" model="r" /></template>}</div>
-    <partial name="_RecDetailModal" />
-}
-
 @section Scripts {
     <script>
         (function () {
             var $ = function (id) { return document.getElementById(id); };
-            // Sipariş ayrıntı penceresi: satıra tıklanınca açılır
-            if ($('recordsList')) $('recordsList').addEventListener('click', function (e) {
-                if (e.target.closest('button, a, input, select, label, form, .thumb.clickable, .note-info')) return;
-                var row = e.target.closest('.rec-row[data-rec]');
-                if (row && window.mtRecDetail) window.mtRecDetail(row.dataset.rec);
-            });
             // Siparişler ⇄ Ödemelerim (sayfa yenilemeden)
             // Ödemelerim'e geçiş tarayıcı geçmişine eklenir: "← Geri Dön" düğmesi ve tarayıcının geri tuşu siparişlere döner
             function show(tab, push) {

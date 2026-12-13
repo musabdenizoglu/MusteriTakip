@@ -96,8 +96,8 @@
 
     // Paneldeki formlar (Kaydet, Şifreyi sıfırla, Yeni şifre, Giriş bilgisi gönder, Hesabı kaldır) sayfa YENİLENMEDEN gönderilir.
     // Sunucunun döndüğü listeden yalnız sekme sayıları, tablo ve alt bilgi alınıp yerine konur; mesaj balonu üstte açılır,
-    // kaydedilen müşterinin satırı balonla birlikte yeşil yanar. Dönüş adresinde ?open= varsa panel açık kalır
-    // (Kaydet'te bu bir hatadır: yazılanlar kaybolmasın diye form olduğu gibi bırakılır). Beklenmeyen bir yanıt gelirse
+    // kaydedilen müşterinin satırı balonla birlikte yeşil yanar. Başarılı Kaydet'te panel açık kalır ve yerinde tazelenir.
+    // Dönüş adresinde ?open= varsa da panel açık kalır (Kaydet'te bu bir hatadır: yazılanlar kaybolmasın diye form olduğu gibi bırakılır). Beklenmeyen bir yanıt gelirse
     // (oturum düşmüş vb.) normal sayfa geçişine dönülür.
     // window üzerinde dinlenir: onay penceresi (site.js data-confirm) önce sorar, onaylanınca buraya gelir.
     function moveFlash(doc) {
@@ -137,8 +137,10 @@
             if (!np || !np.querySelector('.ac-card') || u.origin !== location.origin || u.pathname.toLowerCase() !== hereUrl.pathname.toLowerCase()) { location.href = res.url; return; }
             swapList(page, np);
             var open = u.searchParams.get('open');
+            // Başarılı Kaydet: panel kapanmaz, kaydedilen hâliyle yerinde tazelenir (açık hesap ?open= ile adres çubuğunda durur)
+            if (!open && isSave) open = new URL(location.href).searchParams.get('open');
             if (!open) close();
-            else if (isSave) { keep = true; }   // kayıt hatası: form ve yazılanlar yerinde kalır
+            else if (isSave && u.searchParams.get('open')) { keep = true; }   // kayıt hatası: form ve yazılanlar yerinde kalır
             else {
                 // Şifre / e-posta işlemleri: panel açık kalır, güncel hâliyle yerinde tazelenir
                 var tabBtn = dr.querySelector('.dr-tabs button.on');
