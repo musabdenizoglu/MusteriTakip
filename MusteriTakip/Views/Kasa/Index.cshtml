@@ -81,13 +81,9 @@
             var $ = function (id) { return document.getElementById(id); };
             var list = $('kasaList'), inp = $('kasaSearch'), per = $('kasaPeriod');
             function inPeriod(r) {
-                var p = per.value; if (!/^[my][01]$/.test(p)) return true;   // yıl seçimi ("y:2026") sunucuda süzülür
-                var d = new Date(), y = d.getFullYear(), mo = d.getMonth(), from, to;
-                if (p === 'm0') { from = new Date(y, mo, 1); to = new Date(y, mo + 1, 1); }
-                else if (p === 'm1') { from = new Date(y, mo - 1, 1); to = new Date(y, mo, 1); }
-                else if (p === 'y0') { from = new Date(y, 0, 1); to = new Date(y + 1, 0, 1); }
-                else { from = new Date(y - 1, 0, 1); to = new Date(y, 0, 1); }
-                var x = new Date(r.dataset.d + 'T00:00:00'); return x >= from && x < to;
+                if (!mtQuickPer.test(per.value)) return true;   // yıl seçimi ("y:2026") sunucuda süzülür
+                var rg = mtPerRange(per.value);
+                var x = new Date(r.dataset.d + 'T00:00:00'); return x >= rg[0] && x < rg[1];
             }
             function apply() {
                 var q = inp.value.toLocaleLowerCase('tr-TR').split(',').map(function (s) { return s.trim(); }).filter(Boolean), n = 0;
@@ -96,7 +92,7 @@
                     mtHide(r, !ok); if (ok) n++;
                 });
                 var total = list.querySelectorAll('.hist-row').length, nf = !n && total > 0;
-                if (nf && /^[my][01]$/.test(per.value) && !q.length) mtEmptyNf('kasaEmptyNote', true, 'Bu dönemde hareket yok', 'Seçilen dönemde kayıt yok. Başka bir dönem seçin.');
+                if (nf && mtQuickPer.test(per.value) && !q.length) mtEmptyNf('kasaEmptyNote', true, 'Bu dönemde hareket yok', 'Seçilen dönemde kayıt yok. Başka bir dönem seçin.');
                 else mtEmptyNf('kasaEmptyNote', nf);
                 // Liste boşken 320px'lik kutu gizlenir, mesaj kalan alanın ortasında durur
                 mtHide(list, !n); $('kasaScroll').classList.toggle('is-empty', !n);

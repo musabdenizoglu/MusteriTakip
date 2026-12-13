@@ -1,12 +1,12 @@
 @model PeriodSel
 @{
-    // Dönem kutusu: hızlı süzmeler (bu ay, geçen ay, bu yıl, geçen yıl) ve — sene sonu devri yapıldıysa — yıl seçimi
+    // Dönem kutusu: hızlı süzmeler (bu ay, geçen ay, son 3 ay, son 6 ay) ve — sene sonu devri yapıldıysa — yıl seçimi
     // (açık dönem, kapanmış yıllar, tüm yıllar). Yıl seçilince sayfa o dönemle yeniden açılır; hızlı süzme o yıl yüklü
     // değilse sayfa önce o yılla açılır, süzme sonra uygulanır (site.js → periodSel). Diğer sorgu değerleri korunur.
     var id = ViewData["PeriodSelectId"] as string ?? "periodSel";
     var quick = ViewData["PeriodValue"] as string;
     if (string.IsNullOrEmpty(quick)) quick = Context.Request.Query["per"].ToString();
-    if (quick is not ("m0" or "m1" or "y0" or "y1")) quick = "";
+    if (quick is not ("m0" or "m1" or "m3" or "m6")) quick = "";
     var closed = Model.ClosedYear;
     var yearSel = quick == "" && Model.Key != "" ? "y:" + Model.Key : "";
 }
@@ -15,8 +15,8 @@
     <option value="" selected="@(quick == "" && yearSel == "")">@(closed != null ? $"Dönem: {Model.OpenYear} (açık dönem)" : "Dönem: Tümü")</option>
     <option value="m0" selected="@(quick == "m0")">Bu ay</option>
     <option value="m1" selected="@(quick == "m1")">Geçen ay</option>
-    <option value="y0" selected="@(quick == "y0")">Bu yıl</option>
-    <option value="y1" selected="@(quick == "y1")">Geçen yıl</option>
+    <option value="m3" selected="@(quick == "m3")">Son 3 ay</option>
+    <option value="m6" selected="@(quick == "m6")">Son 6 ay</option>
     @if (closed != null)
     {
         <optgroup label="Kapanmış yıllar">

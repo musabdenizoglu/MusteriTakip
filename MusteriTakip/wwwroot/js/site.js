@@ -7,14 +7,27 @@ window.mtHide = function (el, hide) {
     if (hide) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display');
 };
 // ---- periodSel: Dönem kutusu (_PeriodSelect) ----
-// "y:2026" / "y:all" seçilince sayfa o yılla yeniden açılır. Hızlı süzme (bu ay, geçen ay, bu yıl, geçen yıl) yüklü dönemin
-// dışındaysa (ör. açık dönemdeyken "Geçen yıl" = kapanmış yıl) sayfa önce o yılla açılır, süzme ?per= ile sonra uygulanır.
+// "y:2026" / "y:all" seçilince sayfa o yılla yeniden açılır. Hızlı süzme (bu ay, geçen ay, son 3 ay, son 6 ay) yüklü dönemin
+// dışındaysa (ör. açık dönemdeyken "Geçen ay" = kapanmış yılın Aralık'ı) sayfa önce o yılla açılır, süzme ?per= ile sonra
+// uygulanır; aralık kapanmış yıl ile sonraki yılı birlikte kapsıyorsa tüm yıllar açılır.
 // Yüklü dönemin içindeyse sayfanın kendi süzmesi çalışır (bu dinleyici yakalama aşamasında önce çalışır).
+window.mtQuickPer = /^(m[0136]|y[01])$/;
+window.mtPerRange = function (p) {
+    var d = new Date(), y = d.getFullYear(), mo = d.getMonth();
+    if (p === 'm0') return [new Date(y, mo, 1), new Date(y, mo + 1, 1)];
+    if (p === 'm1') return [new Date(y, mo - 1, 1), new Date(y, mo, 1)];
+    if (p === 'm3') return [new Date(y, mo - 2, 1), new Date(y, mo + 1, 1)];
+    if (p === 'm6') return [new Date(y, mo - 5, 1), new Date(y, mo + 1, 1)];
+    if (p === 'y0') return [new Date(y, 0, 1), new Date(y + 1, 0, 1)];
+    return [new Date(y - 1, 0, 1), new Date(y, 0, 1)];
+};
 (function () {
-    function rangeYear(v) {
-        var d = new Date(), y = d.getFullYear();
-        if (v === 'm1') return new Date(y, d.getMonth() - 1, 1).getFullYear();
-        return v === 'y1' ? y - 1 : y;
+    // Süzmenin gerektirdiği yüklü dönem: '' açık dönem, '2025' kapanmış yıl, 'all' tüm yıllar
+    function targetKey(v, closed) {
+        var r = window.mtPerRange(v), sy = r[0].getFullYear(), ey = new Date(r[1] - 1).getFullYear();
+        if (sy > closed) return '';
+        if (ey <= closed && sy === ey) return String(sy);
+        return 'all';
     }
     function go(e, year, per) {
         e.stopImmediatePropagation();
@@ -36,7 +49,7 @@ window.mtHide = function (el, hide) {
         if (v.indexOf('y:') === 0) return go(e, v.slice(2), null);
         if (!v) { if (key) return go(e, '', null); remember(''); return; }
         if (!isNaN(closed) && key !== 'all') {
-            var ry = rangeYear(v), target = ry <= closed ? String(ry) : '';
+            var target = targetKey(v, closed);
             if (target !== key) return go(e, target, v);
         }
         remember(v);
@@ -44,7 +57,7 @@ window.mtHide = function (el, hide) {
     // ?per= ile açıldıysa sayfanın süzmesi de çalışsın
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('select[data-period-sel]').forEach(function (s) {
-            if (/^[my][01]$/.test(s.value)) s.dispatchEvent(new Event('change', { bubbles: true }));
+            if (window.mtQuickPer.test(s.value)) s.dispatchEvent(new Event('change', { bubbles: true }));
         });
     });
 })();

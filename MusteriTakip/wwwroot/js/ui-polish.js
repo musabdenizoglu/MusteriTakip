@@ -464,8 +464,9 @@ try {
 (function(){
 function norm(t){return String(t||'').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
 function prefix(v){var d=new Date(),y=d.getFullYear(),m=d.getMonth(),pad=function(n){return String(n).padStart(2,'0')};
- if(v==='m0')return y+'-'+pad(m+1);if(v==='m1'){var pm=new Date(y,m-1,1);return pm.getFullYear()+'-'+pad(pm.getMonth()+1);}
- if(v==='y0')return String(y);if(v==='y1')return String(y-1);return '';}
+ var ym=function(k){var x=new Date(y,m-k,1);return x.getFullYear()+'-'+pad(x.getMonth()+1);},n=function(c,s){var a=[];for(var k=s;k<s+c;k++)a.push(ym(k));return a;};
+ if(v==='m0')return n(1,0);if(v==='m1')return n(1,1);if(v==='m3')return n(3,0);if(v==='m6')return n(6,0);
+ if(v==='y0')return [String(y)];if(v==='y1')return [String(y-1)];return [];}
 function rowDate(r){var e=r.querySelector('.hist-date,.date');var m=e&&e.textContent.match(/(\d{2})\.(\d{2})\.(\d{4})/);return m?m[3]+'-'+m[2]:'';}
 var CFG=[{bar:'recSelBar',list:'recordsList',per:false,pre:'rec'},{bar:'histSelBar',list:'historyList',per:true,pre:'hist'}];
 function apply(c){var list=document.getElementById(c.list);if(!list)return;
@@ -476,7 +477,7 @@ function apply(c){var list=document.getElementById(c.list);if(!list)return;
   if(!/rec-row|hist-row/.test(r.className))return;
   var ok=true;
   if(terms.length){var t=norm(r.textContent+' '+(r.classList.contains('kr-payment')?'ödeme tahsilat':'')+(r.classList.contains('kr-price')?' borç sipariş':''));ok=terms.some(function(x){return t.indexOf(x)>-1});}
-  if(ok&&pf){ok=rowDate(r).indexOf(pf)===0;}
+  if(ok&&pf.length){var rd=rowDate(r);ok=pf.some(function(p){return rd.indexOf(p)===0});}
   if(ok)r.style.removeProperty('display');else r.style.setProperty('display','none','important');});
  var rows=Array.prototype.filter.call(list.children,function(r){return /rec-row|hist-row/.test(r.className)});
  var shown=rows.filter(function(r){return r.style.display!=='none'}).length;
@@ -489,7 +490,7 @@ function apply(c){var list=document.getElementById(c.list);if(!list)return;
  else{el.style.display='none';}}
 function inject(){CFG.forEach(function(c){var bar=document.getElementById(c.bar);if(!bar||bar.querySelector('.hs-filter'))return;
  var d=document.createElement('div');d.className='hs-filter';
- d.innerHTML='<input type="text" id="'+c.pre+'Search" placeholder="'+(c.per?'Borç, ödeme, model, tarih, tür…':'Model, kod, tarih, tür…')+'" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz">'+(c.per?'<select id="'+c.pre+'Period" aria-label="Dönem"><option value="">Dönem: Tümü</option><option value="m0">Bu ay</option><option value="m1">Geçen ay</option><option value="y0">Bu yıl</option><option value="y1">Geçen yıl</option></select>':'');
+ d.innerHTML='<input type="text" id="'+c.pre+'Search" placeholder="'+(c.per?'Borç, ödeme, model, tarih, tür…':'Model, kod, tarih, tür…')+'" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz">'+(c.per?'<select id="'+c.pre+'Period" aria-label="Dönem"><option value="">Dönem: Tümü</option><option value="m0">Bu ay</option><option value="m1">Geçen ay</option><option value="m3">Son 3 ay</option><option value="m6">Son 6 ay</option></select>':'');
  bar.appendChild(d);
  d.addEventListener('input',function(){apply(c)});d.addEventListener('change',function(){apply(c)});
  var list=document.getElementById(c.list);if(list)new MutationObserver(function(){apply(c)}).observe(list,{childList:true});});}
