@@ -199,6 +199,13 @@ html body #accDrawer .dr-in input { flex: 1; min-width: 0; height: 100% !importa
 html body #accDrawer .dr-seg label { display: inline-flex; padding: 5px 10px; border-radius: 6px; color: var(--ink-soft); cursor: pointer; }
 html body #accDrawer .dr-seg input:checked + span { color: var(--ink); font-weight: 700; }
 html body #accDrawer .dr-seg label:has(input:checked) { background: var(--panel); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+/* Açık modda panel kutuları programdaki kartlar gibi: kesik çizgili yuvarlak çerçeve, içi giriş kutuları gibi açık zemin.
+   Kutu içi açıldığı için seçili sekme bir ton daha açık (beyaz) olur. */
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body #accDrawer .dr-box { border: 0; outline: 2px dashed #B3C1D5; outline-offset: -2px; border-radius: 14px; background: #F6F9FC; overflow: hidden; }
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body #accDrawer .dr-box .dr-seg label:has(input:checked) { background: #fff; }
+/* Yazı alanları (kullanıcı adı, e-posta, bakiye limiti): arama kutusuyla aynı krem zemin, sarımsı çerçeve */
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body #accDrawer .dr-in { background: #fef9e9; border-color: #e8d9a0; }
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body #accDrawer .dr-in span { border-left-color: #e8d9a0; }
 #accDrawer .dr-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 #accDrawer .dr-acts form { margin: 0; display: contents; }
 #accDrawer .dr-acts .ac-btn { width: 100%; height: 38px; }
