@@ -4362,10 +4362,13 @@ html body .exp-head .exp-year{display:flex; margin:0 !important;}
 html body .exp-head .exp-year .year-sel{flex-direction:row !important; align-items:center !important; gap:8px !important;}
 html body .exp-head .exp-year .year-sel label{font-size:.95rem !important; font-weight:700 !important; color:var(--ink) !important;}
 html body .exp-head .exp-year .year-sel select#expYear{height:36px !important; min-width:150px; border-radius:10px; border:1px solid var(--line); padding:0 26px 0 10px !important; font-size:.9rem !important; font-weight:700 !important; color:var(--ink) !important;}
-html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw) body select#expYear{background-color:#fef9e9 !important; border-color:#e8d9a0 !important;}
-html:not([data-skin]) body select#expYear{background-color:var(--bg,#f3f0e8) !important; border-color:var(--line,#ddd6c6) !important;}
-html[data-skin][data-theme="dark"]:not(.zz):not(.zy):not(.zx):not(.zw) body select#expYear{background-color:rgba(230,190,70,.06) !important; border-color:rgba(230,195,90,.4) !important;}
-@media (prefers-color-scheme: dark){html[data-skin]:not([data-theme="light"]):not(.zz):not(.zy):not(.zx):not(.zw) body select#expYear{background-color:rgba(230,190,70,.06) !important; border-color:rgba(230,195,90,.4) !important;}}
+/* Müşteri portalı: Yıl kutusu da aynı görünümde (kalın "Yıl" yazısı, kutu rengi diğer kutularla aynı) */
+html body .cust-tools .year-sel label{font-size:.95rem !important; font-weight:700 !important; color:var(--ink) !important;}
+html body .cust-tools .year-sel select#ptYear{height:36px !important; min-width:150px; border-radius:10px; border:1px solid var(--line); padding:0 26px 0 10px !important; font-size:.9rem !important; font-weight:400 !important; color:var(--ink) !important;}
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw) body :is(select#expYear, select#ptYear){background-color:#fef9e9 !important; border-color:#e8d9a0 !important;}
+html:not([data-skin]) body :is(select#expYear, select#ptYear){background-color:var(--bg,#f3f0e8) !important; border-color:var(--line,#ddd6c6) !important;}
+html[data-skin][data-theme="dark"]:not(.zz):not(.zy):not(.zx):not(.zw) body :is(select#expYear, select#ptYear){background-color:rgba(230,190,70,.06) !important; border-color:rgba(230,195,90,.4) !important;}
+@media (prefers-color-scheme: dark){html[data-skin]:not([data-theme="light"]):not(.zz):not(.zy):not(.zx):not(.zw) body :is(select#expYear, select#ptYear){background-color:rgba(230,190,70,.06) !important; border-color:rgba(230,195,90,.4) !important;}}
 
 /* ---- Giderler: Gider Ekle kartının altındaki Toplam Gider kartı ---- */
 .exp-total-card{padding:16px 20px !important;}
