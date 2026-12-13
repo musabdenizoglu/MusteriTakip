@@ -22,13 +22,43 @@ public class AccessController : Controller
     private readonly MailService _mail;
     private readonly SettingsService _settings;
     private readonly ILogger<AccessController> _log;
+    private readonly PeriodService _period;
     private readonly IPasswordHasher<Customer> _hasher = new PasswordHasher<Customer>();
 
     private const int PageSize = 25;
 
-    public AccessController(AppDbContext db, LedgerService ledger, ActivityService act, MailService mail, SettingsService settings, ILogger<AccessController> log)
+    public AccessController(AppDbContext db, LedgerService ledger, ActivityService act, MailService mail, SettingsService settings, ILogger<AccessController> log, PeriodService period)
     {
-        _db = db; _ledger = ledger; _act = act; _mail = mail; _settings = settings; _log = log;
+        _db = db; _ledger = ledger; _act = act; _mail = mail; _settings = settings; _log = log; _period = period;
+    }
+
+    // ======================= MÜŞTERİ PORTALI ÖNİZLEMESİ =======================
+    // Yönetici, müşterinin portalda gördüğü sayfayı aynen (aynı görünüm ve yetkilerle) görür.
+    // Salt okunur: hareket kaydı yazılmaz, e-posta gönderilmez, müşterinin oturumu açılmaz.
+
+    // GET /Access/Preview/5?tab=cari&kind=Altın&year=2025
+    public async Task<IActionResult> Preview(int id, string? tab, string? kind, string? year)
+    {
+        var c = await _ledger.LoadCustomerAsync(id);
+        if (c == null) return NotFound();
+        var per = await _period.ResolveAsync(year);
+        var st = await _settings.GetAsync();
+        ViewData["PreviewId"] = c.Id;
+        ViewData["PreviewName"] = c.Name;
+        ViewData["PreviewOff"] = !c.PortalEnabled || string.IsNullOrEmpty(c.PasswordHash);
+        return View("~/Views/Portal/Index.cshtml", PortalController.BuildVm(c, per, st.ShopName, tab, kind));
+    }
+
+    // GET /Access/PreviewStatement/5?from=..&to=..&print=true
+    public async Task<IActionResult> PreviewStatement(int id, string? from, string? to, bool print = false)
+    {
+        var c = await _ledger.LoadCustomerAsync(id);
+        if (c == null) return NotFound();
+        if (!c.PortalStatement) return RedirectToAction(nameof(Preview), new { id });
+        var st = await _settings.GetAsync();
+        ViewData["Portal"] = true;
+        ViewData["PreviewId"] = c.Id;
+        return View("~/Views/Customers/Statement.cshtml", PortalController.BuildStatementVm(c, st.ShopName, st.ClosedYear, from, to, print));
     }
 
     // ======================= HESAPLAR =======================

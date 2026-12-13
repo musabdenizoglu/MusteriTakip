@@ -5,7 +5,9 @@
     // ui-polish.js yüklenir: liste sütun başlıklarını yöneticinin sayfasındaki gibi üretir.
     var shop = ViewData["Shop"] as string ?? "Müşteri Takip";
     var contentCls = ViewData["ContentClass"] as string ?? "";
-    var userName = Ui.Cap(User.Identity?.Name ?? "");
+    // Yönetici önizlemesi (Access/Preview): menüde müşterinin adı görünür; çıkış yerine "Önizlemeyi kapat"
+    var preview = ViewData["PreviewId"] is int;
+    var userName = Ui.Cap(preview ? (ViewData["PreviewName"] as string ?? "") : (User.Identity?.Name ?? ""));
 }
 <!DOCTYPE html>
 <html lang="tr" data-skin="kurumsal" data-theme="light" data-tbl="klasik" class="pt">
@@ -31,6 +33,11 @@
         html.pt body .flash.pt-out { opacity: 0; transform: translate(-50%, -10px); pointer-events: none; }
         @@keyframes ptFlashIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
         @@media (prefers-reduced-motion: reduce) { html.pt body .flash { animation: none; transition: none; } }
+        /* Yönetici önizlemesi: ekranın altında sabit şerit (sayfa düzenini kaydırmaz) */
+        html.pt body #ptPreviewBar { position: fixed; left: 50%; bottom: 14px; z-index: 300; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 8px 10px 8px 16px; border-radius: 999px; background: #1F2937; color: #fff; font-size: .88rem; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+        html.pt body #ptPreviewBar b { white-space: nowrap; }
+        html.pt body #ptPreviewBar .pv-off { color: #FCD34D; }
+        html.pt body #ptPreviewBar button { flex: none; border: 0; border-radius: 999px; padding: 5px 12px; background: #fff; color: #1F2937; font: inherit; font-weight: 600; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -43,7 +50,10 @@
                     <span class="av">@(userName.Length > 0 ? userName[..1] : "?")</span><span class="car"></span>
                     <div class="fm-umenu">
                         <b>@userName</b><small>Müşteri</small>
-                        <form method="post" asp-controller="Account" asp-action="Logout"><button type="submit" data-a="out">Çıkış yap</button></form>
+                        @if (preview)
+                        {<button type="button" data-a="out" onclick="window.close()">Önizlemeyi kapat</button>}
+                        else
+                        {<form method="post" asp-controller="Account" asp-action="Logout"><button type="submit" data-a="out">Çıkış yap</button></form>}
                     </div>
                 </div>
             </div>
@@ -78,6 +88,14 @@
             <div class="zoom-hint">Tıkla veya fare tekerleği ile yakınlaştır · sürükleyerek gezin · tekrar tıkla sıfırla</div>
         </div>
     </div>
+    @if (preview)
+    {
+        <div id="ptPreviewBar" role="status">
+            <span><b>👁 Önizleme</b> · Müşterinin gördüğü sayfa (kaydedilmiş yetkilerle). Hareket kaydı yazılmaz, e-posta gönderilmez.@if (ViewData["PreviewOff"] is true)
+                {<span class="pv-off"> Müşteri girişi şu an kapalı.</span>}</span>
+            <button type="button" onclick="window.close()">Kapat</button>
+        </div>
+    }
     <div class="note-pop" id="notePop" hidden role="tooltip"><button type="button" class="np-x" id="notePopX" aria-label="Kapat">✕</button><div id="notePopText"></div></div>
 
     <script>

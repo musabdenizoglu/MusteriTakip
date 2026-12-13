@@ -109,15 +109,23 @@ public class PortalController : Controller
         if (full == null) return await Kick();
         // Sene sonu devri yapıldıysa müşteri de seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını görür
         var per = await _period.ResolveAsync(year);
-        var c = LedgerService.PeriodView(full, per);
         var st = await _settings.GetAsync();
+        var vm = BuildVm(full, per, st.ShopName, tab, kind);
+        await LogViewAsync(vm.Customer, vm.Tab, vm.Tab switch { "records" => "Sipariş geçmişini görüntüledi", "cari" => "Ödemelerini görüntüledi", _ => "Hesabını görüntüledi" });
+        return View(vm);
+    }
+
+    /// <summary>Müşterinin sayfasının içeriği. Yöneticinin önizlemesi (Access/Preview) de aynı içeriği kullanır:
+    /// önizlemede müşterinin gördüğünden farklı bir şey görünmesin.</summary>
+    public static PortalVm BuildVm(Customer full, PeriodSel per, string? shopName, string? tab, string? kind)
+    {
+        var c = LedgerService.PeriodView(full, per);
         var t = tab == "cari" && c.PortalMovements ? "cari" : (c.PortalOrders ? "records" : (c.PortalMovements ? "cari" : "none"));
         IslemTuru? k = kind switch { "Altın" => IslemTuru.Altin, "Kalıp" => IslemTuru.Kalip, _ => null };
-        await LogViewAsync(c, t, t switch { "records" => "Sipariş geçmişini görüntüledi", "cari" => "Ödemelerini görüntüledi", _ => "Hesabını görüntüledi" });
-        return View(new PortalVm
+        return new PortalVm
         {
             Customer = c,
-            ShopName = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!,
+            ShopName = string.IsNullOrWhiteSpace(shopName) ? "Müşteri Takip" : shopName!,
             Totals = LedgerService.CustomerTotals(c, k),
             KindFilter = k == null ? null : kind,
             Tab = t,
@@ -129,7 +137,26 @@ public class PortalController : Controller
             History = c.PortalMovements
                 ? LedgerService.Movements(new[] { c }, null).Where(m => k == null || m.Kind == k || m.Kind == null).ToList()
                 : new()
-        });
+        };
+    }
+
+    /// <summary>Hesap ekstresinin içeriği (müşteri ve yönetici önizlemesi için ortak).</summary>
+    public static StatementVm BuildStatementVm(Customer c, string? shopName, int? closedYear, string? from, string? to, bool print)
+    {
+        var f = Dates.TryParse(from);
+        var t = Dates.TryParse(to);
+        // Sene sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
+        if (f == null && t == null && from == null && closedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
+        return new StatementVm
+        {
+            Customer = c,
+            ShopName = string.IsNullOrWhiteSpace(shopName) ? "Müşteri Takip" : shopName!,
+            From = f,
+            To = t,
+            Rows = LedgerService.Statement(c, f, t, null),
+            Totals = LedgerService.CustomerTotals(c),
+            AutoPrint = print
+        };
     }
 
     // POST /Portal/SendLinks (ids=1&ids=2…, to=adres) — seçilen siparişlerin indirme linklerini tek e-postada,
@@ -225,20 +252,7 @@ public class PortalController : Controller
         if (!c.PortalStatement) return RedirectToAction(nameof(Index));
         await LogViewAsync(c, "stmt", print ? "Hesap ekstresini yazdırdı / PDF aldı" : "Hesap ekstresini açtı");
         var st = await _settings.GetAsync();
-        var f = Dates.TryParse(from);
-        var t = Dates.TryParse(to);
-        // Sene sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
-        if (f == null && t == null && from == null && st.ClosedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
         ViewData["Portal"] = true;
-        return View("~/Views/Customers/Statement.cshtml", new StatementVm
-        {
-            Customer = c,
-            ShopName = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!,
-            From = f,
-            To = t,
-            Rows = LedgerService.Statement(c, f, t, null),
-            Totals = LedgerService.CustomerTotals(c),
-            AutoPrint = print
-        });
+        return View("~/Views/Customers/Statement.cshtml", BuildStatementVm(c, st.ShopName, st.ClosedYear, from, to, print));
     }
 }

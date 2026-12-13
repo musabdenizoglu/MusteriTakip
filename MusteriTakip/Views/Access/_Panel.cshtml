@@ -115,7 +115,7 @@
                 <button type="submit" form="accFrmReset" class="ac-btn" disabled="@string.IsNullOrEmpty(c.PasswordHash)" title="Müşteri 1234 ile girip yeni şifresini oluşturur">Şifreyi sıfırla</button>
                 <button type="submit" form="accFrmNew" class="ac-btn" disabled="@(!Model.MailReady || !hasEmail)" title="@(!Model.MailReady ? "E-posta gönderimi ayarlanmamış" : !hasEmail ? "Önce e-posta adresini yazıp kaydedin" : "Rastgele şifre oluşturulur ve müşteriye e-postayla gönderilir; ekranda gösterilmez")">Yeni şifre oluştur</button>
                 <button type="submit" form="accFrmInfo" class="ac-btn" disabled="@(!Model.MailReady || !hasEmail)" title="@(!Model.MailReady ? "E-posta gönderimi ayarlanmamış" : !hasEmail ? "Önce e-posta adresini yazıp kaydedin" : "Giriş adresi ve kullanıcı adı müşterinin e-postasına gönderilir")">Giriş bilgisi gönder</button>
-                <a class="ac-btn" asp-controller="Customers" asp-action="Details" asp-route-id="@c.Id">Müşteri kartına git</a>
+                <a class="ac-btn" asp-controller="Access" asp-action="Preview" asp-route-id="@c.Id" target="_blank" rel="noopener" title="Müşterinin portalda gördüğü sayfayı yeni sekmede önizle (kaydedilmiş yetkilerle; salt okunur)">Müşteri portalına git</a>
             </div>
             @if (!Model.MailReady)
             {<p class="dr-hint">E-posta gönderimi ayarlanmadığı için şifre ve giriş bilgisi e-postayla gönderilemez.</p>}

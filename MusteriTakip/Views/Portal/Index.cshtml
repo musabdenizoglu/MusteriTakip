@@ -27,6 +27,9 @@
     var anyLink = hasLink && !locked && canMail;
     // Ödemelerim: hesap hareketlerinden yalnız ödemeler (borç / sipariş satırları gösterilmez); altın izni yoksa altın ödemeleri de
     // Sene sonu devri satırları (borç ya da alacak devri) de gösterilir; altın devri yalnız altın izni varsa
+    // Yönetici önizlemesi (Access/Preview): sayfa aynıdır; ekstre önizleme adresine gider, e-posta gönderilmez,
+    // indirme düğmesi kayıt yazmadan dosyanın kendisini açar
+    var pv = ViewData["PreviewId"] as int?;
     var hist = Model.History.Where(h => (h.Type == MovementType.Payment || h.IsCarry) && (gold || (h.IsCarry ? h.CarryUnit != "gr" : h.Pay?.PayType != OdemeTuru.Gram))).ToList();
 }
 
@@ -180,7 +183,12 @@
                 <div class="cust-tools">
                     @* Yıl seçimi ayrı kutu değil: listelerin başlığındaki Dönem kutusunun içinde (_PeriodSelect) *@
                     @if (c.PortalStatement)
-                    {<a class="btn secondary sm" id="stmtBtn" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
+                    {
+                        if (pv != null)
+                        {<a class="btn secondary sm" id="stmtBtn" asp-controller="Access" asp-action="PreviewStatement" asp-route-id="@pv" target="_blank">Hesap ekstresi / PDF</a>}
+                        else
+                        {<a class="btn secondary sm" id="stmtBtn" asp-controller="Portal" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
+                    }
                 </div>
             </div>
         }
@@ -226,7 +234,7 @@
                         @if (anyLink)
                         {
                             @* Seçilen siparişlerin dosya linkleri tek e-postada gönderilir; satırlardaki tikler bu forma bağlıdır (form="ptMailForm") *@
-                            <form method="post" asp-action="SendLinks" id="ptMailForm">
+                            <form method="post" asp-controller="Portal" asp-action="SendLinks" id="ptMailForm" data-preview="@(pv != null ? "1" : null)">
                                 <div id="ptMailBar">
                                     @* Tümünü seç ve altında seçim bilgisi *@
                                     <div class="pt-sel-col">
@@ -295,7 +303,12 @@
                                                 else if (!string.IsNullOrEmpty(r.DownloadUrl) && !canDl)
                                                 {<button type="button" class="btn sm pt-dl-btn" disabled title="Dosya indirme izniniz yok">İndirme Kapalı</button>}
                                                 else if (!string.IsNullOrEmpty(r.DownloadUrl))
-                                                {<a class="btn sm pt-dl-btn" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title=".STL dosyasını indir">.STL Dosyasını İndir</a>}
+                                                {
+                                                    if (pv != null)
+                                                    {<a class="btn sm pt-dl-btn" href="@(Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: dosya açılır, müşterinin hareketlerine kaydedilmez">.STL Dosyasını İndir</a>}
+                                                    else
+                                                    {<a class="btn sm pt-dl-btn" asp-controller="Portal" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title=".STL dosyasını indir">.STL Dosyasını İndir</a>}
+                                                }
                                                 else
                                                 {<span class="mcode-none">—</span>}</div>
                                         </div>
@@ -327,7 +340,8 @@
             @* ---------- Ödemelerim (ayrı sayfa: "Ödemelerim" düğmesiyle açılır, "← Geri Dön" ile siparişlere dönülür) ---------- *@
             @if (c.PortalMovements)
             {
-                <partial name="_Movements" model="hist" view-data='new ViewDataDictionary(ViewData) { ["Active"] = Model.Tab == "cari", ["Period"] = Model.Period }' />
+                @* Tam yol: sayfa yöneticinin önizlemesinden (AccessController) açılınca da bulunsun *@
+                <partial name="~/Views/Portal/_Movements.cshtml" model="hist" view-data='new ViewDataDictionary(ViewData) { ["Active"] = Model.Tab == "cari", ["Period"] = Model.Period }' />
             }
 
             @if (Model.Tab == "none")
@@ -420,6 +434,12 @@
                 });
                 // Arka planda gönderilir: sayfa yenilenmez, yerinden oynamaz; sonuç üstte mesaj olarak çıkar
                 mf.addEventListener('submit', async function (e) {
+                    // Yönetici önizlemesi: gönderim yapılmaz
+                    if (mf.dataset.preview) {
+                        e.preventDefault();
+                        if (window.ptFlash) window.ptFlash('Önizleme: e-posta gönderilmedi. Müşteri bu düğmeyle seçtiği siparişlerin linklerini gönderebilir.', true);
+                        return;
+                    }
                     if (!window.fetch || !window.ptFlash) return;   // eski tarayıcı: normal form gönderimi
                     e.preventDefault();
                     if (btn.disabled) return;
