@@ -5,7 +5,8 @@
     var hist = Model;
 }
 <div class="sub-view@(ViewData["Active"] is true ? " active" : "")" id="cariSubView">
-    <div class="records payment-section">
+    @* Kayıt yokken tablo gizlenir, boş durum mesajı alanın ortasında çıkar (mvc.css → .records.is-empty) *@
+    <div class="records payment-section@(hist.Count == 0 ? " is-empty" : "")">
         @* Başlık şeridi: başlık · arama ve dönem kutuları (sağda) *@
         <div class="records-head kasa-head head-btns-row"><h3>Ödemelerim</h3>@if (hist.Count > 0)
             {
@@ -29,6 +30,21 @@
                 <partial name="_HistRow" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "cust", ["ReadOnly"] = true }' />
             }
         </div>
-        <div class="empty-note" id="historyEmptyNote" style="@(hist.Count == 0 ? "" : "display:none;")">@(hist.Count == 0 ? "Henüz ödeme kaydı yok." : "Sonuç bulunamadı.")</div>
+        @* Boş durum: programdaki diğer boş sayfa bildirimleriyle aynı görünüm (simge · başlık · alt yazı) *@
+        <div class="empty-note" id="historyEmptyNote" style="@(hist.Count == 0 ? "" : "display:none;")">
+            <div class="es">
+                <svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="var(--teal)" fill-opacity=".08"/><rect x="18" y="32" width="60" height="34" rx="6" fill="var(--teal)" fill-opacity=".7"/><circle cx="48" cy="49" r="9" fill="var(--panel)"/><text x="48" y="53.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--teal)">$</text><rect x="24" y="24" width="48" height="6" rx="3" fill="var(--amber)" fill-opacity=".8"/></svg>
+                @if (hist.Count == 0)
+                {
+                    <div class="es-t">Henüz ödeme yok</div>
+                    <div class="es-s">Yaptığınız ödemeler kaydedildikçe burada listelenir.</div>
+                }
+                else
+                {
+                    <div class="es-t">Sonuç bulunamadı</div>
+                    <div class="es-s">Aramanıza uyan kayıt yok. Aramayı değiştirin veya temizleyin.</div>
+                }
+            </div>
+        </div>
     </div>
 </div>

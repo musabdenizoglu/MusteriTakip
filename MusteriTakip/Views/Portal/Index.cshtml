@@ -214,7 +214,8 @@
             {
                 @* ---------- Sipariş geçmişi ---------- *@
                 <div class="sub-view@(Model.Tab == "records" ? " active" : "")" id="recordsSubView">
-                    <div class="records">
+                    @* Kayıt yokken tablo gizlenir, boş durum mesajı alanın ortasında çıkar (mvc.css → .records.is-empty) *@
+                    <div class="records@(records.Count == 0 ? " is-empty" : "")">
                         @* Başlık şeridi: başlık (solda) · arama kutusu (sağda) *@
                         <div class="records-head kasa-head head-btns-row"><h3>Sipariş geçmişi <span class="rec-count" id="recCountInline">@records.Count</span></h3>@if (records.Count > 0)
                             {
@@ -302,7 +303,23 @@
                                 </div>
                             }
                         </div>
-                        <div class="empty-note" id="recordsEmptyNote" style="@(records.Count == 0 ? "" : "display:none;")">@(records.Count == 0 ? "Henüz sipariş kaydı yok." : "Sonuç bulunamadı.")</div>
+                        @* Boş durum: programdaki diğer boş sayfa bildirimleriyle aynı görünüm (simge · başlık · alt yazı).
+                           Hiç sipariş yoksa asıl mesaj, aramada sonuç çıkmazsa "bulunamadı" mesajı *@
+                        <div class="empty-note" id="recordsEmptyNote" style="@(records.Count == 0 ? "" : "display:none;")">
+                            <div class="es">
+                                <svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="var(--teal)" fill-opacity=".08"/><path d="M38 20h20l6 9-16 12-16-12z" fill="var(--amber)" fill-opacity=".85"/><circle cx="48" cy="58" r="20" stroke="var(--teal)" stroke-width="5"/><circle cx="72" cy="28" r="3" fill="var(--amber)"/><circle cx="22" cy="40" r="2" fill="var(--teal)"/></svg>
+                                @if (records.Count == 0)
+                                {
+                                    <div class="es-t">Henüz sipariş yok</div>
+                                    <div class="es-s">@(Model.KindFilter != null ? "Seçilen işlem türünde sipariş kaydı bulunmuyor." : "Siparişleriniz kaydedildikçe burada listelenir.")</div>
+                                }
+                                else
+                                {
+                                    <div class="es-t">Sonuç bulunamadı</div>
+                                    <div class="es-s">Aramanıza uyan kayıt yok. Aramayı değiştirin veya temizleyin.</div>
+                                }
+                            </div>
+                        </div>
                     </div>
                 </div>
             }
