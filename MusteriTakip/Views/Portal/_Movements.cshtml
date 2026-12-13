@@ -3,23 +3,20 @@
     // Müşteri girişi: "Ödemelerim" bölümü (yalnız ödemeler, yalnız okunur).
     // ViewData["Active"]: sayfa açılırken bu bölüm mü görünür (Siparişler ⇄ Ödemelerim geçişi Index'teki betikte).
     var hist = Model;
+    // Dönem kutusu: hızlı süzmeler + (sene sonu devri yapıldıysa) yıl seçimi — kayıt yokken de görünür: başka yıla geçilebilsin
+    var period = ViewData["Period"] as PeriodSel;
+    var showBar = hist.Count > 0 || period?.ClosedYear != null;
 }
 <div class="sub-view@(ViewData["Active"] is true ? " active" : "")" id="cariSubView">
     @* Kayıt yokken tablo gizlenir, boş durum mesajı alanın ortasında çıkar (mvc.css → .records.is-empty) *@
     <div class="records payment-section@(hist.Count == 0 ? " is-empty" : "")">
         @* Başlık şeridi: başlık · arama ve dönem kutuları (sağda) *@
-        <div class="records-head kasa-head head-btns-row"><h3>Ödemelerim</h3>@if (hist.Count > 0)
+        <div class="records-head kasa-head head-btns-row"><h3>Ödemelerim</h3>@if (showBar)
             {
                 <div id="histSelBar" class="hist-selbar pt-in-head">
                     <div class="hs-filter">
                         <input type="text" id="histSearch" placeholder="Ödeme, açıklama, tarih…" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off">
-                        <select id="histPeriod" aria-label="Dönem">
-                            <option value="">Dönem: Tümü</option>
-                            <option value="m0">Bu ay</option>
-                            <option value="m1">Geçen ay</option>
-                            <option value="y0">Bu yıl</option>
-                            <option value="y1">Geçen yıl</option>
-                        </select>
+                        <partial name="_PeriodSelect" model="period" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "histPeriod" }' />
                     </div>
                 </div>
             }</div>

@@ -178,15 +178,11 @@
                     }
                 </div>
                 <div class="cust-tools">
-                    <partial name="_YearSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "ptYear" }' />
+                    @* Yıl seçimi ayrı kutu değil: listelerin başlığındaki Dönem kutusunun içinde (_PeriodSelect) *@
                     @if (c.PortalStatement)
                     {<a class="btn secondary sm" id="stmtBtn" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
                 </div>
             </div>
-        }
-        else if (Model.Period.ClosedYear != null)
-        {
-            <div class="cust-toolbar"><div class="rec-btns"></div><div class="cust-tools"><partial name="_YearSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "ptYear" }' /></div></div>
         }
         @* Bakiye / Ödenen / Kalan: listelerin üstünde görünür *@
         @if (c.PortalOrders || c.PortalMovements)
@@ -219,11 +215,12 @@
                 <div class="sub-view@(Model.Tab == "records" ? " active" : "")" id="recordsSubView">
                     @* Kayıt yokken tablo gizlenir, boş durum mesajı alanın ortasında çıkar (mvc.css → .records.is-empty) *@
                     <div class="records@(records.Count == 0 ? " is-empty" : "")">
-                        @* Başlık şeridi: başlık (solda) · arama kutusu (sağda) *@
-                        <div class="records-head kasa-head head-btns-row"><h3>Sipariş geçmişi <span class="rec-count" id="recCountInline">@records.Count</span></h3>@if (records.Count > 0)
+                        @* Başlık şeridi: başlık (solda) · arama ve dönem kutuları (sağda); dönem kutusunda yıl seçimi de var,
+                           o yüzden sene sonu devri yapıldıysa kayıt yokken de görünür (başka yıla geçilebilsin) *@
+                        <div class="records-head kasa-head head-btns-row"><h3>Sipariş geçmişi <span class="rec-count" id="recCountInline">@records.Count</span></h3>@if (records.Count > 0 || Model.Period.ClosedYear != null)
                             {
                                 <div id="recSelBar" class="hist-selbar pt-in-head">
-                                    <div class="hs-filter"><input type="text" id="recSearch" placeholder="@(basic ? "Kod, tarih, tür…" : "Model, kod, tarih, tür…")" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off"></div>
+                                    <div class="hs-filter"><input type="text" id="recSearch" placeholder="@(basic ? "Kod, tarih, tür…" : "Model, kod, tarih, tür…")" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off"><partial name="_PeriodSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "recPeriod" }' /></div>
                                 </div>
                             }</div>
                         @if (anyLink)
@@ -253,7 +250,7 @@
                                 var gc = basic || !gold ? null : Ui.GoldCalc(r);
                                 var kind = Fmt.KindText(r.Kind);
                                 var s = ((basic ? "" : r.Model + " ") + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
-                                <div class="rec-row has-detail" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s">
+                                <div class="rec-row has-detail" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s" data-d="@r.Date.ToString("yyyy-MM-dd")">
                                     @if (string.IsNullOrEmpty(r.DownloadUrl) || locked || !canMail)
                                     {<span class="hsel-cell hsel-none"></span>}
                                     else
@@ -330,7 +327,7 @@
             @* ---------- Ödemelerim (ayrı sayfa: "Ödemelerim" düğmesiyle açılır, "← Geri Dön" ile siparişlere dönülür) ---------- *@
             @if (c.PortalMovements)
             {
-                <partial name="_Movements" model="hist" view-data='new ViewDataDictionary(ViewData) { ["Active"] = Model.Tab == "cari" }' />
+                <partial name="_Movements" model="hist" view-data='new ViewDataDictionary(ViewData) { ["Active"] = Model.Tab == "cari", ["Period"] = Model.Period }' />
             }
 
             @if (Model.Tab == "none")
@@ -441,19 +438,60 @@
                 });
                 upd();
             }
-            if ($('recSearch')) $('recSearch').addEventListener('input', function () { filter($('recSearch'), $('recordsList'), null, 'recordsEmptyNote'); upd(); });
-            // Dönem süzgeci (bu ay, geçen ay, bu yıl, geçen yıl)
-            function inPeriod(r) {
-                var p = $('histPeriod').value; if (!p) return true;
-                var d = new Date(), y = d.getFullYear(), mo = d.getMonth(), from, to;
-                if (p === 'm0') { from = new Date(y, mo, 1); to = new Date(y, mo + 1, 1); }
-                else if (p === 'm1') { from = new Date(y, mo - 1, 1); to = new Date(y, mo, 1); }
-                else if (p === 'y0') { from = new Date(y, 0, 1); to = new Date(y + 1, 0, 1); }
-                else { from = new Date(y - 1, 0, 1); to = new Date(y, 0, 1); }
-                var x = new Date(r.dataset.d + 'T00:00:00'); return x >= from && x < to;
+            // Dönem kutusu (_PeriodSelect): yıl seçimi ("y:2026" / "y:all") sayfayı o yılla yeniden açar. Hızlı süzme (bu ay, geçen ay,
+            // bu yıl, geçen yıl) yüklü dönemin dışındaysa sayfa önce o yılla açılır, süzme ?per= ile sonra uygulanır.
+            // Yönetici sayfasında bunu site.js yapar; portalda site.js yüklenmediği için burada (yakalama aşamasında, süzmeden önce).
+            (function () {
+                function rangeYear(v) {
+                    var d = new Date(), y = d.getFullYear();
+                    if (v === 'm1') return new Date(y, d.getMonth() - 1, 1).getFullYear();
+                    return v === 'y1' ? y - 1 : y;
+                }
+                function go(e, year, per) {
+                    e.stopImmediatePropagation();
+                    var u = new URL(location.href);
+                    if (year) u.searchParams.set('year', year); else u.searchParams.delete('year');
+                    if (per) u.searchParams.set('per', per); else u.searchParams.delete('per');
+                    location.href = u.toString();
+                }
+                function remember(per) {
+                    var u = new URL(location.href);
+                    if (per) u.searchParams.set('per', per); else u.searchParams.delete('per');
+                    history.replaceState(history.state, '', u);
+                }
+                document.addEventListener('change', function (e) {
+                    var s = e.target;
+                    if (!s || !s.matches || !s.matches('select[data-period-sel]')) return;
+                    var v = s.value, key = s.dataset.key || '', closed = parseInt(s.dataset.closed, 10);
+                    if (v.indexOf('y:') === 0) return go(e, v.slice(2), null);
+                    if (!v) { if (key) return go(e, '', null); remember(''); return; }
+                    if (!isNaN(closed) && key !== 'all') {
+                        var ry = rangeYear(v), target = ry <= closed ? String(ry) : '';
+                        if (target !== key) return go(e, target, v);
+                    }
+                    remember(v);
+                }, true);
+            })();
+            // Hızlı dönem süzgeci (bu ay, geçen ay, bu yıl, geçen yıl); yıl seçimi sunucuda süzülür
+            var isQuick = function (sel) { return !!sel && /^[my][01]$/.test(sel.value); };
+            function periodTest(sel) {
+                return function (r) {
+                    if (!isQuick(sel)) return true;
+                    var p = sel.value, d = new Date(), y = d.getFullYear(), mo = d.getMonth(), from, to;
+                    if (p === 'm0') { from = new Date(y, mo, 1); to = new Date(y, mo + 1, 1); }
+                    else if (p === 'm1') { from = new Date(y, mo - 1, 1); to = new Date(y, mo, 1); }
+                    else if (p === 'y0') { from = new Date(y, 0, 1); to = new Date(y + 1, 0, 1); }
+                    else { from = new Date(y - 1, 0, 1); to = new Date(y, 0, 1); }
+                    var x = new Date(r.dataset.d + 'T00:00:00'); return x >= from && x < to;
+                };
             }
-            function hf() { filter($('histSearch'), $('historyList'), inPeriod, 'historyEmptyNote'); }
+            function rf() { filter($('recSearch'), $('recordsList'), periodTest($('recPeriod')), 'recordsEmptyNote'); upd(); }
+            if ($('recSearch')) { $('recSearch').addEventListener('input', rf); $('recPeriod').addEventListener('change', rf); }
+            function hf() { filter($('histSearch'), $('historyList'), periodTest($('histPeriod')), 'historyEmptyNote'); }
             if ($('histSearch')) { $('histSearch').addEventListener('input', hf); $('histPeriod').addEventListener('change', hf); }
+            // ?per= ile açıldıysa süzme hemen uygulanır
+            if (isQuick($('recPeriod'))) rf();
+            if (isQuick($('histPeriod'))) hf();
             // Sipariş geçmişi: en uzun model ismi ve en geniş etiket ölçülür; etiketler ve (i) tüm satırlarda aynı hizaya gelir
             function alignTags() {
                 var list = $('recordsList'); if (!list || !list.offsetParent) return;
