@@ -308,11 +308,11 @@ public class LedgerService
         if (usd > 0.004m)
             v.Records.Add(new OrderRecord { Id = CarryUsdId, CustomerId = c.Id, Customer = v, IsDebt = true, Date = cd, CreatedAt = CarryAt(cd), Price = usd, Model = $"{y} yılı Dolar ($) borcu devri" });
         else if (usd < -0.004m)
-            v.Payments.Add(new Payment { Id = CarryUsdId, CustomerId = c.Id, Customer = v, Date = cd, CreatedAt = CarryAt(cd), Kind = null, PayType = OdemeTuru.Usd, Amount = -usd, Note = $"{y} yılı Dolar ($) alacağı devri" });
+            v.Payments.Add(new Payment { Id = CarryUsdId, CustomerId = c.Id, Customer = v, Date = cd, CreatedAt = CarryAt(cd), Kind = null, PayType = OdemeTuru.Usd, Amount = -usd, Note = $"{y}'den devreden fazla ödeme — Dolar ($)" });
         if (gold > 0.0004m)
             v.Records.Add(new OrderRecord { Id = CarryGoldId, CustomerId = c.Id, Customer = v, IsDebt = true, Date = cd, CreatedAt = CarryAt(cd), AltinCikis = gold, Model = $"{y} yılı Altın (gr) borcu devri" });
         else if (gold < -0.0004m)
-            v.Payments.Add(new Payment { Id = CarryGoldId, CustomerId = c.Id, Customer = v, Date = cd, CreatedAt = CarryAt(cd), Kind = null, PayType = OdemeTuru.Gram, Gram = -gold, Amount = 0m, Note = $"{y} yılı Altın (gr) alacağı devri" });
+            v.Payments.Add(new Payment { Id = CarryGoldId, CustomerId = c.Id, Customer = v, Date = cd, CreatedAt = CarryAt(cd), Kind = null, PayType = OdemeTuru.Gram, Gram = -gold, Amount = 0m, Note = $"{y}'den devreden fazla ödeme — Altın (gr)" });
         return v;
     }
 
@@ -329,10 +329,12 @@ public class LedgerService
             CustomerName = "Devir", Description = desc, CarryAmount = amt, CarryUnit = unit, CarryCredit = credit
         };
         list.Add(Row(CarryCashId, $"{y} yılı kasa devri (nakit)", t.CarryCash, "usd", t.CarryCash >= 0));
+        // Net toplam: borçlu müşterilerin borcundan alacaklıların fazla ödemesi düşülmüştür; eksiyse fazla ödemeler ağır basar
+        string Debts(decimal v) => v >= 0 ? $"{y}'den devreden müşteri borçları (tahsil edilecek)" : $"{y}'den devreden müşteri fazla ödemeleri (net)";
         if (Math.Abs(t.CarryRest) > 0.004m)
-            list.Add(Row(CarryRestId, $"{y} yılı müşteri alacakları devri — Dolar ($) · bilgi, kasaya eklenmez", t.CarryRest, "usd", false));
+            list.Add(Row(CarryRestId, $"{Debts(t.CarryRest)} — Dolar ($) · bilgi, kasaya eklenmez", t.CarryRest, "usd", false));
         if (Math.Abs(t.CarryGold) > 0.0004m)
-            list.Add(Row(CarryRestGoldId, $"{y} yılı müşteri alacakları devri — Altın (gr)", t.CarryGold, "gr", false));
+            list.Add(Row(CarryRestGoldId, $"{Debts(t.CarryGold)} — Altın (gr)", t.CarryGold, "gr", false));
         return list;
     }
 
