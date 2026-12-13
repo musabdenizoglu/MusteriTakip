@@ -78,7 +78,7 @@
             <p class="t">Neleri görebilsin?</p>
             <div class="dr-box">
                 <div class="dr-opt fixed" style="cursor:default">
-                    <span>Sipariş geçmişi<small>Sınırlı: model adı, açıklama ve fiyat gizli</small></span>
+                    <span>Sipariş geçmişi<small data-rec-hint>@(rec switch { "full" => "Tüm sipariş bilgileri görünür", "basic" => "Model adı, açıklama ve fiyat gizli", _ => "Sipariş geçmişi gösterilmez" })</small></span>
                     <div class="dr-seg" role="radiogroup" aria-label="Sipariş geçmişi">
                         <label><input type="radio" name="Records" value="full" checked="@(rec == "full")" /><span>Tam</span></label>
                         <label><input type="radio" name="Records" value="basic" checked="@(rec == "basic")" /><span>Sınırlı</span></label>

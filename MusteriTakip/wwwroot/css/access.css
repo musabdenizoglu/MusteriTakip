@@ -187,6 +187,7 @@ html body #accDrawer .dr-opt { display: flex; align-items: center; justify-conte
 #accDrawer .dr-opt small { display: block; font-size: .76rem; color: var(--ink-soft); margin-top: 1px; }
 #accDrawer .dr-opt.fixed { color: var(--ink-soft); cursor: default; }
 #accDrawer .dr-opt.dim { opacity: .5; }
+#accDrawer .dr-opt.dim[data-dim-prices] { pointer-events: none; }
 #accDrawer .dr-pad { padding: 12px 13px; display: flex; flex-direction: column; gap: 10px; }
 html body #accDrawer .dr-field { display: flex; flex-direction: column; gap: 5px; font-size: .8rem; color: var(--ink-soft); }
 html body #accDrawer .dr-in { display: flex; align-items: center; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }

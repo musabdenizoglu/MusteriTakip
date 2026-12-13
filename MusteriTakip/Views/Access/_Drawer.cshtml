@@ -33,6 +33,8 @@
         function dim() {
             var rec = dr.querySelector('input[name=Records]:checked'), pr = dr.querySelector('[data-dim-prices]');
             if (rec && pr) pr.classList.toggle('dim', rec.value !== 'full');
+            var hint = dr.querySelector('[data-rec-hint]');
+            if (rec && hint) hint.textContent = { full: 'Tüm sipariş bilgileri görünür', basic: 'Model adı, açıklama ve fiyat gizli', off: 'Sipariş geçmişi gösterilmez' }[rec.value] || '';
         }
         dr.addEventListener('change', dim); dim();
         // Kaydedilmemiş değişiklik varken kapatılırsa sorulur
