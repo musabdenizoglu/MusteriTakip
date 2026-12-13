@@ -153,7 +153,7 @@ window.mtPerRange = function (p) {
     function fmPlainClick(e) { return e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey; }
     if (fmSideEl) {
         // Hedef sayfayı fareyle üzerine gelince / basınca hazırlamaya başla
-        var fmHrefOf = function (t) { return t.dataset.href || (t.tagName === 'A' && !t.hasAttribute('data-modal') ? t.href : ''); };
+        var fmHrefOf = function (t) { if (t.classList.contains('fm-ghead')) return html.classList.contains('fm-col') ? t.dataset.href : ''; return t.dataset.href || (t.tagName === 'A' && !t.hasAttribute('data-modal') ? t.href : ''); };
         ['pointerdown', 'mouseover'].forEach(function (ev) {
             fmSideEl.addEventListener(ev, function (e) {
                 var t = e.target.closest('.fm-item, .fm-ghead, .fm-kid, .fm-logo'); if (!t) return;
@@ -166,12 +166,13 @@ window.mtPerRange = function (p) {
             var t = e.target.closest('.fm-item, .fm-ghead, .fm-kid, .fm-logo'); if (!t) return;
             if (fmLeaving) { e.preventDefault(); return; }
             if (t.classList.contains('fm-ghead')) {
-                // Grup başlığı: o bölümdeysek aç/kapat; değilsek grubu aç ve ilk sayfasına git
+                // Grup başlığı: sayfa değiştirmez, yalnızca alt menüyü aç/kapat; sayfaya alt menüden seçilerek gidilir.
+                // Menü daraltılmışsa alt menü görünmediğinden grubun ilk sayfasına gidilir.
                 var g = t.parentNode, col = html.classList.contains('fm-col');
                 fmPulse(t);
-                if (col || !g.classList.contains('act')) {
+                if (col) {
                     var first = g.querySelector('.fm-kid');
-                    fmGo(t.dataset.href, first ? first.dataset.k : null, col ? null : g, FM_PULSE_MS);
+                    fmGo(t.dataset.href, first ? first.dataset.k : null, null, FM_PULSE_MS);
                 } else g.classList.toggle('open');
                 return;
             }
