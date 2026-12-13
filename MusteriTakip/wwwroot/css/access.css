@@ -71,6 +71,8 @@ html body :is(#accPage, #accDrawer) .ac-link.bad { color: var(--bad); }
 html body #accPage table.ac-t th { text-align: left; font-weight: 700; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); padding: 10px 14px; background: var(--sub); border-bottom: 1px solid var(--line); }
 html body #accPage table.ac-t td { padding: 12px 14px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); vertical-align: middle; }
 #accPage table.ac-t tbody tr:last-child td { border-bottom: 0; }
+/* Müşteri adı hücresi (th) kendi zeminiyle satırı örter: kayıt sonrası satıra verilen yeşil vurgu (site.js mtOkPulse) bu hücrede de görünsün */
+html body #accPage table.ac-t tbody th { background-image: inherit; }
 #accPage table.ac-t tbody tr { cursor: pointer; }
 #accPage table.ac-t tbody tr:hover td { background: var(--sub); }
 #accPage table.ac-t tbody tr.sel td { background: var(--ac-soft); }

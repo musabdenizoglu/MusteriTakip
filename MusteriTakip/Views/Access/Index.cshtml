@@ -114,7 +114,7 @@
                             var used = isUsd ? r.RestUsd : r.RestGold;
                             var pct = lim is > 0 ? (int)Math.Round(Math.Max(0, used) / lim.Value * 100) : 0;
                             var limCls = r.Locked || pct >= 100 ? " bad" : (pct >= 80 ? " warn" : "");
-                            <tr data-id="@c.Id">
+                            <tr data-id="@c.Id" data-rec="account:@c.Id">
                                 <td><input type="checkbox" class="acc-sel" name="ids" value="@c.Id" form="accBulk" aria-label="@c.Name seç" /></td>
                                 <th scope="row" style="font-weight:400;text-align:left">
                                     <div class="ac-who">
@@ -210,9 +210,12 @@
         var all = document.getElementById('accSelAll');
         if (all) { all.checked = n > 0 && n === boxes().length; all.indeterminate = n > 0 && n < boxes().length; }
     }
-    page.addEventListener('change', function (e) { if (e.target.classList.contains('acc-sel')) upd(); });
-    var selAll = document.getElementById('accSelAll');
-    if (selAll) selAll.addEventListener('change', function () { var on = this.checked; boxes().forEach(function (b) { b.checked = on; }); upd(); });
+    // Tablo, paneldeki kayıttan sonra yerinde yenilenir (_Drawer): dinleyiciler sayfa üzerinde, upd dışarıdan çağrılabilir
+    page.addEventListener('change', function (e) {
+        if (e.target.classList.contains('acc-sel')) upd();
+        else if (e.target.id === 'accSelAll') { var on = e.target.checked; boxes().forEach(function (b) { b.checked = on; }); upd(); }
+    });
+    page.__accUpd = upd;
     document.getElementById('accSelClear').addEventListener('click', function () { boxes().forEach(function (b) { b.checked = false; }); upd(); });
     bulk.addEventListener('submit', function (e) {
         var op = e.submitter && e.submitter.value;

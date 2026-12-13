@@ -177,6 +177,7 @@ public class AccessController : Controller
             _act.Add(ActivityCat.Account, line, c.Id);
         await _db.SaveChangesAsync();
         TempData["Ok"] = $"{c.Name} hesabı kaydedildi.";
+        TempData["EditedRec"] = "account:" + c.Id;   // dönülen listede bu müşterinin satırı balonla birlikte yeşil yanar
         return Redirect(back);
     }
 

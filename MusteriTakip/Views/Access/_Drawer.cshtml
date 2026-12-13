@@ -45,23 +45,89 @@
             form.addEventListener('change', function () { form.__dirty = true; });
         }
     }
-    window.accOpen = async function (id, tab) {
-        last = document.activeElement;
-        dr.innerHTML = '<div class="dr-load">Yükleniyor…</div>';
-        dr.classList.add('open'); shade.classList.add('open'); dr.setAttribute('aria-hidden', 'false');
-        setOpenParam(id);
+    // quiet: panel zaten açıkken içeriği yerinde tazeler ("Yükleniyor…" göstermeden, açık sekme korunur)
+    window.accOpen = async function (id, tab, quiet) {
+        if (!quiet) {
+            last = document.activeElement;
+            dr.innerHTML = '<div class="dr-load">Yükleniyor…</div>';
+            dr.classList.add('open'); shade.classList.add('open'); dr.setAttribute('aria-hidden', 'false');
+            setOpenParam(id);
+        }
         var page = document.getElementById('accPage');
         var here =(page && page.dataset.here) || location.pathname;
         try {
             var r = await fetch((page ? page.dataset.panel : '/Access/Panel') + '/' + encodeURIComponent(id) + '?returnUrl=' + encodeURIComponent(here) + (tab ? '&tab=' + tab : ''), { credentials: 'same-origin', cache: 'no-store' });
             if (!r.ok || r.redirected) throw 0;
-            dr.innerHTML = await r.text();
+            var html = await r.text();
+            if (quiet && !dr.classList.contains('open')) return;   // bu arada kapatıldıysa açma
+            dr.innerHTML = html;
             wire();
-            var first = dr.querySelector('.dr-x'); if (first) first.focus();
+            if (!quiet) { var first = dr.querySelector('.dr-x'); if (first) first.focus(); }
         } catch (e) {
-            dr.innerHTML = '<div class="dr-load">Hesap açılamadı. Sayfayı yenileyip tekrar deneyin.</div>';
+            if (!quiet) dr.innerHTML = '<div class="dr-load">Hesap açılamadı. Sayfayı yenileyip tekrar deneyin.</div>';
         }
     };
+
+    // Paneldeki formlar (Kaydet, Şifreyi sıfırla, Yeni şifre, Giriş bilgisi gönder, Hesabı kaldır) sayfa YENİLENMEDEN gönderilir.
+    // Sunucunun döndüğü listeden yalnız sekme sayıları, tablo ve alt bilgi alınıp yerine konur; mesaj balonu üstte açılır,
+    // kaydedilen müşterinin satırı balonla birlikte yeşil yanar. Dönüş adresinde ?open= varsa panel açık kalır
+    // (Kaydet'te bu bir hatadır: yazılanlar kaybolmasın diye form olduğu gibi bırakılır). Beklenmeyen bir yanıt gelirse
+    // (oturum düşmüş vb.) normal sayfa geçişine dönülür.
+    // window üzerinde dinlenir: onay penceresi (site.js data-confirm) önce sorar, onaylanınca buraya gelir.
+    function moveFlash(doc) {
+        var host = document.querySelector('.home-content'); if (!host) return;
+        var ok = doc.querySelector('.home-content > .flash.ok'), er = doc.querySelector('.home-content > .flash.err');
+        host.querySelectorAll(':scope > .flash').forEach(function (x) { x.remove(); });
+        if (er) { er = document.adoptNode(er); host.insertBefore(er, host.firstChild); if (window.mtErrPulse) window.mtErrPulse(er); }
+        if (ok) { ok = document.adoptNode(ok); host.insertBefore(ok, host.firstChild); }
+        if (window.mtOkPulse) window.mtOkPulse(ok, doc.body.dataset.editedRec);
+    }
+    function swapList(page, np) {
+        var sel = Array.prototype.map.call(page.querySelectorAll('.acc-sel:checked'), function (b) { return b.value; });
+        function put(a, b) { if (a && b) a.replaceWith(document.adoptNode(b)); }
+        put(page.querySelector('.ac-tabs'), np.querySelector('.ac-tabs'));
+        put(page.querySelector('.ac-foot'), np.querySelector('.ac-foot'));
+        put(page.querySelector('.ac-card > .ac-scroll, .ac-card > .ac-empty'), np.querySelector('.ac-card > .ac-scroll, .ac-card > .ac-empty'));
+        page.querySelectorAll('.acc-sel').forEach(function (b) { b.checked = sel.indexOf(b.value) >= 0; });
+        if (page.__accUpd) page.__accUpd();   // seçim şeridi ve "tümünü seç" kutusu
+    }
+    window.addEventListener('submit', async function (e) {
+        var f = e.target;
+        if (e.defaultPrevented || !f.closest || !dr.contains(f) || (f.getAttribute('method') || '').toLowerCase() !== 'post') return;
+        var page = document.getElementById('accPage');
+        if (!page || !page.querySelector('.ac-card') || !window.fetch || !window.DOMParser) return;   // klasik gönderim
+        e.preventDefault();
+        if (f.__busy) return; f.__busy = true;
+        var isSave = f.classList.contains('dr-form');
+        var btns = Array.prototype.filter.call(dr.querySelectorAll('button'), function (b) { return !b.disabled; });
+        btns.forEach(function (b) { b.disabled = true; });
+        var keep = false;   // panel içeriği yerinde kalıyor: düğmeler geri açılır
+        try {
+            var res = await fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin' });
+            if (!res.ok) throw 0;
+            var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            var u = new URL(res.url), np = doc.getElementById('accPage');
+            var hereUrl = new URL(page.dataset.here || location.pathname, location.href);
+            if (!np || !np.querySelector('.ac-card') || u.origin !== location.origin || u.pathname.toLowerCase() !== hereUrl.pathname.toLowerCase()) { location.href = res.url; return; }
+            swapList(page, np);
+            var open = u.searchParams.get('open');
+            if (!open) close();
+            else if (isSave) { keep = true; }   // kayıt hatası: form ve yazılanlar yerinde kalır
+            else {
+                // Şifre / e-posta işlemleri: panel açık kalır, güncel hâliyle yerinde tazelenir
+                var tabBtn = dr.querySelector('.dr-tabs button.on');
+                await window.accOpen(open, tabBtn && tabBtn.dataset.tab === 'log' ? 'log' : null, true);
+                keep = true;   // tazeleme olmadıysa eski düğmeler geri açılır (yenilendiyse eskileri zaten yok)
+            }
+            moveFlash(doc);
+        } catch (x) {
+            keep = true;
+            if (window.mtToast) window.mtToast('Kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.');
+        } finally {
+            f.__busy = false;
+            if (keep) btns.forEach(function (b) { if (dr.contains(b)) b.disabled = false; });
+        }
+    });
     function tryClose() {
         var form = dr.querySelector('form.dr-form');
         if (form && form.__dirty && window.mtAsk) {
