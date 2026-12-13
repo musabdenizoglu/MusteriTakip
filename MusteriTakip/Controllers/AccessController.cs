@@ -205,7 +205,7 @@ public class AccessController : Controller
     public static readonly Dictionary<string, Dictionary<string, bool>> Modes = new()
     {
         ["full"] = new() { ["Records"] = true, ["Movements"] = true, ["Prices"] = true, ["ModelName"] = true, ["Balance"] = true, ["NoZoom"] = false, ["Statement"] = true, ["Files"] = true, ["Download"] = true, ["Mail"] = true },
-        ["basic"] = new() { ["Records"] = true, ["Movements"] = true, ["Prices"] = false, ["ModelName"] = false, ["Balance"] = true, ["NoZoom"] = true, ["Statement"] = false, ["Files"] = true, ["Download"] = true, ["Mail"] = true },
+        ["basic"] = new() { ["Records"] = true, ["Movements"] = true, ["Prices"] = false, ["ModelName"] = false, ["Balance"] = true, ["NoZoom"] = false, ["Statement"] = false, ["Files"] = true, ["Download"] = true, ["Mail"] = true },
         ["off"] = new() { ["Records"] = false, ["Movements"] = false, ["Prices"] = false, ["ModelName"] = false, ["Balance"] = false, ["NoZoom"] = true, ["Statement"] = false, ["Files"] = false, ["Download"] = false, ["Mail"] = false }
     };
 
@@ -242,7 +242,7 @@ public class AccessController : Controller
                 c.PortalNoZoom = true; c.PortalStatement = true; c.PortalFiles = false; c.PortalDownload = false; c.PortalMail = false; break;
             case "basic":
                 c.PortalRecords = false; c.PortalRecordsBasic = true; c.PortalPrices = false; c.PortalMovements = true; c.PortalBalance = true;
-                c.PortalNoZoom = true; c.PortalStatement = false; c.PortalFiles = true; c.PortalDownload = true; c.PortalMail = true; break;
+                c.PortalNoZoom = false; c.PortalStatement = false; c.PortalFiles = true; c.PortalDownload = true; c.PortalMail = true; break;
         }
     }
 
