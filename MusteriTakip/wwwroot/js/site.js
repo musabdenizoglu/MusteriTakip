@@ -2520,11 +2520,18 @@ window.mtPerRange = function (p) {
         var oldFirst = head.nextElementSibling;
         var top0 = oldFirst ? oldFirst.getBoundingClientRect().top : 0;
         np = document.adoptNode(np);
+        // Seçim kutusunun o anki yeri: başlık taşınınca tarayıcı süren kaymayı iptal eder, buradan sürdürülür
+        var pcs = getComputedStyle(pill), pT = pcs.transform, pW = pcs.width;
         // Başlık (seçim kutusu ve dinleyicileriyle) olduğu gibi yeni sayfaya taşınır: hiç kıpırdamaz
         np.replaceChild(head, np.querySelector('.ac-head'));
         // Yeni sayfa öne konur: aynı kimlikli öğelerde betikler yenisini bulur
         old.parentNode.insertBefore(np, old);
         page = np;
+        seg.classList.remove('ready');
+        pill.style.transform = pT; pill.style.width = pW;
+        void pill.offsetWidth;   // kaldığı yeri çizdir
+        seg.classList.add('ready');
+        place(cur());            // kalan yolu kayarak tamamlar
         fit();
         var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (reduce) { old.remove(); run(doc); return; }
