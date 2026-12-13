@@ -35,13 +35,10 @@
     }
 }
 <link rel="stylesheet" href="~/css/access.css" asp-append-version="true" />
-@* Hesaplar ↔ Hareket kayıtları geçişiyle gelindiyse içerik yumuşakça belirir (bkz. site.js "acSeg", access.css) *@
-<script>(function () { function go() { try { if (sessionStorage.getItem("mt_acenter")) { sessionStorage.removeItem("mt_acenter"); document.documentElement.classList.add("ac-enter"); } } catch (e) { } } if (document.prerendering) document.addEventListener("prerenderingchange", go, { once: true }); else go(); })();</script>
 
 <div id="accPage" data-panel="@Url.Action("Panel")" data-toggle="@Url.Action("Toggle")" data-here="@here" data-open="@Model.Open">
     <div class="ac-head">
         <div>
-            <div class="ac-kicker">Admin Paneli</div>
             <h1>Müşteri Yönetimi</h1>
             <p>Müşteri girişleri, yetkiler, bakiye limitleri ve programdaki tüm hareketler</p>
         </div>
@@ -195,7 +192,8 @@
 <partial name="_Drawer" />
 
 @section Scripts {
-<script>
+@* data-ac: Hesaplar ↔ Hareket kayıtları yerinde geçişinde yeniden çalıştırılır (site.js "acSeg") *@
+<script data-ac>
 (function () {
     'use strict';
     var page = document.getElementById('accPage');

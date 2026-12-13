@@ -2449,40 +2449,154 @@ window.mtPerRange = function (p) {
     }, true);
 })();
 
-// Müşteri Yönetimi: Hesaplar ↔ Hareket kayıtları (acSeg). Beyaz seçim kutusu tıklanan sekmeye kayar,
-// altındaki içerik söner, sonra sayfa değişir; yeni sayfada içerik yumuşakça belirir (access.css "ac-enter").
+// Müşteri Yönetimi: Hesaplar ↔ Hareket kayıtları (acSeg) — sayfa YENİLENMEDEN yerinde geçiş.
+// Beyaz seçim kutusu tıklanan sekmeye kayar; öbür bölümün sayfası arka planda alınır (boşta iken önceden alınıp
+// kısa süre bekletilir), eski içerik kutunun gittiği yöne kayarak çıkar, yenisi öbür yandan gelir. Başlık yerinde kalır.
+// Sayfaya özgü betikler (<script data-ac>) yeni içerik yerleşince yeniden çalıştırılır. Adres çubuğu ve geri tuşu da çalışır.
+// Ard arda tıklanırsa süren kayma hemen bitirilip yenisine geçilir. Sorun olursa (oturum düşmüş vb.) normal sayfa geçişine döner.
 (function () {
-    var seg = document.querySelector('#accPage .ac-seg'); if (!seg) return;
     var page = document.getElementById('accPage');
+    var head = page && page.querySelector('.ac-head');
+    var seg = head && head.querySelector('.ac-seg'); if (!seg) return;
     var pill = document.createElement('span'); pill.className = 'ac-pill'; pill.setAttribute('aria-hidden', 'true');
     seg.insertBefore(pill, seg.firstChild); seg.classList.add('pill');
     var links = Array.prototype.slice.call(seg.querySelectorAll('a'));
-    var orig = links.filter(function (a) { return a.classList.contains('on'); })[0];
+    function cur() { return links.filter(function (a) { return a.classList.contains('on'); })[0]; }
     function place(a) { if (!a) return; pill.style.width = a.offsetWidth + 'px'; pill.style.transform = 'translateX(' + a.offsetLeft + 'px)'; }
-    place(orig);
+    function mark(a) {
+        links.forEach(function (l) { var on = l === a; l.classList.toggle('on', on); if (on) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
+        place(a);
+    }
+    // Hareket kayıtları: sayfa sabit, liste kart içinde kayar; içerik alanı ekranın altına kadar uzanır (access.css --ach)
+    function fit() {
+        var hc = page.closest('.home-content'); if (!hc) return;
+        if (!page.classList.contains('ac-logs') || window.innerWidth < 761) {
+            // Geçişte çıkan Hareket kayıtları sayfası henüz duruyorsa ölçü kalsın (kayma bitince kaldırılır)
+            if (!document.querySelector('#accPage.ac-logs')) hc.style.removeProperty('--ach');
+            return;
+        }
+        if (window.scrollY) window.scrollTo(0, 0);
+        hc.scrollTop = 0;
+        hc.style.setProperty('--ach', Math.max(260, Math.floor(window.innerHeight - hc.getBoundingClientRect().top - 14)) + 'px');
+    }
+    fit();
+    place(cur());
     requestAnimationFrame(function () { requestAnimationFrame(function () { seg.classList.add('ready'); }); });
-    window.addEventListener('resize', function () { place(seg.querySelector('a.on')); });
-    var leaving = false;
+    window.addEventListener('resize', function () { place(cur()); fit(); });
+    if (!window.fetch || !window.DOMParser || !history.pushState || !Element.prototype.animate) return;
+
+    function path(u) { return new URL(u, location.href).pathname.toLowerCase().replace(/\/index$/, '').replace(/\/$/, ''); }
+    function linkFor(u) { var p = path(u); return links.filter(function (a) { return path(a.href) === p; })[0]; }
+
+    // Kısa süreli önbellek (veriler değişebildiği için 15 sn)
+    var cache = {};
+    function load(url) {
+        var c = cache[url];
+        if (c && Date.now() - c.t < 15000) return c.p;
+        var p = fetch(url, { credentials: 'same-origin' }).then(function (r) {
+            if (!r.ok || r.redirected) throw 0;
+            return r.text();
+        });
+        cache[url] = { t: Date.now(), p: p };
+        p.catch(function () { if (cache[url] && cache[url].p === p) delete cache[url]; });
+        return p;
+    }
+    function prefetch() { var c = cur(); links.forEach(function (a) { if (a !== c) load(a.href).catch(function () { }); }); }
+    (window.requestIdleCallback || function (f) { setTimeout(f, 400); })(prefetch);
+    seg.addEventListener('pointerover', function (e) { var a = e.target.closest('a'); if (a && a !== cur()) load(a.href).catch(function () { }); });
+
+    // Sayfaya özgü betikleri yeniden çalıştır
+    function run(doc) {
+        doc.querySelectorAll('script[data-ac]').forEach(function (s) {
+            var n = document.createElement('script'); n.textContent = s.textContent;
+            document.body.appendChild(n); n.remove();
+        });
+    }
+
+    var stop = null;   // süren kaymayı hemen bitirir
+    function swap(doc, np, dir) {
+        var old = page;
+        document.title = doc.title;
+        var oldFirst = head.nextElementSibling;
+        var top0 = oldFirst ? oldFirst.getBoundingClientRect().top : 0;
+        np = document.adoptNode(np);
+        // Başlık (seçim kutusu ve dinleyicileriyle) olduğu gibi yeni sayfaya taşınır: hiç kıpırdamaz
+        np.replaceChild(head, np.querySelector('.ac-head'));
+        // Yeni sayfa öne konur: aynı kimlikli öğelerde betikler yenisini bulur
+        old.parentNode.insertBefore(np, old);
+        page = np;
+        fit();
+        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) { old.remove(); run(doc); return; }
+
+        var parent = np.parentNode;
+        var wasStatic = getComputedStyle(parent).position === 'static';
+        if (wasStatic) parent.style.position = 'relative';
+        parent.style.overflowX = 'clip';
+        // Eski içerik bulunduğu yerde, yeni içeriğin üstünde durur ve kayarak çıkar
+        old.style.cssText += ';position:absolute;margin:0;box-sizing:border-box;pointer-events:none;left:' + np.offsetLeft + 'px;width:' + np.offsetWidth + 'px;top:0';
+        var of = old.firstElementChild;
+        if (of) old.style.top = (top0 - of.getBoundingClientRect().top) + 'px';
+        // Eski içerik yalnız ekranda görünen kadarıyla kalır: sayfayı uzatmasın, kaldırılınca sayfa kısalıp oynamasın
+        old.style.overflow = 'hidden';
+        old.style.height = Math.max(0, Math.floor(window.innerHeight - old.getBoundingClientRect().top) - 1) + 'px';
+        old.setAttribute('aria-hidden', 'true');
+        run(doc);
+
+        var ease = 'cubic-bezier(.4,0,.2,1)', dx = 56 * dir;
+        var out = old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-dx) + 'px)' }], { duration: 260, easing: ease, fill: 'forwards' });
+        var kids = Array.prototype.slice.call(np.children).filter(function (k) { return k !== head; });
+        var ins = kids.map(function (k, i) {
+            return k.animate([{ opacity: 0, transform: 'translateX(' + dx + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 70 + Math.min(i, 2) * 30, easing: ease, fill: 'backwards' });
+        });
+        var done = false;
+        function finish() {
+            if (done) return; done = true; stop = null;
+            out.cancel(); old.remove();
+            ins.forEach(function (x) { x.finish(); });
+            parent.style.overflowX = ''; if (wasStatic) parent.style.position = '';
+            fit();
+        }
+        stop = finish;
+        Promise.all([out.finished].concat(ins.map(function (x) { return x.finished; }))).then(finish, function () { });
+    }
+
+    var seq = 0;
+    function go(url, push) {
+        var to = linkFor(url); if (!to) { location.href = url; return; }
+        var from = cur();
+        var dir = links.indexOf(to) >= links.indexOf(from) ? 1 : -1;
+        if (stop) stop();
+        mark(to);
+        var my = ++seq;
+        load(url).then(function (html) {
+            if (my !== seq) return;
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var np = doc.getElementById('accPage');
+            if (!np || !np.querySelector('.ac-head')) throw 0;
+            delete cache[url];
+            if (push) history.pushState({ ac: 1 }, '', url);
+            swap(doc, np, dir);
+            // Ayrılınan bölümü taze hâliyle yeniden hazırla
+            setTimeout(function () { if (my === seq) prefetch(); }, 800);
+        }).catch(function () { if (my === seq) location.href = url; });
+    }
+
     seg.addEventListener('click', function (e) {
         var a = e.target.closest('a'); if (!a) return;
         if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        if (leaving || a.classList.contains('on')) return;
-        leaving = true;
-        links.forEach(function (l) { l.classList.toggle('on', l === a); });
-        place(a);
-        page.classList.add('ac-leave');
-        try { sessionStorage.setItem('mt_acenter', '1'); } catch (x) { }
-        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        setTimeout(function () { location.href = a.href; }, reduce ? 0 : 300);
+        if (a === cur()) return;
+        go(a.href, true);
     });
-    // Geri tuşuyla dönülürse (tarayıcı önbelleği) eski hâline getir
-    window.addEventListener('pageshow', function (e) {
-        if (!e.persisted) return;
-        leaving = false; page.classList.remove('ac-leave');
-        links.forEach(function (l) { l.classList.toggle('on', l === orig); });
-        seg.classList.remove('ready'); place(orig);
-        requestAnimationFrame(function () { requestAnimationFrame(function () { seg.classList.add('ready'); }); });
-        try { sessionStorage.removeItem('mt_acenter'); } catch (x) { }
+
+    // Geri / ileri tuşu
+    if (!history.state) history.replaceState({ ac: 1 }, '');
+    window.addEventListener('popstate', function (e) {
+        if (!e.state || !e.state.ac) return;
+        var to = linkFor(location.href);
+        if (!to) { location.reload(); return; }
+        if (to === cur()) return;
+        go(location.href, false);
     });
 })();

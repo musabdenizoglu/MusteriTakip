@@ -5,13 +5,13 @@
 (function () {
     'use strict';
     var dr = document.getElementById('accDrawer'), shade = document.getElementById('accShade');
-    var page = document.getElementById('accPage');
+    // #accPage, Hesaplar ↔ Hareket kayıtları yerinde geçişinde yenisiyle değişir: her seferinde yeniden bulunur
     var last = null;
     function setOpenParam(id) {
         try {
             var u = new URL(location.href);
             if (id) u.searchParams.set('open', id); else u.searchParams.delete('open');
-            history.replaceState(null, '', u);
+            history.replaceState(history.state, '', u);
         } catch (e) { }
     }
     function close() {
@@ -48,7 +48,8 @@
         dr.innerHTML = '<div class="dr-load">Yükleniyor…</div>';
         dr.classList.add('open'); shade.classList.add('open'); dr.setAttribute('aria-hidden', 'false');
         setOpenParam(id);
-        var here = (page && page.dataset.here) || location.pathname;
+        var page = document.getElementById('accPage');
+        var here =(page && page.dataset.here) || location.pathname;
         try {
             var r = await fetch((page ? page.dataset.panel : '/Access/Panel') + '/' + encodeURIComponent(id) + '?returnUrl=' + encodeURIComponent(here) + (tab ? '&tab=' + tab : ''), { credentials: 'same-origin', cache: 'no-store' });
             if (!r.ok || r.redirected) throw 0;

@@ -14,13 +14,10 @@
     var anyFilter = !string.IsNullOrWhiteSpace(Model.Q) || !string.IsNullOrEmpty(Model.Who) || !string.IsNullOrEmpty(Model.Cat) || Model.Range != "7";
 }
 <link rel="stylesheet" href="~/css/access.css" asp-append-version="true" />
-@* Hesaplar ↔ Hareket kayıtları geçişiyle gelindiyse içerik yumuşakça belirir (bkz. site.js "acSeg", access.css) *@
-<script>(function () { function go() { try { if (sessionStorage.getItem("mt_acenter")) { sessionStorage.removeItem("mt_acenter"); document.documentElement.classList.add("ac-enter"); } } catch (e) { } } if (document.prerendering) document.addEventListener("prerenderingchange", go, { once: true }); else go(); })();</script>
 
-<div id="accPage">
+<div id="accPage" class="ac-logs">
     <div class="ac-head">
         <div>
-            <div class="ac-kicker">Admin Paneli</div>
             <h1>Müşteri Yönetimi</h1>
             <p>Müşteri girişleri, yetkiler, bakiye limitleri ve programdaki tüm hareketler</p>
         </div>
@@ -81,6 +78,9 @@
             <a class="ac-btn" href="@Url.Action("LogsExcel", Rt())" title="Süzgeçteki tüm hareketler Excel dosyası olarak iner">Excel'e aktar</a>
         </form>
 
+        @* Liste kart içinde kayar (sayfa sabit kalır); her günün başlığı kendi grubunun üstünde yapışık durur,
+           sonraki günün başlığı yukarı gelince öncekini iterek onun yerine geçer *@
+        <div class="ac-log">
         @if (Model.Items.Count == 0)
         {
             <div class="ac-empty">@(anyFilter ? "Bu süzgece uyan hareket yok." : "Henüz kayıtlı hareket yok.")</div>
@@ -89,6 +89,7 @@
         {
             @foreach (var g in groups)
             {
+                <section class="ac-dayg">
                 <div class="ac-day"><span>@DayTitle(g.Key)</span><small>@g.Count() hareket</small></div>
                 @foreach (var i in g)
                 {
@@ -105,8 +106,10 @@
                             {<span class="cn"> · @i.CustomerName</span>}</span>
                     </div>
                 }
+                </section>
             }
         }
+        </div>
 
         <div class="ac-foot">
             <span>@(Model.Total == 0 ? "Gösterilecek hareket yok" : $"{Model.Total} hareketten {Model.Items.Count} tanesi gösteriliyor")</span>
@@ -116,8 +119,12 @@
     </div>
 </div>
 
+@* Hesap paneli burada kullanılmaz; Hesaplar'a sayfa yenilenmeden geçildiğinde hazır olsun diye eklenir *@
+<partial name="_Drawer" />
+
 @section Scripts {
-<script>
+@* data-ac: Hesaplar ↔ Hareket kayıtları yerinde geçişinde yeniden çalıştırılır (site.js "acSeg") *@
+<script data-ac>
 (function () {
     'use strict';
     var f = document.getElementById('logFilters'), r = document.getElementById('logRange'), d = document.getElementById('logDates');
