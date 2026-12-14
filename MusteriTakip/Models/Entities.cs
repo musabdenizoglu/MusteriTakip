@@ -184,6 +184,21 @@ public class OrderRecord : ISoftDelete
     [MaxLength(1000)]
     public string? DownloadUrl { get; set; }
 
+    /// <summary>Siparişe yüklenen dosyalar (📎 kartı). Diskte App_Data/SiparisDosyalari/{Id}/ altında.</summary>
+    public List<OrderFile> Files { get; set; } = new();
+
+    // ---- Siparişe özel link (şifresiz, yalnız bu sipariş): /s/{ShareToken} ----
+    /// <summary>Link anahtarı; boşsa link kapalı. "Yeni link" ile değişir, eski link çalışmaz olur.</summary>
+    [MaxLength(32)]
+    public string? ShareToken { get; set; }
+    public DateTime? ShareCreatedAt { get; set; }
+    /// <summary>Linkte fiyat görünsün.</summary>
+    public bool SharePrice { get; set; }
+    /// <summary>Linkte dosyalar indirilebilsin (önizleme her zaman açık).</summary>
+    public bool ShareDownload { get; set; } = true;
+    public int ShareViews { get; set; }
+    public DateTime? ShareLastView { get; set; }
+
     // Fiyat ayarlarının kayıt anındaki kopyası (HTML'deki r.calc)
     [Precision(18, 4)] public decimal? SnapMumGrFiyat { get; set; }
     [Precision(18, 4)] public decimal? SnapGumusGrFiyat { get; set; }
@@ -205,6 +220,32 @@ public class OrderRecord : ISoftDelete
     public DateTime? DeletedAt { get; set; }
 
     public List<OrderExpense> Expenses { get; set; } = new();
+}
+
+/// <summary>Siparişe yüklenen dosya. İçerik diskte (StoredName), burada yalnız bilgisi.</summary>
+public class OrderFile
+{
+    public int Id { get; set; }
+    public int OrderRecordId { get; set; }
+    public OrderRecord? OrderRecord { get; set; }
+
+    /// <summary>Özgün dosya adı (indirmede bu adla iner).</summary>
+    [Required, MaxLength(260)]
+    public string FileName { get; set; } = "";
+
+    /// <summary>Diskteki ad (guid + uzantı).</summary>
+    [Required, MaxLength(80)]
+    public string StoredName { get; set; } = "";
+
+    public long Size { get; set; }
+
+    /// <summary>3B dosya (STL, OBJ, 3MF, STEP…).</summary>
+    public bool Is3D { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>Müşterinin dosyayı ilk indirdiği / önizlediği an (UTC). Boşsa portalda "Yeni" rozeti.</summary>
+    public DateTime? CustomerSeenAt { get; set; }
 }
 
 /// <summary>Siparişe ait masraf satırı (cila, kaplama, taş mıhlama, dış atölye…).</summary>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,11 @@ builder.Services.AddDbContext<AppDbContext>((sp, opt) =>
 builder.Services.AddScoped<LedgerService>();
 builder.Services.AddScoped<CodeService>();
 builder.Services.AddScoped<ImageService>();
+builder.Services.AddScoped<OrderFileService>();
+// E-postadaki dosya linklerinin imzası için anahtarlar App_Data altında kalıcı tutulur (yeniden başlatmada linkler bozulmasın)
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Anahtarlar")))
+    .SetApplicationName("MusteriTakip");
 builder.Services.AddScoped<BackupService>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<TrashService>();
@@ -150,7 +156,31 @@ IF COL_LENGTH('Settings', 'BackupMailTo') IS NULL
 IF COL_LENGTH('Settings', 'ClosedYear') IS NULL
     ALTER TABLE Settings ADD ClosedYear int NULL, PrevClosedYear int NULL;
 IF COL_LENGTH('Customers', 'LastModelNo') IS NULL
-    ALTER TABLE Customers ADD LastModelNo int NULL;");
+    ALTER TABLE Customers ADD LastModelNo int NULL;
+-- Sipariş dosyaları (📎 kartı) ve siparişe özel link
+IF OBJECT_ID('OrderFiles') IS NULL
+BEGIN
+    CREATE TABLE OrderFiles (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_OrderFiles PRIMARY KEY,
+        OrderRecordId int NOT NULL CONSTRAINT FK_OrderFiles_OrderRecords_OrderRecordId REFERENCES OrderRecords(Id) ON DELETE CASCADE,
+        FileName nvarchar(260) NOT NULL,
+        StoredName nvarchar(80) NOT NULL,
+        Size bigint NOT NULL,
+        Is3D bit NOT NULL,
+        CreatedAt datetime2 NOT NULL,
+        CustomerSeenAt datetime2 NULL);
+    CREATE INDEX IX_OrderFiles_OrderRecordId ON OrderFiles(OrderRecordId);
+END
+IF COL_LENGTH('OrderRecords', 'ShareToken') IS NULL
+BEGIN
+    ALTER TABLE OrderRecords ADD ShareToken nvarchar(32) NULL,
+        ShareCreatedAt datetime2 NULL,
+        SharePrice bit NOT NULL CONSTRAINT DF_OrderRecords_SharePrice DEFAULT 0,
+        ShareDownload bit NOT NULL CONSTRAINT DF_OrderRecords_ShareDownload DEFAULT 1,
+        ShareViews int NOT NULL CONSTRAINT DF_OrderRecords_ShareViews DEFAULT 0,
+        ShareLastView datetime2 NULL;
+    EXEC('CREATE UNIQUE INDEX IX_OrderRecords_ShareToken ON OrderRecords(ShareToken) WHERE ShareToken IS NOT NULL');
+END");
     }
 }
 
