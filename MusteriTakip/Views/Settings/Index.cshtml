@@ -1,4 +1,5 @@
 @model SettingsVm
+@inject MusteriTakip.Services.OrderFileService OrderFilesSvc
 @{
     // musteritakip.html → #panelAyarlar: Genel Ayarlar · Arşiv ve Yedekleme · Tema · Güvenlik · Çöp Kutusu · Kısayol Ata · Verileri Sıfırla
     ViewData["Title"] = "Admin Paneli";
@@ -140,6 +141,12 @@
                         <button type="button" class="btn secondary" id="abDirClear" style="display:none;">İndirilenler'e geri dön</button>
                     </div>
                     <p class="field-hint">Google Drive'a otomatik yedek için bilgisayara <b>Google Drive</b> masaüstü uygulamasını kurun. Sonra burada Drive klasörünü (ör. <b>G:\Drive'ım</b>) seçin. Yedekler o klasöre yazılır, Drive uygulaması da onları hesabınıza yükler.</p>
+                </div>
+                @{ var (ofN, ofB) = OrderFilesSvc.Stats(); }
+                <div class="restore-opt ab-box">
+                    <div class="restore-h">Sipariş dosyaları (📎)</div>
+                    <div class="restore-info">@ofN dosya · @MusteriTakip.Services.OrderFileService.FmtSize(ofB)</div>
+                    <p class="field-hint">Siparişlere yüklenen dosyalar yedek dosyasına <b>yazılmaz</b> (yedek çok büyümesin diye); yedekte yalnız dosya listesi bulunur. Dosyaların kendisi şu klasördedir: <code>@OrderFilesSvc.RootDir</code> — bu klasörü ayrıca yedekleyin, programı başka bilgisayara / sunucuya taşırken birlikte kopyalayın.</p>
                 </div>
                 <form method="post" asp-action="SaveBackupMail" class="restore-opt ab-box" id="bmForm">
                     <div class="restore-h">E-postayla gönder</div>

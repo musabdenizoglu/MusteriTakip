@@ -94,6 +94,24 @@ public class OrderFileService
         try { var d = Dir(recordId); if (Directory.Exists(d)) Directory.Delete(d, true); } catch { /* yoksay */ }
     }
 
+    /// <summary>Yedekten geri yüklemede: eski sipariş klasöründeki dosyayı yeni siparişin klasörüne kopyalar.
+    /// Kaynak yoksa false (kayıt yine eklenir, listede "dosya bulunamadı" görünür).</summary>
+    public bool CopyFrom(int srcRecordId, string storedName, int dstRecordId)
+    {
+        storedName = Path.GetFileName(storedName);
+        var src = Path.Combine(Dir(srcRecordId), storedName);
+        var dst = Path.Combine(Dir(dstRecordId), storedName);
+        try
+        {
+            if (!File.Exists(src)) return File.Exists(dst);
+            if (string.Equals(Path.GetFullPath(src), Path.GetFullPath(dst), StringComparison.OrdinalIgnoreCase)) return true;
+            Directory.CreateDirectory(Dir(dstRecordId));
+            if (!File.Exists(dst)) File.Copy(src, dst);
+            return true;
+        }
+        catch { return false; }
+    }
+
     /// <summary>Dosyayı yanıt olarak açar; diskte yoksa null. İndirme her zaman "attachment"; önizleme verisi
     /// (attachment = false) yine octet-stream: tarayıcı içeriği sayfa olarak yorumlamaz.</summary>
     public FileStreamResult? Open(OrderFile f, bool attachment)

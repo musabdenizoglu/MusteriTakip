@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +28,33 @@ public class BackupService
     private readonly ImageService _img;
     private readonly IPasswordHasher<AppUser> _hasher = new PasswordHasher<AppUser>();
 
-    public BackupService(AppDbContext db, ImageService img) { _db = db; _img = img; }
+    private readonly OrderFileService _files;
+
+    public BackupService(AppDbContext db, ImageService img, OrderFileService files) { _db = db; _img = img; _files = files; }
+
+    /// <summary>İçe aktarmada okunan sipariş dosyaları: sipariş kaydedilip yeni kimliği belli olunca
+    /// (RestoreFilesAsync) dosyalar eski sipariş klasöründen yenisine kopyalanır ve kayıtları eklenir.
+    /// Dosya içerikleri yedeğe yazılmaz; App_Data/SiparisDosyalari klasörü ayrıca saklanmalıdır.</summary>
+    private readonly List<(OrderRecord rec, int srcRid, List<OrderFile> files)> _pendingFiles = new();
+
+    private readonly HashSet<string> _pendingTokens = new();
+
+    private async Task RestoreFilesAsync()
+    {
+        if (_pendingFiles.Count == 0) return;
+        foreach (var (rec, srcRid, files) in _pendingFiles)
+        {
+            if (rec.Id == 0) continue;
+            foreach (var f in files)
+            {
+                _files.CopyFrom(srcRid, f.StoredName, rec.Id);
+                f.OrderRecordId = rec.Id;
+                _db.OrderFiles.Add(f);
+            }
+        }
+        _pendingFiles.Clear();
+        await _db.SaveChangesAsync();
+    }
 
     // ======================= İÇE AKTARMA =======================
 
@@ -156,6 +182,7 @@ public class BackupService
             res.Customers++;
         }
         await _db.SaveChangesAsync();
+        await RestoreFilesAsync();
 
         // ---- Giderler ----
         if (root.TryGetProperty("expenses", out var exps) && exps.ValueKind == JsonValueKind.Array)
@@ -215,6 +242,40 @@ public class BackupService
                 rec.Expenses.Add(new OrderExpense { Description = Cut(Str(e, "desc"), 160) ?? "", Amount = Dec(e, "amount") ?? 0m });
         var rimg = Str(r, "image");
         if (!string.IsNullOrEmpty(rimg)) rec.ImagePath = await _img.SaveDataUrlAsync(rimg, "orders");
+        // Sipariş dosyaları (yalnız bilgileri; içerik diskteki eski klasörden kopyalanır)
+        if (r.TryGetProperty("files", out var fls) && fls.ValueKind == JsonValueKind.Array && Dec(r, "rid") is { } srcRid)
+        {
+            var list = new List<OrderFile>();
+            foreach (var f in fls.EnumerateArray())
+            {
+                var fname = Cut(Str(f, "name"), 260);
+                var stored = Cut(Str(f, "stored"), 80);
+                if (string.IsNullOrEmpty(fname) || string.IsNullOrEmpty(stored)) continue;
+                list.Add(new OrderFile
+                {
+                    FileName = fname,
+                    StoredName = Path.GetFileName(stored),
+                    Size = (long)(Dec(f, "size") ?? 0),
+                    Is3D = OrderFileService.Is3D(fname),
+                    CreatedAt = FromMs(Dec(f, "at")) ?? DateTime.UtcNow,
+                    CustomerSeenAt = FromMs(Dec(f, "seen"))
+                });
+            }
+            if (list.Count > 0) _pendingFiles.Add((rec, (int)srcRid, list));
+        }
+        // Siparişe özel link: aynı anahtar başka kayıtta yoksa geri gelir (eski link çalışmaya devam eder)
+        if (r.TryGetProperty("share", out var sh) && sh.ValueKind == JsonValueKind.Object)
+        {
+            rec.SharePrice = Bool(sh, "price");
+            rec.ShareDownload = BoolOr(sh, "download", true);
+            var tok = Cut(Str(sh, "token"), 32);
+            if (!string.IsNullOrEmpty(tok) && !await _db.OrderRecords.IgnoreQueryFilters().AnyAsync(x => x.ShareToken == tok)
+                && !_pendingTokens.Contains(tok))
+            {
+                rec.ShareToken = tok; rec.ShareCreatedAt = FromMs(Dec(sh, "createdAt")) ?? DateTime.UtcNow;
+                _pendingTokens.Add(tok);
+            }
+        }
         return rec;
     }
 
@@ -396,6 +457,7 @@ public class BackupService
             }
         }
         await _db.SaveChangesAsync();
+        await RestoreFilesAsync();
         await tx.CommitAsync();
         return (nR, nP, nE, ys);
     }
@@ -427,6 +489,7 @@ public class BackupService
     {
         var customers = await _db.Customers
             .Include(c => c.Records).ThenInclude(r => r.Expenses)
+            .Include(c => c.Records).ThenInclude(r => r.Files)
             .Include(c => c.Payments)
             .AsSplitQuery().AsNoTracking().ToListAsync();
         var expenses = await _db.Expenses.AsNoTracking().ToListAsync();
@@ -518,6 +581,10 @@ public class BackupService
         ["note"] = r.Note,
         ["editNote"] = r.EditNote,
         ["downloadUrl"] = r.DownloadUrl,
+        // Sipariş dosyalarının yalnız bilgileri (içerik App_Data/SiparisDosyalari/{rid}/ altında) ve özel link
+        ["rid"] = r.Files.Count > 0 ? r.Id : null,
+        ["files"] = r.Files.Count > 0 ? r.Files.Select(f => new { name = f.FileName, stored = f.StoredName, size = f.Size, at = Ms(f.CreatedAt), seen = f.CustomerSeenAt is { } fs ? Ms(fs) : (long?)null }).ToList() : null,
+        ["share"] = r.ShareToken != null ? new { token = r.ShareToken, price = r.SharePrice, download = r.ShareDownload, createdAt = r.ShareCreatedAt is { } sc ? Ms(sc) : (long?)null } : null,
         ["archDevir"] = r.ArchDevirYear,
         ["createdAt"] = Ms(r.CreatedAt),
         ["editedAt"] = r.EditedAt is { } ed ? Ms(ed) : null,

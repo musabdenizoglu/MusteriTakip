@@ -68,7 +68,7 @@ public class PortalController : Controller
         var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
         if (r == null || string.IsNullOrEmpty(r.DownloadUrl)) return RedirectToAction(nameof(Index));
         var title = (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + (!c.PortalRecords && c.PortalRecordsBasic ? "" : r.Model);
-        if (!c.PortalDownload || !c.PortalFiles)
+        if (!c.PortalDownload)
         {
             await _act.LogAsync(ActivityCat.File, $"Dosya indirmek istedi, indirme izni olmadığı için engellendi · {title}", c.Id, bad: true);
             TempData["Error"] = "Dosya indirme izniniz yok. Bilgi için işletmeyle iletişime geçin.";

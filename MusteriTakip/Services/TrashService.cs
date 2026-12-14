@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using MusteriTakip.Data;
 using MusteriTakip.Helpers;
 using MusteriTakip.Models.ViewModels;
@@ -12,7 +12,8 @@ public class TrashService
     private readonly AppDbContext _db;
     private readonly ImageService _img;
 
-    public TrashService(AppDbContext db, ImageService img) { _db = db; _img = img; }
+    private readonly OrderFileService _files;
+    public TrashService(AppDbContext db, ImageService img, OrderFileService files) { _db = db; _img = img; _files = files; }
 
     /// <summary>30 günü dolanları temizler, kalanları en son silinen üstte döndürür.</summary>
     public async Task<List<TrashItem>> ListAsync()
@@ -80,7 +81,7 @@ public class TrashService
                 {
                     _img.Delete(c.ImagePath);
                     var recs = await _db.OrderRecords.IgnoreQueryFilters().Where(x => x.CustomerId == id).ToListAsync();
-                    foreach (var r in recs) _img.Delete(r.ImagePath);
+                    foreach (var r in recs) { _img.Delete(r.ImagePath); _files.DeleteFolder(r.Id); }   // sipariş dosyaları da kalıcı silinir
                     _db.OrderRecords.RemoveRange(recs);
                     _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().Where(x => x.CustomerId == id).ToListAsync());
                     _db.Customers.Remove(c);
@@ -89,7 +90,7 @@ public class TrashService
             case "record":
             case "debt":
                 var rr = await _db.OrderRecords.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id);
-                if (rr != null) { _img.Delete(rr.ImagePath); _db.OrderRecords.Remove(rr); }
+                if (rr != null) { _img.Delete(rr.ImagePath); _files.DeleteFolder(rr.Id); _db.OrderRecords.Remove(rr); }
                 break;
             case "payment":
                 var p = await _db.Payments.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id);
