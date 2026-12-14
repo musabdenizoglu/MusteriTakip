@@ -1,4 +1,4 @@
-@{
+﻿@{
     // Müşteri girişi iskeleti: yöneticinin sayfa iskeletiyle (_Layout) aynı görünüm —
     // .topbar + #mainContent > ... > .home-content. Sol menü, arama, kur çubuğu, yedek ve kilit yoktur.
     // site.js yüklenmez (otomatik yedek vb. yönetici işleri içerir); gereken küçük işler aşağıdadır.
@@ -8,6 +8,8 @@
     // Yönetici önizlemesi (Access/Preview): menüde müşterinin adı görünür; çıkış yerine "Önizlemeyi kapat"
     var preview = ViewData["PreviewId"] is int;
     var userName = Ui.Cap(preview ? (ViewData["PreviewName"] as string ?? "") : (User.Identity?.Name ?? ""));
+    // Siparişe özel link sayfası (ShareController): giriş yok, kullanıcı menüsü gösterilmez
+    var anon = ViewData["Anon"] is true;
 }
 <!DOCTYPE html>
 <html lang="tr" data-skin="kurumsal" data-theme="light" data-tbl="klasik" class="pt">
@@ -46,6 +48,8 @@
             <h1 id="appTitle" data-i="@shop[..1]">@shop</h1>
             <div class="fm-icons">
                 <button type="button" class="fm-ib" id="fmMode" title="Koyu görünüme geç" aria-label="Koyu / açık görünüm"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+                @if (!anon)
+                {
                 <div class="fm-user" id="fmUser">
                     <span class="av">@(userName.Length > 0 ? userName[..1] : "?")</span><span class="car"></span>
                     <div class="fm-umenu">
@@ -56,6 +60,7 @@
                         {<form method="post" asp-controller="Account" asp-action="Logout"><button type="submit" data-a="out">Çıkış yap</button></form>}
                     </div>
                 </div>
+                }
             </div>
         </div>
 
@@ -133,8 +138,10 @@
             modeUi();
             // Kullanıcı menüsü
             var u = $('fmUser');
-            u.addEventListener('click', function (e) { if (e.target.closest('form')) return; u.classList.toggle('open'); });
-            document.addEventListener('click', function (e) { if (!u.contains(e.target)) u.classList.remove('open'); });
+            if (u) {
+                u.addEventListener('click', function (e) { if (e.target.closest('form')) return; u.classList.toggle('open'); });
+                document.addEventListener('click', function (e) { if (!u.contains(e.target)) u.classList.remove('open'); });
+            }
             // Resim büyütme (yönetici sayfasındakiyle aynı): ortada açılır, altında sipariş notu.
             // Tekerlek = yakınlaştır/uzaklaştır, tık = 1,75 kat / sıfırla, büyütülmüşken sol tuşla sürükle = gezin
             var im = $('imgModal'), mImg = $('imgModalImg'), stage = $('imgStage'), cap = $('imgModalCap');

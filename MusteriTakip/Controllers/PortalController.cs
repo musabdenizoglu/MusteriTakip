@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -42,10 +42,12 @@ public class PortalController : Controller
     private readonly ActivityService _act;
 
     private readonly PeriodService _period;
+    private readonly OrderFileService _files;
+    private readonly MusteriTakip.Data.AppDbContext _db;
 
-    public PortalController(LedgerService ledger, SettingsService settings, MailService mail, ILogger<PortalController> log, ActivityService act, PeriodService period)
+    public PortalController(LedgerService ledger, SettingsService settings, MailService mail, ILogger<PortalController> log, ActivityService act, PeriodService period, OrderFileService files, MusteriTakip.Data.AppDbContext db)
     {
-        _ledger = ledger; _settings = settings; _mail = mail; _log = log; _act = act; _period = period;
+        _ledger = ledger; _settings = settings; _mail = mail; _log = log; _act = act; _period = period; _files = files; _db = db;
     }
 
     /// <summary>Aynı sayfanın görüntülenmesi 10 dakikada bir kez kaydedilir (yenilemeler kayıtları doldurmasın).</summary>
@@ -82,6 +84,62 @@ public class PortalController : Controller
             return RedirectToAction(nameof(Index));
         await _act.LogAsync(ActivityCat.File, $"Dosyayı indirdi · {title}", c.Id);
         return Redirect(u.ToString());
+    }
+
+    /// <summary>Müşterinin kendi (silinmemiş, borç olmayan) siparişindeki dosya; yoksa null.</summary>
+    private static (OrderRecord r, OrderFile f)? OwnFile(Customer c, int fileId)
+    {
+        if (!c.PortalOrders) return null;
+        foreach (var r in c.Records.Where(x => !x.IsDebt))
+        {
+            var f = r.Files.FirstOrDefault(x => x.Id == fileId);
+            if (f != null) return (r, f);
+        }
+        return null;
+    }
+
+    private static string FileTitle(Customer c, OrderRecord r, OrderFile f) =>
+        (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + (!c.PortalRecords && c.PortalRecordsBasic ? "" : r.Model + " · ") + f.FileName;
+
+    // GET /Portal/File/7 — sipariş dosyasını indirir (yetki ve bakiye limiti denetlenir, kaydedilir)
+    public async Task<IActionResult> File(int id)
+    {
+        var c = await CurrentAsync();
+        if (c == null) return await Kick();
+        if (OwnFile(c, id) is not { } hit) return NotFound();
+        var (r, f) = hit;
+        if (!c.PortalDownload)
+        {
+            await _act.LogAsync(ActivityCat.File, $"Dosya indirmek istedi, indirme izni olmadığı için engellendi · {FileTitle(c, r, f)}", c.Id, bad: true);
+            TempData["Error"] = "Dosya indirme izniniz yok. Bilgi için işletmeyle iletişime geçin.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (LedgerService.DownloadLocked(c))
+        {
+            await _act.LogAsync(ActivityCat.File, $"Dosya indirmek istedi, bakiye limiti aşıldığı için engellendi · {FileTitle(c, r, f)}", c.Id, bad: true);
+            TempData["Error"] = LockedMsg;
+            return RedirectToAction(nameof(Index));
+        }
+        var res = _files.Open(f, attachment: true);
+        if (res == null) { TempData["Error"] = "Dosya bulunamadı. Lütfen işletmeyle iletişime geçin."; return RedirectToAction(nameof(Index)); }
+        f.CustomerSeenAt ??= DateTime.UtcNow;
+        await _act.LogAsync(ActivityCat.File, $"Dosyayı indirdi · {FileTitle(c, r, f)}", c.Id);
+        return res;
+    }
+
+    // GET /Portal/FilePreview/7 — 3B önizleme verisi (STL/OBJ). Önizleme izni gerekir; bakiye limiti önizlemeyi kapatmaz.
+    public async Task<IActionResult> FilePreview(int id)
+    {
+        var c = await CurrentAsync();
+        if (c == null) return Unauthorized();
+        if (OwnFile(c, id) is not { } hit || !c.PortalFiles || !OrderFileService.CanPreview(hit.f.FileName)) return NotFound();
+        var (r, f) = hit;
+        var res = _files.Open(f, attachment: false);
+        if (res == null) return NotFound();
+        f.CustomerSeenAt ??= DateTime.UtcNow;
+        await LogViewAsync(c, "pv:" + f.Id, $"3B önizledi · {FileTitle(c, r, f)}");
+        await _db.SaveChangesAsync();   // CustomerSeenAt (kayıt 10 dakikada bir yazılsa da)
+        return res;
     }
 
     /// <summary>Oturumdaki müşteriyi yükler; giriş kapatıldıysa ya da şifre değiştiyse null döner.</summary>
@@ -188,10 +246,10 @@ public class PortalController : Controller
         var want = ids.Distinct().ToHashSet();
         // Yalnız müşterinin kendi, linki olan siparişleri; sayfadaki sırayla (yeniden eskiye)
         var recs = c.PortalOrders
-            ? c.Records.Where(x => want.Contains(x.Id) && !x.IsDebt && !string.IsNullOrEmpty(x.DownloadUrl))
+            ? c.Records.Where(x => want.Contains(x.Id) && !x.IsDebt && (x.Files.Count > 0 || !string.IsNullOrEmpty(x.DownloadUrl)))
                 .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt).ToList()
             : new List<OrderRecord>();
-        if (!c.PortalMail || !c.PortalFiles) return (false, NoMailMsg);
+        if (!c.PortalMail || !c.PortalDownload) return (false, NoMailMsg);
         if (want.Count == 0) return (false, "Lütfen dosyası gönderilecek siparişleri seçin.");
         if (recs.Count == 0) return (false, "Seçilen siparişlerde gönderilecek dosya yok.");
         // Bakiye limitine ulaşıldıysa linkler gönderilmez (sayfadaki düğmeler de kapalıdır)
@@ -221,13 +279,16 @@ public class PortalController : Controller
             ? (string.IsNullOrEmpty(r.Code) ? "Sipariş" : r.Code)
             : (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + r.Model;
         var one = recs.Count == 1;
+        // Her dosya için 7 gün geçerli kişisel indirme linki (/s/m/…); tıklandığında bakiye limiti yeniden denetlenir
+        string Links(OrderRecord r) => string.Concat(r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).Select(f =>
+                $"<a href=\"{H(_files.MailLink(Request, f))}\">{H(f.FileName)}</a> <span style=\"color:#777\">({H(OrderFileService.FmtSize(f.Size))})</span><br>"))
+            + (string.IsNullOrEmpty(r.DownloadUrl) ? "" : $"<a href=\"{H(r.DownloadUrl)}\">{H(r.DownloadUrl)}</a><br>");
         var items = string.Concat(recs.Select(r =>
-            $"<li style=\"margin:0 0 12px\"><b>{H(Title(r))}</b> ({H(Fmt.Date(r.Date))})<br>" +
-            $"<a href=\"{H(r.DownloadUrl)}\">{H(r.DownloadUrl)}</a></li>"));
+            $"<li style=\"margin:0 0 12px\"><b>{H(Title(r))}</b> ({H(Fmt.Date(r.Date))})<br>{Links(r)}</li>"));
         var html =
             $"<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222\">" +
             $"<p>Merhaba {H(c.Name)},</p>" +
-            $"<p>{(one ? "Siparişinizin dosyasını" : "Siparişlerinizin dosyalarını")} aşağıdaki {(one ? "linkten" : "linklerden")} indirebilirsiniz:</p>" +
+            $"<p>{(one ? "Siparişinizin dosyasını" : "Siparişlerinizin dosyalarını")} aşağıdaki linklerden indirebilirsiniz. Dosya linkleri {OrderFileService.MailLinkLife.Days} gün geçerlidir:</p>" +
             $"<ul style=\"padding-left:20px\">{items}</ul>" +
             $"<p>İyi günler dileriz.<br>{H(shop)}</p></div>";
         var subject = one ? $"{shop} · {Title(recs[0])} indirme linki" : $"{shop} · {recs.Count} siparişin indirme linkleri";

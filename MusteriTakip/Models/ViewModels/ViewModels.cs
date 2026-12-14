@@ -589,3 +589,14 @@ public class OrderFilesVm
     public string? Msg { get; set; }
     public bool Err { get; set; }
 }
+
+/// <summary>Siparişe özel link sayfası (/s/{anahtar}). Model boşsa sayfa "link geçersiz" (ya da ViewData["Msg"]) gösterir.</summary>
+public class ShareVm
+{
+    public OrderRecord R { get; set; } = null!;
+    public Customer C { get; set; } = null!;
+    public string Token { get; set; } = "";
+    /// <summary>Müşterinin bakiye limiti aşıldı: indirme kapalı (önizleme açık).</summary>
+    public bool Locked { get; set; }
+    public HashSet<int> Missing { get; set; } = new();
+}

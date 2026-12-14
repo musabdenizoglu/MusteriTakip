@@ -1,0 +1,69 @@
+@model ShareVm?
+@using MusteriTakip.Services
+@{
+    // Siparişe özel link sayfası: giriş gerektirmez, yalnız bu siparişi gösterir (ShareController).
+    // Model boşsa link geçersizdir ya da ViewData["Msg"] (e-posta linki hatası) gösterilir.
+    Layout = "_PortalLayout";
+    ViewData["Title"] = Model == null ? "Link" : (string.IsNullOrEmpty(Model.R.Code) ? Model.R.Model : Model.R.Code);
+    string? msg = ViewData["Msg"] as string;
+}
+<div class="sh-main">
+    @if (Model == null)
+    {
+        <div class="card sh-bad">
+            <h2>@(msg == null ? "Bu link geçersiz" : "Dosya indirilemedi")</h2>
+            <p>@(msg ?? "Link kapatılmış ya da yenilenmiş olabilir. Lütfen işletmeyle iletişime geçin.")</p>
+        </div>
+    }
+    else
+    {
+        var r = Model.R;
+        var c = Model.C;
+        var files = r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToList();
+        var canDl = r.ShareDownload;
+        <h1 class="sh-title">@r.Model</h1>
+        <div class="card sh-card">
+            @if (r.ImagePath != null)
+            {<img class="sh-img" src="@r.ImagePath" alt="" data-zoom data-caption="@r.Code · @r.Model">}
+            <div class="sh-kv">
+                <div><small>Müşteri</small><b>@c.Name</b></div>
+                @if (!string.IsNullOrEmpty(r.Code))
+                {<div><small>Sipariş kodu</small><b><span class="mcode">@r.Code</span></b></div>}
+                <div><small>Tarih</small><b>@Fmt.Date(r.Date)</b></div>
+                @if (Fmt.KindText(r.Kind) is { Length: > 0 } kind)
+                {<div><small>Tür</small><b>@kind</b></div>}
+                @if (r.SharePrice && r.Price is > 0)
+                {<div><small>Fiyat</small><b>@Fmt.Usd(r.Price)</b></div>}
+            </div>
+        </div>
+        <div class="card sh-files">
+            <h2>Dosyalar</h2>
+            @if (files.Count == 0 && string.IsNullOrEmpty(r.DownloadUrl))
+            {
+                <p class="sh-empty">Bu siparişe henüz dosya eklenmedi.</p>
+            }
+            else
+            {
+                @if (canDl && Model.Locked)
+                {<p class="sh-lock">🔒 @MusteriTakip.Controllers.PortalController.LockedMsg</p>}
+                <div class="pt-fl">
+                    @foreach (var f in files)
+                    {
+                        var missing = Model.Missing.Contains(f.Id);
+                        var tag = f.Is3D ? "<span class=\"of-3d\">3B</span>" : "⬇";
+                        <span class="pt-fi">@if (missing)
+                            {<span class="pt-fonly">@f.FileName (bulunamadı)</span>}
+                            else if (canDl && !Model.Locked)
+                            {<a class="btn sm" href="@Url.Content("~/s/" + Model.Token + "/f/" + f.Id)" download title="@f.FileName · @OrderFileService.FmtSize(f.Size) — indir">@Html.Raw(tag) <span class="pt-fnm">@f.FileName</span></a>}
+                            else
+                            {<span class="pt-fonly">@Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span></span>}@if (!missing && OrderFileService.CanPreview(f.FileName))
+                            {<button type="button" class="btn secondary sm" data-v3="@Url.Content("~/s/" + Model.Token + "/p/" + f.Id)" data-name="@f.FileName" title="Tarayıcıda 3B önizle">👁 Önizle</button>}</span>
+                    }
+                    @if (!string.IsNullOrEmpty(r.DownloadUrl) && canDl && !Model.Locked && Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps))
+                    {<a class="btn sm" href="@du" target="_blank" rel="noopener noreferrer">🔗 Harici link</a>}
+                </div>
+            }
+        </div>
+        <p class="sh-foot">Bu sayfa yalnızca bu siparişe aittir.</p>
+    }
+</div>

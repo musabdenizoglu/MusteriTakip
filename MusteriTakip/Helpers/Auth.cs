@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc.ApplicationModels;
+﻿using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using MusteriTakip.Controllers;
 
@@ -32,6 +32,8 @@ public class StaffOnlyConvention : IControllerModelConvention
     public void Apply(ControllerModel controller)
     {
         if (controller.ControllerType.AsType() == typeof(PortalController)) return;
+        // Siparişe özel link ve e-posta dosya linkleri: giriş gerektirmez ([AllowAnonymous]), kendi anahtarıyla denetlenir
+        if (controller.ControllerType.AsType() == typeof(ShareController)) return;
         controller.Filters.Add(new AuthorizeFilter(AuthPolicies.Staff));
     }
 }

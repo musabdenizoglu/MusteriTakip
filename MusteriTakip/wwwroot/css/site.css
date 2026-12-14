@@ -4589,3 +4589,20 @@ html body #custAccModal .ca-meter.over .ca-mtop b{color:var(--danger, #B42318);}
 .pt-fl .of-3d{min-width:26px; height:18px; font-size:.64rem;}
 .pt-new{background:var(--teal); color:#fff; border-radius:999px; font-size:.66rem; font-weight:700; padding:1px 7px;}
 .pt-fonly{display:inline-flex; align-items:center; gap:6px; font-size:.82rem; color:var(--ink-soft);}
+
+/* Siparişe özel link sayfası (Views/Share/Index.cshtml) */
+.sh-main{max-width:820px; margin:0 auto; padding:8px 0 40px;}
+.sh-title{font-size:1.5rem; margin:6px 0 14px;}
+.sh-card{display:flex; gap:20px; align-items:center; padding:18px !important; margin-bottom:14px;}
+.sh-img{width:140px; height:140px; object-fit:cover; border-radius:10px; border:1px solid var(--line); cursor:zoom-in; flex:0 0 auto;}
+.sh-kv{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px 20px; flex:1;}
+.sh-kv small{display:block; color:var(--ink-soft); font-size:.8rem;}
+.sh-kv b{font-size:1.02rem;}
+.sh-files{padding:18px !important;}
+.sh-files h2{font-size:1.1rem; margin:0 0 12px;}
+.sh-empty{color:var(--ink-soft); margin:0;}
+.sh-lock{background:color-mix(in srgb, #D64545 10%, var(--panel)); border:1px solid color-mix(in srgb, #D64545 35%, var(--line)); border-radius:10px; padding:10px 14px; font-size:.88rem; margin:0 0 12px;}
+.sh-bad{padding:24px !important; margin-top:30px; text-align:center;}
+.sh-bad h2{margin:0 0 8px;}
+.sh-foot{font-size:.8rem; color:var(--ink-soft); text-align:center; margin-top:18px;}
+@media (max-width:700px){ .sh-card{flex-direction:column; align-items:flex-start;} }
