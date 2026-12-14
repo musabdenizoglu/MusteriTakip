@@ -3,10 +3,6 @@
     // Müşteri sayfası → "Müşteri Erişimi" kartı (Customers/Details.cshtml'deki #custAccModal içine yüklenir)
     var c = Model.C;
     var hasPw = !string.IsNullOrEmpty(c.PasswordHash);
-    // İlk kez erişim açılacaksa (giriş hiç açılmamış, şifre / kullanıcı adı yok, hiç giriş yapmamış):
-    // "Müşteri neleri yapabilsin ?" seçenekleri kapalı gelir, yönetici istediklerini kendisi açar
-    var fresh = !c.PortalEnabled && !hasPw && string.IsNullOrEmpty(c.PortalUserName) && c.PortalLastLogin == null;
-    bool V(bool v) => !fresh && v;
     string Inv(decimal? v, string fmt) => v?.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture) ?? "";
     string L(DateTime? utc) => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Fmt.Tr) : "";
     Microsoft.AspNetCore.Html.IHtmlContent Chk(string name, bool on, string text, bool disabled = false) =>
@@ -52,17 +48,9 @@
         <div class="ca-box ca-box2">
           <div class="ca-col">
             <p class="ca-box-t">Müşteri neleri yapabilsin ?</p>
-            @Chk("Records", V(c.PortalOrders), "Sipariş geçmişi sayfasını görsün.")
-            @Chk("Movements", V(c.PortalMovements), "Ödemelerim sayfasını görsün.")
-            @Chk("Prices", V(c.PortalPrices), "Sipariş fiyatlarını görsün.")
-            @* Nakit ve altın bakiyesi tek seçim: kaydedilirken altın bilgisi de buna eşitlenir (AccessController.CustSave) *@
-            @Chk("Balance", V(c.PortalBalance), "Nakit/Altın bakiyesini (toplam/ödenen/kalan) görsün.")
-            @* Model adı kapalıyken sipariş geçmişi sınırlı görünür (yalnız model kodu) *@
-            @Chk("ModelName", V(c.PortalRecords), "Model adı / Açıklamayı görsün.")
-            @Chk("Zoom", V(!c.PortalNoZoom), "Model fotosu tıklamayla açılsın.")
-            @Chk("Download", V(c.PortalDownload), "Dosyaları indirebilsin.")
-            @Chk("Mail", V(c.PortalMail), "Dosya ve linkleri E-postasına gönderebilsin.")
-            @Chk("Files", V(c.PortalFiles), "3B dosyaları tarayıcıda önizleyebilsin.")
+            @* Seçenekler Müşteri Yönetimi paneliyle ortak: AccessController.Perms (gösterim) ve ApplyPerms (kayıt) *@
+            @foreach (var p in MusteriTakip.Controllers.AccessController.Perms(c))
+            {@Chk(p.Name, p.On, p.Text)}
           </div>
           @* Sağ sütun: bakiye limiti ve hesap işlemleri (işlemler sayfa yenilenmeden yapılır) *@
           <div class="ca-col ca-side">

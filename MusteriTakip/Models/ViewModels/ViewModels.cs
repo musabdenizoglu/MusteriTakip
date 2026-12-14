@@ -71,24 +71,40 @@ public class AccessPanelVm
     public string? Tab { get; set; }
 }
 
+/// <summary>"Müşteri neleri yapabilsin ?" seçenekleri: müşteri kartı ve Müşteri Yönetimi paneli ortak (AccessController.ApplyPerms).</summary>
+public interface IPermsVm
+{
+    /// <summary>Sipariş geçmişi sayfası.</summary>
+    bool Records { get; }
+    /// <summary>Model adı / açıklama (kapalıysa sipariş geçmişi sınırlı görünür).</summary>
+    bool ModelName { get; }
+    /// <summary>Model fotosu tıklamayla açılsın (PortalNoZoom'un tersi).</summary>
+    bool Zoom { get; }
+    bool Prices { get; }
+    /// <summary>Nakit ve altın bakiyesi (PortalBalance + PortalGold birlikte).</summary>
+    bool Balance { get; }
+    /// <summary>Ödemelerim sayfası.</summary>
+    bool Movements { get; }
+    bool Download { get; }
+    /// <summary>"3B dosyaları tarayıcıda önizleyebilsin" → dosyaları görüntüleme (PortalFiles).</summary>
+    bool Files { get; }
+    bool Mail { get; }
+}
+
 /// <summary>Panelden kaydedilen hesap ayarları.</summary>
-public class AccessSaveVm
+public class AccessSaveVm : IPermsVm
 {
     public bool Enabled { get; set; }
     [MaxLength(60)] public string? UserName { get; set; }
     [MaxLength(120)] public string? Email { get; set; }
-    /// <summary>Sipariş geçmişi sayfası.</summary>
     public bool Records { get; set; }
-    /// <summary>Sipariş geçmişinde model adı ve açıklama (kapalıysa sınırlı görünüm).</summary>
     public bool ModelName { get; set; }
+    public bool Zoom { get; set; }
     public bool Prices { get; set; }
-    /// <summary>Ödemelerim sayfası.</summary>
-    public bool Movements { get; set; }
     public bool Balance { get; set; }
-    public bool NoZoom { get; set; }
-    public bool Statement { get; set; }
-    public bool Files { get; set; }
+    public bool Movements { get; set; }
     public bool Download { get; set; }
+    public bool Files { get; set; }
     public bool Mail { get; set; }
     public decimal? LimitUsd { get; set; }
     public decimal? LimitGold { get; set; }
@@ -96,7 +112,7 @@ public class AccessSaveVm
 }
 
 /// <summary>Müşteri sayfasındaki "Müşteri Erişimi" kartının kaydı.</summary>
-public class CustAccessSaveVm
+public class CustAccessSaveVm : IPermsVm
 {
     public bool Enabled { get; set; }
     [MaxLength(60)] public string? UserName { get; set; }

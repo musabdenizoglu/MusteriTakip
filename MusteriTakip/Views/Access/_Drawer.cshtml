@@ -29,40 +29,6 @@
                 dr.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== b.dataset.tab; });
             });
         });
-        // "Müşteri neyi görür": Tam / Sınırlı / Kapalı tikleri hazır değerlere getirir (AccessController.Modes);
-        // tikler bunların dışında bir duruma gelince yöntem Özel'e geçer. Özel seçilince tikler değişmez.
-        // Sipariş geçmişi kapalıyken ona bağlı tikler, dosyalar görünmezken indirme / e-posta tikleri soluk.
-        var accForm = dr.querySelector('form.dr-form'), modes = {};
-        try { modes = JSON.parse((accForm && accForm.dataset.modes) || '{}'); } catch (e) { }
-        var hints = { full: 'Her şey görünür', basic: 'Fiyat, model adı ve ekstre gizli', off: 'Sipariş ve ödeme bilgisi gösterilmez', custom: 'Aşağıdaki seçimlere göre' };
-        function sw(name) { return dr.querySelector('input.sw-in[name="' + name + '"]'); }
-        function currentMode() {
-            for (var k in modes) {
-                var m = modes[k], ok = true;
-                for (var n in m) { var b = sw(n); if (!b || b.checked !== m[n]) { ok = false; break; } }
-                if (ok) return k;
-            }
-            return 'custom';
-        }
-        function setMode(k) {
-            var r = dr.querySelector('input[name=Mode][value="' + k + '"]'); if (r) r.checked = true;
-            var hint = dr.querySelector('[data-mode-hint]'); if (hint) hint.textContent = hints[k] || '';
-        }
-        function dim() {
-            var rec = sw('Records'), fl = sw('Files');
-            dr.querySelectorAll('[data-dep=rec]').forEach(function (o) { o.classList.toggle('dim', !!rec && !rec.checked); });
-            dr.querySelectorAll('[data-dep=files]').forEach(function (o) { o.classList.toggle('dim', !!fl && !fl.checked); });
-        }
-        dr.addEventListener('change', function (e) {
-            var t = e.target;
-            if (t && t.name === 'Mode') {
-                var m = modes[t.value];
-                if (m) for (var n in m) { var b = sw(n); if (b) b.checked = m[n]; }
-                setMode(t.value);
-            } else if (t && t.classList && t.classList.contains('sw-in')) setMode(currentMode());
-            dim();
-        });
-        setMode(currentMode()); dim();
         // Kaydedilmemiş değişiklik varken kapatılırsa sorulur
         var form = dr.querySelector('form.dr-form');
         if (form) {

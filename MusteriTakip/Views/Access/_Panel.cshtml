@@ -1,9 +1,7 @@
 @model AccessPanelVm
 @{
     var c = Model.C;
-    var v = MusteriTakip.Controllers.AccessController.PanelValues(c);
-    var mode = MusteriTakip.Controllers.AccessController.ModeOf(v);
-    string ModeHint(string m) => m switch { "full" => "Her şey görünür", "basic" => "Fiyat, model adı ve ekstre gizli", "off" => "Sipariş ve ödeme bilgisi gösterilmez", _ => "Aşağıdaki seçimlere göre" };
+    var perms = MusteriTakip.Controllers.AccessController.Perms(c);
     var hasEmail = !string.IsNullOrWhiteSpace(c.Email);
     var logTab = Model.Tab == "log";
     string L(DateTime? utc, string fmt) => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString(fmt, Fmt.Tr) : "";
@@ -38,7 +36,7 @@
     </div>
 </div>
 
-<form method="post" asp-action="Save" asp-route-id="@c.Id" class="dr-form" data-pane="acc" hidden="@logTab" autocomplete="off" data-modes="@System.Text.Json.JsonSerializer.Serialize(MusteriTakip.Controllers.AccessController.Modes)">
+<form method="post" asp-action="Save" asp-route-id="@c.Id" class="dr-form" data-pane="acc" hidden="@logTab" autocomplete="off">
     <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
     <div class="dr-body">
         @if (Model.Locked)
@@ -76,36 +74,21 @@
             </div></div>
         </div>
 
-        @* Yöntem (Tam / Sınırlı / Özel / Kapalı) kaydedilmez: aşağıdaki tiklerden çıkarılır. Tam, Sınırlı ve Kapalı tikleri
-           hazır değerlere getirir; tikler bunların dışında bir duruma gelirse yöntem Özel'e geçer (_Drawer.cshtml → accModes) *@
+        @* Seçenekler müşteri sayfasındaki "Müşteri Erişimi" kartıyla ortak: AccessController.Perms (gösterim) ve ApplyPerms (kayıt).
+           İlk 6 seçenek "Neleri görebilsin?", dosyayla ilgili son 3 seçenek "Sipariş dosyaları" altında *@
         <div class="dr-sec">
             <p class="t">Neleri görebilsin?</p>
             <div class="dr-box">
-                <div class="dr-opt fixed" style="cursor:default">
-                    <span>Müşteri neyi görür<small data-mode-hint>@ModeHint(mode)</small></span>
-                    <div class="dr-seg" role="radiogroup" aria-label="Müşteri neyi görür">
-                        <label><input type="radio" name="Mode" value="full" checked="@(mode == "full")" /><span>Tam</span></label>
-                        <label><input type="radio" name="Mode" value="basic" checked="@(mode == "basic")" /><span>Sınırlı</span></label>
-                        <label><input type="radio" name="Mode" value="custom" checked="@(mode == "custom")" /><span>Özel</span></label>
-                        <label><input type="radio" name="Mode" value="off" checked="@(mode == "off")" /><span>Kapalı</span></label>
-                    </div>
-                </div>
-                @Opt("Records", v["Records"], "Sipariş geçmişi sayfası")
-                @Opt("Movements", v["Movements"], "Ödemelerim sayfası")
-                @Opt("Prices", v["Prices"], "Sipariş fiyatları", null, "data-dep=\"rec\"")
-                @Opt("ModelName", v["ModelName"], "Model adı ve açıklama", "Kapalıyken sipariş geçmişinde yalnız model kodu görünür", "data-dep=\"rec\"")
-                @Opt("Balance", v["Balance"], "Bakiye kutuları", "Bakiye, ödenen, kalan ve altın kutuları")
-                @Opt("NoZoom", v["NoZoom"], "Model fotosu tıklamayla açılmasın", null, "data-dep=\"rec\"")
-                @Opt("Statement", v["Statement"], "Hesap ekstresi", "Yazdırma ve PDF alma")
+                @foreach (var p in perms.Take(6))
+                {@Opt(p.Name, p.On, p.Text)}
             </div>
         </div>
 
         <div class="dr-sec">
             <p class="t">Sipariş dosyaları</p>
             <div class="dr-box">
-                @Opt("Files", v["Files"], "Dosyaları görüntüleyebilsin", "Kapalıyken İndirme Linki sütunu gösterilmez")
-                @Opt("Download", v["Download"], "Dosyaları indirebilsin", null, "data-dep=\"files\"")
-                @Opt("Mail", v["Mail"], "Dosya linklerini e-postasına gönderebilsin", null, "data-dep=\"files\"")
+                @foreach (var p in perms.Skip(6))
+                {@Opt(p.Name, p.On, p.Text)}
             </div>
         </div>
 

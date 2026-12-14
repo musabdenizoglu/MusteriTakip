@@ -151,18 +151,7 @@ public class AccessController : Controller
         c.PortalEnabled = vm.Enabled;
         c.PortalUserName = un == "" ? null : un;
         c.Email = email == "" ? null : email;
-        // Sipariş geçmişi: tam (model adı açık) ya da sınırlı (model adı / açıklama gizli); sayfa kapalıysa ikisi de kapalı
-        c.PortalRecords = vm.Records && vm.ModelName;
-        c.PortalRecordsBasic = vm.Records && !vm.ModelName;
-        c.PortalPrices = vm.Prices;
-        // Altın bilgisi bu panelde yok; müşteri sayfasındaki "Müşteri Erişimi" kartından ayarlanır (burada dokunulmaz)
-        c.PortalMovements = vm.Movements;
-        c.PortalBalance = vm.Balance;
-        c.PortalNoZoom = vm.NoZoom;
-        c.PortalStatement = vm.Statement;
-        c.PortalFiles = vm.Files;
-        c.PortalDownload = vm.Download;
-        c.PortalMail = vm.Mail;
+        ApplyPerms(c, vm);   // müşteri sayfasındaki kartla ortak seçenekler
         c.PortalLimitUsd = vm.LimitUsd is > 0 ? Math.Round(vm.LimitUsd.Value, 2) : null;
         c.PortalLimitGold = vm.LimitGold is > 0 ? Math.Round(vm.LimitGold.Value, 3) : null;
         foreach (var line in Changes(before, Snapshot(c)))
@@ -233,18 +222,7 @@ public class AccessController : Controller
         c.PortalUserName = un == "" ? null : un;
         c.Email = email == "" ? null : email;
         c.PortalNotifyFiles = vm.NotifyFiles;
-        // Sipariş geçmişi: tam (model adı açık) ya da sınırlı (model adı / açıklama gizli); sayfa kapalıysa ikisi de kapalı
-        c.PortalRecords = vm.Records && vm.ModelName;
-        c.PortalRecordsBasic = vm.Records && !vm.ModelName;
-        c.PortalNoZoom = !vm.Zoom;
-        c.PortalPrices = vm.Prices;
-        // Nakit ve altın bakiyesi tek seçim: portalda ikisi birlikte açılır / kapanır
-        c.PortalBalance = vm.Balance;
-        c.PortalGold = vm.Balance;
-        c.PortalMovements = vm.Movements;
-        c.PortalDownload = vm.Download;
-        c.PortalFiles = vm.Files;
-        c.PortalMail = vm.Mail;
+        ApplyPerms(c, vm);   // Müşteri Yönetimi paneliyle ortak seçenekler
         c.PortalLimitUsd = limUsd is > 0 ? Math.Round(limUsd.Value, 2) : null;
         c.PortalLimitGold = limGold is > 0 ? Math.Round(limGold.Value, 3) : null;
         foreach (var line in Changes(before, Snapshot(c)))
@@ -332,26 +310,44 @@ public class AccessController : Controller
         return Json(new { ok = true, on, msg = $"{c.Name}: giriş {(on ? "açıldı" : "kapatıldı")}." });
     }
 
-    /// <summary>Paneldeki "Müşteri neyi görür" yöntemlerinin tik değerleri (sırası: panel tikleri).
-    /// Tikler bunlardan birine uymazsa yöntem "Özel" görünür. Panel betiği de bu tabloyu kullanır.</summary>
-    public static readonly Dictionary<string, Dictionary<string, bool>> Modes = new()
+    /// <summary>"Müşteri neleri yapabilsin ?" seçenekleri — müşteri sayfasındaki Müşteri Erişimi kartı (_CustCard) ve
+    /// Müşteri Yönetimi paneli (_Panel) ikisi de bu listeyi gösterir; kayıtta ikisi de <see cref="ApplyPerms"/> ile yazar.
+    /// Böylece birinde yapılan değişiklik öbüründe de aynen görünür. Files: son sıradaki 3 seçenek (panelde "Sipariş dosyaları").
+    /// İlk kez erişim açılacaksa (giriş hiç açılmamış, şifre / kullanıcı adı yok, hiç giriş yapmamış) seçenekler kapalı gelir.</summary>
+    public static (string Name, bool On, string Text)[] Perms(Customer c)
     {
-        ["full"] = new() { ["Records"] = true, ["Movements"] = true, ["Prices"] = true, ["ModelName"] = true, ["Balance"] = true, ["NoZoom"] = false, ["Statement"] = true, ["Files"] = true, ["Download"] = true, ["Mail"] = true },
-        ["basic"] = new() { ["Records"] = true, ["Movements"] = true, ["Prices"] = false, ["ModelName"] = false, ["Balance"] = true, ["NoZoom"] = false, ["Statement"] = false, ["Files"] = true, ["Download"] = true, ["Mail"] = true },
-        ["off"] = new() { ["Records"] = false, ["Movements"] = false, ["Prices"] = false, ["ModelName"] = false, ["Balance"] = false, ["NoZoom"] = true, ["Statement"] = false, ["Files"] = false, ["Download"] = false, ["Mail"] = false }
-    };
+        var fresh = !c.PortalEnabled && string.IsNullOrEmpty(c.PasswordHash) && string.IsNullOrEmpty(c.PortalUserName) && c.PortalLastLogin == null;
+        bool V(bool v) => !fresh && v;
+        return new[]
+        {
+            ("Records", V(c.PortalOrders), "Sipariş geçmişi sayfasını görsün."),
+            ("Movements", V(c.PortalMovements), "Ödemelerim sayfasını görsün."),
+            ("Prices", V(c.PortalPrices), "Sipariş fiyatlarını görsün."),
+            ("Balance", V(c.PortalBalance), "Nakit/Altın bakiyesini (toplam/ödenen/kalan) görsün."),
+            ("ModelName", V(c.PortalRecords), "Model adı / Açıklamayı görsün."),
+            ("Zoom", V(!c.PortalNoZoom), "Model fotosu tıklamayla açılsın."),
+            ("Download", V(c.PortalDownload), "Dosyaları indirebilsin."),
+            ("Mail", V(c.PortalMail), "Dosya ve linkleri E-postasına gönderebilsin."),
+            ("Files", V(c.PortalFiles), "3B dosyaları tarayıcıda önizleyebilsin.")
+        };
+    }
 
-    /// <summary>Müşterinin panel tik değerleri (Modes ile aynı anahtarlar).</summary>
-    public static Dictionary<string, bool> PanelValues(Customer c) => new()
+    /// <summary>"Müşteri neleri yapabilsin ?" seçeneklerini müşteriye yazar (kart ve panel ortak).</summary>
+    private static void ApplyPerms(Customer c, IPermsVm vm)
     {
-        ["Records"] = c.PortalOrders, ["Movements"] = c.PortalMovements, ["Prices"] = c.PortalPrices,
-        ["ModelName"] = c.PortalRecords,   // sipariş geçmişi kapalıysa da kapalı görünür (Kapalı yöntemine uysun)
-        ["Balance"] = c.PortalBalance, ["NoZoom"] = c.PortalNoZoom, ["Statement"] = c.PortalStatement,
-        ["Files"] = c.PortalFiles, ["Download"] = c.PortalDownload, ["Mail"] = c.PortalMail
-    };
-
-    public static string ModeOf(Dictionary<string, bool> v) =>
-        Modes.FirstOrDefault(m => m.Value.All(kv => v.TryGetValue(kv.Key, out var x) && x == kv.Value)).Key ?? "custom";
+        // Sipariş geçmişi: tam (model adı açık) ya da sınırlı (model adı / açıklama gizli); sayfa kapalıysa ikisi de kapalı
+        c.PortalRecords = vm.Records && vm.ModelName;
+        c.PortalRecordsBasic = vm.Records && !vm.ModelName;
+        c.PortalNoZoom = !vm.Zoom;
+        c.PortalPrices = vm.Prices;
+        // Nakit ve altın bakiyesi tek seçim: portalda ikisi birlikte açılır / kapanır
+        c.PortalBalance = vm.Balance;
+        c.PortalGold = vm.Balance;
+        c.PortalMovements = vm.Movements;
+        c.PortalDownload = vm.Download;
+        c.PortalFiles = vm.Files;
+        c.PortalMail = vm.Mail;
+    }
 
     /// <summary>Hazır yetki şablonları (toplu işlemde uygulanır).</summary>
     public static readonly (string Key, string Label, string Desc)[] Templates =
