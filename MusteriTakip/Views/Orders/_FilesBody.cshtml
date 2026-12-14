@@ -1,0 +1,97 @@
+@model OrderFilesVm
+@using MusteriTakip.Services
+@{
+    var r = Model.R;
+    var c = Model.C;
+    var files = r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToList();
+    string L(DateTime? utc) => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Fmt.Tr) : "";
+    // WhatsApp: müşterinin telefonu 90… biçimine çevrilir (yoksa numarasız açılır, kişi seçilir)
+    var phone = new string((c.Phone ?? "").Where(char.IsDigit).ToArray());
+    if (phone.StartsWith("0")) phone = "90" + phone[1..];
+    else if (phone.Length == 10 && phone.StartsWith("5")) phone = "90" + phone;
+    if (phone.Length < 11) phone = "";
+    var waText = "Merhaba, " + (string.IsNullOrEmpty(r.Model) ? "siparişiniz" : r.Model) + (string.IsNullOrEmpty(r.Code) ? "" : " (" + r.Code + ")") + " için sipariş sayfanız: " + Model.ShareUrl;
+}
+<div data-of-msg="@Model.Msg" data-of-err="@(Model.Err ? "1" : null)" hidden></div>
+@* Satırdaki 📎 düğmesinin yeni hâli: files.js tablodaki düğmeyle değiştirir *@
+<template data-of-clip><partial name="_FileClip" model="r" /></template>
+
+<p class="of-hint">Buraya eklediğiniz dosyaları müşteri kendi ekranından indirebilir. 3B dosyalar (STL, OBJ, 3MF, STEP…) "3B" olarak işaretlenir; STL ve OBJ tarayıcıda önizlenebilir.</p>
+
+<div class="of-drop" data-of-drop>
+    @if (files.Count == 0)
+    {
+        <p class="of-empty">Henüz dosya eklenmedi. Dosyaları buraya sürükleyin ya da “+ Dosya ekle”ye basın.</p>
+    }
+    else
+    {
+        <div class="of-list">
+            @foreach (var f in files)
+            {
+                var missing = Model.Missing.Contains(f.Id);
+                var ext = System.IO.Path.GetExtension(f.FileName).TrimStart('.').ToUpperInvariant();
+                <div class="of-row@(missing ? " missing" : "")">
+                    @if (f.Is3D)
+                    {<span class="of-3d" title="3B dosya">3B</span>}
+                    else
+                    {<span class="of-ext" title="@ext">@(ext.Length is > 0 and <= 4 ? ext : "DOS")</span>}
+                    <span class="of-name" title="@f.FileName · eklendi: @L(f.CreatedAt)@(f.CustomerSeenAt != null ? " · müşteri açtı: " + L(f.CustomerSeenAt) : "")">@f.FileName</span>
+                    @if (missing)
+                    {<span class="of-miss">dosya bulunamadı</span>}
+                    else
+                    {<span class="of-size">@OrderFileService.FmtSize(f.Size)</span>}
+                    <span class="of-acts">
+                        @if (!missing && OrderFileService.CanPreview(f.FileName))
+                        {<button type="button" class="btn secondary sm" data-v3="@Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true })" data-name="@f.FileName" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
+                        @if (!missing)
+                        {<a class="btn secondary sm" href="@Url.Action("FileGet", "Orders", new { fileId = f.Id })" download title="@f.FileName dosyasını indir">İndir</a>}
+                        <button type="button" class="btn secondary sm of-del" data-of-post="@Url.Action("FileDelete", "Orders", new { fileId = f.Id })" data-ask="“@f.FileName” silinsin mi? Dosya kalıcı olarak silinir, müşteri de artık göremez." data-ok="Sil">Sil</button>
+                    </span>
+                </div>
+            }
+        </div>
+    }
+    <div class="of-prog" data-of-prog hidden><i></i><span></span></div>
+</div>
+
+<div class="of-addrow">
+    <label class="btn of-add"><input type="file" multiple hidden data-of-file data-of-url="@Url.Action("FileUpload", "Orders", new { id = r.Id })">+ Dosya ekle</label>
+    <small class="of-limit">Dosya başına en fazla @OrderFileService.FmtSize(OrderFileService.MaxSize)</small>
+</div>
+
+<div class="of-ext-link">
+    <label for="ofExt">Harici link <small>(isteğe bağlı — Drive, WeTransfer…; müşteri ekranında “Harici link” olarak görünür)</small></label>
+    <div class="of-shrow">
+        <input type="text" id="ofExt" value="@r.DownloadUrl" maxlength="1000" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" data-of-ext-in>
+        <button type="button" class="btn secondary sm" data-of-ext="@Url.Action("ExternalLink", "Orders", new { id = r.Id })">Kaydet</button>
+    </div>
+</div>
+
+<div class="of-share">
+    <div class="of-shead"><b>🔗 Siparişe özel link</b>@if (Model.ShareUrl != null)
+        {<span class="of-st">Açık</span>}</div>
+    @if (Model.ShareUrl == null)
+    {
+        <p class="of-hint">Müşteri şifre girmeden yalnız bu siparişi görebileceği bir link. Link tahmin edilemez; istediğiniz an kapatabilir ya da yenileyebilirsiniz.</p>
+        <button type="button" class="btn secondary" data-of-post="@Url.Action("ShareOn", "Orders", new { id = r.Id })">Link oluştur</button>
+    }
+    else
+    {
+        <div class="of-shrow">
+            <input type="text" readonly value="@Model.ShareUrl" data-of-url aria-label="Sipariş linki">
+            <button type="button" class="btn secondary sm" data-of-copy>Kopyala</button>
+            <a class="btn secondary sm" href="https://wa.me/@phone?text=@Uri.EscapeDataString(waText)" target="_blank" rel="noopener" data-of-wa="@Url.Action("ShareWa", "Orders", new { id = r.Id })">WhatsApp</a>
+        </div>
+        <div class="of-shopt">
+            <label class="ca-chk"><input type="checkbox" class="sw-in" role="switch" data-of-opt="@Url.Action("ShareOpt", "Orders", new { id = r.Id, key = "price" })" @(r.SharePrice ? "checked" : null)><i class="sw-ui" aria-hidden="true"></i><span>Linkte fiyat görünsün</span></label>
+            <label class="ca-chk"><input type="checkbox" class="sw-in" role="switch" data-of-opt="@Url.Action("ShareOpt", "Orders", new { id = r.Id, key = "download" })" @(r.ShareDownload ? "checked" : null)><i class="sw-ui" aria-hidden="true"></i><span>Dosyalar indirilebilsin</span></label>
+        </div>
+        <div class="of-shfoot">
+            <span class="of-meta">@(r.ShareViews > 0 ? $"{r.ShareViews} kez açıldı · son: {L(r.ShareLastView)}" : "Henüz açılmadı")</span>
+            <span class="sp"></span>
+            <button type="button" class="btn secondary sm" data-of-post="@Url.Action("ShareNew", "Orders", new { id = r.Id })" data-ask="Yeni link oluşturulsun mu? Eski link artık açılmaz." data-ok="Yeni link" title="Eski link çalışmaz olur">Yeni link</button>
+            <button type="button" class="btn secondary sm of-danger" data-of-post="@Url.Action("ShareOff", "Orders", new { id = r.Id })" data-ask="Link kapatılsın mı? Müşteri bu linkle siparişi artık açamaz." data-ok="Linki kapat">Linki kapat</button>
+        </div>
+        <p class="of-note">Program şu an bu bilgisayarda çalıştığı için link yalnız bu bilgisayardan / aynı ağdan açılır. Sunucuya taşındığında müşteri aynı linki telefonundan açabilir.</p>
+    }
+</div>

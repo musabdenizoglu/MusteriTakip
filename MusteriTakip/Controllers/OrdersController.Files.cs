@@ -1,0 +1,214 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MusteriTakip.Models;
+using MusteriTakip.Models.ViewModels;
+using MusteriTakip.Services;
+
+namespace MusteriTakip.Controllers;
+
+/// <summary>Sipariş dosyaları ve paylaşım (müşteri sayfasındaki 📎 kartı).
+/// Kart işlemleri sayfayı yenilemez: her POST kartın gövdesini (_FilesBody) yeniden çizip döndürür;
+/// mesaj gövdenin data-of-msg özniteliğinde, satırdaki 📎 düğmesinin yeni hâli gövdedeki şablonda gelir.</summary>
+public partial class OrdersController
+{
+    private Task<OrderRecord?> LoadForFilesAsync(int id) =>
+        _db.OrderRecords.Include(x => x.Customer).Include(x => x.Files)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDebt);
+
+    private static string RecTxt(OrderRecord r) => string.Join(" · ", new[] { r.Code, r.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    private string ShareUrl(OrderRecord r) => $"{Request.Scheme}://{Request.Host}{Request.PathBase}/s/{r.ShareToken}";
+
+    private OrderFilesVm FilesVm(OrderRecord r, string? msg = null, bool err = false) => new()
+    {
+        R = r,
+        C = r.Customer!,
+        ShareUrl = r.ShareToken != null ? ShareUrl(r) : null,
+        Missing = r.Files.Where(f => !_files.Exists(f)).Select(f => f.Id).ToHashSet(),
+        Msg = msg,
+        Err = err
+    };
+
+    private IActionResult Body(OrderRecord r, string? msg = null, bool err = false) =>
+        PartialView("_FilesBody", FilesVm(r, msg, err));
+
+    // GET /Orders/Files/5 — 📎 kartı
+    public async Task<IActionResult> Files(int id)
+    {
+        var r = await LoadForFilesAsync(id);
+        if (r == null) return NotFound();
+        ViewData["Back"] = Url.Action("Details", "Customers", new { id = r.CustomerId });
+        return View("Files", FilesVm(r));
+    }
+
+    // POST /Orders/FileUpload/5 (çoklu dosya)
+    [HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(512L * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 512L * 1024 * 1024)]
+    public async Task<IActionResult> FileUpload(int id, List<IFormFile> files)
+    {
+        var r = await LoadForFilesAsync(id);
+        if (r == null) return NotFound();
+        files = files.Where(f => f != null).ToList();
+        if (files.Count == 0) return Body(r, "Yüklenecek dosya seçilmedi.", true);
+
+        var added = new List<OrderFile>();
+        var errors = new List<string>();
+        foreach (var f in files)
+        {
+            var why = OrderFileService.RejectReason(f.FileName, f.Length);
+            if (why != null) { errors.Add(why); continue; }
+            try { added.Add(await _files.SaveAsync(r, f)); }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex, "Dosya kaydedilemedi (sipariş {RecordId}, {Name})", r.Id, f.FileName);
+                errors.Add($"{f.FileName}: kaydedilemedi.");
+            }
+        }
+        foreach (var a in added) { r.Files.Add(a); }
+        if (added.Count > 0)
+        {
+            _act.Add(ActivityCat.File, $"Siparişe dosya eklendi: {string.Join(", ", added.Select(a => a.FileName))} → {RecTxt(r)}", r.CustomerId);
+            await _db.SaveChangesAsync();
+        }
+
+        var msg = added.Count switch { 0 => "", 1 => "Dosya eklendi.", var n => $"{n} dosya eklendi." };
+        if (added.Count > 0) msg += await NotifyFilesAsync(r.Customer!, r, added);
+        if (errors.Count > 0) msg = (msg + " " + string.Join(" ", errors)).Trim();
+        return Body(r, msg, added.Count == 0);
+    }
+
+    // POST /Orders/FileDelete?fileId=7
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> FileDelete(int fileId)
+    {
+        var f = await _db.OrderFiles.FirstOrDefaultAsync(x => x.Id == fileId);
+        if (f == null) return NotFound();
+        var r = await LoadForFilesAsync(f.OrderRecordId);
+        if (r == null) return NotFound();
+        _files.Delete(f);
+        r.Files.Remove(f);
+        _db.OrderFiles.Remove(f);
+        _act.Add(ActivityCat.File, $"Siparişten dosya silindi: {f.FileName} → {RecTxt(r)}", r.CustomerId);
+        await _db.SaveChangesAsync();
+        return Body(r, "Dosya silindi.");
+    }
+
+    // GET /Orders/FileGet?fileId=7[&inline=true] — yönetici indirmesi / önizleme verisi (kayıt yazmaz)
+    public async Task<IActionResult> FileGet(int fileId, bool inline = false)
+    {
+        var f = await _db.OrderFiles.Include(x => x.OrderRecord).FirstOrDefaultAsync(x => x.Id == fileId);
+        if (f?.OrderRecord == null) return NotFound();
+        return (IActionResult?)_files.Open(f, attachment: !inline) ?? NotFound("Dosya bulunamadı.");
+    }
+
+    // POST /Orders/ExternalLink/5 — harici link (Drive, WeTransfer…); boş gönderilirse kaldırılır
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ExternalLink(int id, string? url)
+    {
+        var r = await LoadForFilesAsync(id);
+        if (r == null) return NotFound();
+        var clean = CleanUrl(url);
+        if (!string.IsNullOrWhiteSpace(url) && clean == null)
+            return Body(r, "Harici link http:// ya da https:// ile başlayan geçerli bir adres olmalı.", true);
+        if (clean == r.DownloadUrl) return Body(r);
+        r.DownloadUrl = clean;
+        _act.Add(ActivityCat.File, (clean == null ? "Harici link kaldırıldı" : "Harici link kaydedildi") + " → " + RecTxt(r), r.CustomerId);
+        await _db.SaveChangesAsync();
+        return Body(r, clean == null ? "Harici link kaldırıldı." : "Harici link kaydedildi.");
+    }
+
+    // POST /Orders/ShareOn/5 — siparişe özel link oluştur
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ShareOn(int id) => await ShareSet(id, renew: false);
+
+    // POST /Orders/ShareNew/5 — yeni link (eski link çalışmaz olur)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ShareNew(int id) => await ShareSet(id, renew: true);
+
+    private async Task<IActionResult> ShareSet(int id, bool renew)
+    {
+        var r = await LoadForFilesAsync(id);
+        if (r == null) return NotFound();
+        if (r.ShareToken != null && !renew) return Body(r);
+        r.ShareToken = OrderFileService.NewToken();
+        r.ShareCreatedAt = DateTime.UtcNow;
+        r.ShareViews = 0;
+        r.ShareLastView = null;
+        _act.Add(ActivityCat.Account, (renew ? "Sipariş linki yenilendi (eski link geçersiz)" : "Siparişe özel link oluşturuldu") + " → " + RecTxt(r), r.CustomerId);
+        await _db.SaveChangesAsync();
+        return Body(r, renew ? "Yeni link oluşturuldu. Eski link artık açılmaz." : "Link oluşturuldu.");
+    }
+
+    // POST /Orders/ShareOff/5 — linki kapat
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ShareOff(int id)
+    {
+        var r = await LoadForFilesAsync(id);
+        if (r == null) return NotFound();
+        if (r.ShareToken == null) return Body(r);
+        r.ShareToken = null;
+        _act.Add(ActivityCat.Account, "Sipariş linki kapatıldı → " + RecTxt(r), r.CustomerId);
+        await _db.SaveChangesAsync();
+        return Body(r, "Link kapatıldı.");
+    }
+
+    // POST /Orders/ShareOpt/5?key=price|download&on=true
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ShareOpt(int id, string key, bool on)
+    {
+        var r = await LoadForFilesAsync(id);
+        if (r == null) return NotFound();
+        string txt;
+        if (key == "price") { r.SharePrice = on; txt = on ? "Sipariş linkinde fiyat açıldı" : "Sipariş linkinde fiyat kapatıldı"; }
+        else if (key == "download") { r.ShareDownload = on; txt = on ? "Sipariş linkinde dosya indirme açıldı" : "Sipariş linkinde dosya indirme kapatıldı"; }
+        else return BadRequest();
+        _act.Add(ActivityCat.Account, txt + " → " + RecTxt(r), r.CustomerId);
+        await _db.SaveChangesAsync();
+        return Body(r);
+    }
+
+    // POST /Orders/ShareWa/5 — WhatsApp ile paylaşıldı kaydı (pencereyi tarayıcı açar)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ShareWa(int id)
+    {
+        var r = await LoadForFilesAsync(id);
+        if (r == null) return NotFound();
+        await _act.LogAsync(ActivityCat.Account, "Sipariş linki WhatsApp ile paylaşıldı → " + RecTxt(r), r.CustomerId);
+        return Ok();
+    }
+
+    /// <summary>Müşteri Erişimi → "Siparişine yeni dosya yüklediğimde e-posta bildirimi": yeni dosya yüklenince
+    /// müşteriye haber verilir (dosya değil, giriş adresi gider; indirme yetkisi portalda denetlenir).
+    /// Gönderildiyse kısa bir not döndürür, gönderilmediyse boş.</summary>
+    private async Task<string> NotifyFilesAsync(Customer c, OrderRecord r, IList<OrderFile> added)
+    {
+        if (added.Count == 0) return "";
+        if (!c.PortalNotifyFiles || !c.PortalEnabled || !(c.PortalDownload || c.PortalFiles) || !_mail.IsConfigured || string.IsNullOrWhiteSpace(c.Email)) return "";
+        var st = await _settings.GetAsync();
+        var shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!;
+        var url = $"{Request.Scheme}://{Request.Host}{Url.Action("Login", "Account")}";
+        string H(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
+        var what = RecTxt(r);
+        var names = string.Concat(added.Select(a => $"<li>{H(a.FileName)} <span style=\"color:#777\">({H(OrderFileService.FmtSize(a.Size))})</span></li>"));
+        var html =
+            "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222\">" +
+            $"<p>Merhaba {H(c.Name)},</p>" +
+            $"<p>Siparişinize {(added.Count == 1 ? "yeni bir dosya" : added.Count + " yeni dosya")} eklendi{(what != "" ? ": <b>" + H(what) + "</b>" : ".")}</p>" +
+            $"<ul style=\"padding-left:20px\">{names}</ul>" +
+            $"<p>Dosyalara müşteri sayfanızdan ulaşabilirsiniz: <a href=\"{H(url)}\">{H(url)}</a></p>" +
+            $"<p>İyi günler dileriz.<br>{H(shop)}</p></div>";
+        try
+        {
+            await _mail.SendAsync(c.Email!.Trim(), $"{shop} · Siparişinize yeni dosya eklendi", html, shop);
+            _act.Add(ActivityCat.File, $"Yeni dosya bildirimi e-postayla gönderildi ({what})", c.Id);
+            await _db.SaveChangesAsync();
+            return $" Müşteriye e-posta bildirimi gönderildi ({c.Email}).";
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Yeni dosya bildirimi gönderilemedi (müşteri {CustomerId})", c.Id);
+            return " Müşteriye e-posta bildirimi gönderilemedi.";
+        }
+    }
+}

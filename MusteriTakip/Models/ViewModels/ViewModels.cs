@@ -379,8 +379,6 @@ public class OrderFormVm
     [Required(ErrorMessage = "Fiyat gerekli.")]
     public decimal? Price { get; set; }
     [MaxLength(2000)] public string? Note { get; set; }
-    /// <summary>Müşterinin dosyayı indireceği link (yalnız http/https).</summary>
-    [MaxLength(1000, ErrorMessage = "İndirme linki en fazla 1000 karakter olabilir.")] public string? DownloadUrl { get; set; }
     public List<OrderExpenseVm> Expenses { get; set; } = new();
 
     /// <summary>Düzenleme notu: yalnızca sipariş düzenlenirken girilir.</summary>
@@ -576,4 +574,18 @@ public class TrashItem
     public string Title { get; set; } = "";
     public string Value { get; set; } = "";
     public DateTime DeletedAt { get; set; }
+}
+
+// ---------------- Sipariş dosyaları (📎 kartı) ----------------
+public class OrderFilesVm
+{
+    public OrderRecord R { get; set; } = null!;
+    public Customer C { get; set; } = null!;
+    /// <summary>Özel link açıksa tam adresi.</summary>
+    public string? ShareUrl { get; set; }
+    /// <summary>Diskte bulunamayan dosyaların kimlikleri (yedekten dönüş vb.).</summary>
+    public HashSet<int> Missing { get; set; } = new();
+    /// <summary>İşlem sonrası gösterilecek mesaj; Err doğruysa hata.</summary>
+    public string? Msg { get; set; }
+    public bool Err { get; set; }
 }

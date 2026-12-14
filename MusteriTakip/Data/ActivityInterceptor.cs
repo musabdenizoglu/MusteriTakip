@@ -91,7 +91,8 @@ public class ActivityInterceptor : SaveChangesInterceptor
         {
             case OrderRecord r:
             {
-                if (e.State == EntityState.Modified && !ChangedExcept(e, n => n is "UpdatedAt")) return null;
+                // Paylaşım alanları (özel link, açılma sayacı) ve harici link ayrıca, kendi metniyle kaydedilir (📎 kartı)
+                if (e.State == EntityState.Modified && !ChangedExcept(e, n => n is "UpdatedAt" or "DownloadUrl" || n.StartsWith("Share"))) return null;
                 var what = r.IsDebt ? (r.IsOpening ? "Açılış bakiyesi" : "Borç") : "Sipariş";
                 var v = Verb(e, "eklendi", "düzenlendi");
                 return (ActivityCat.Order, $"{what} {v}: {RecTxt(r)}", r.CustomerId);

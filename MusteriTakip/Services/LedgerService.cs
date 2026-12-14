@@ -353,6 +353,7 @@ public class LedgerService
     public Task<Customer?> LoadCustomerAsync(int id) =>
         _db.Customers
             .Include(c => c.Records).ThenInclude(r => r.Expenses)
+            .Include(c => c.Records).ThenInclude(r => r.Files)
             .Include(c => c.Payments)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.Id == id);

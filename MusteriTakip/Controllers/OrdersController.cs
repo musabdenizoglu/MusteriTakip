@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MusteriTakip.Data;
 using MusteriTakip.Helpers;
@@ -9,7 +9,7 @@ using MusteriTakip.Services;
 namespace MusteriTakip.Controllers;
 
 /// <summary>Siparişler (iş kayıtları) ve elle eklenen eski borçlar.</summary>
-public class OrdersController : Controller
+public partial class OrdersController : Controller
 {
     private readonly AppDbContext _db;
     private readonly CodeService _codes;
@@ -19,42 +19,11 @@ public class OrdersController : Controller
     private readonly MailService _mail;
     private readonly ActivityService _act;
     private readonly ILogger<OrdersController> _log;
+    private readonly OrderFileService _files;
 
-    public OrdersController(AppDbContext db, CodeService codes, ImageService img, SettingsService settings, PeriodService period, MailService mail, ActivityService act, ILogger<OrdersController> log)
+    public OrdersController(AppDbContext db, CodeService codes, ImageService img, SettingsService settings, PeriodService period, MailService mail, ActivityService act, ILogger<OrdersController> log, OrderFileService files)
     {
-        _db = db; _codes = codes; _img = img; _settings = settings; _period = period; _mail = mail; _act = act; _log = log;
-    }
-
-    /// <summary>Müşteri Erişimi → "Siparişine yeni dosya yüklediğimde e-posta bildirimi": siparişe yeni indirme linki
-    /// eklendiyse müşteriye haber verilir (link değil, giriş adresi gider; indirme yetkisi portalda denetlenir).
-    /// Gönderildiyse kısa bir not döndürür, gönderilmediyse boş.</summary>
-    private async Task<string> NotifyFileAsync(Customer c, OrderRecord r, string? oldUrl)
-    {
-        if (string.IsNullOrEmpty(r.DownloadUrl) || r.DownloadUrl == oldUrl) return "";
-        if (!c.PortalNotifyFiles || !c.PortalEnabled || !c.PortalFiles || !_mail.IsConfigured || string.IsNullOrWhiteSpace(c.Email)) return "";
-        var st = await _settings.GetAsync();
-        var shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!;
-        var url = $"{Request.Scheme}://{Request.Host}{Url.Action("Login", "Account")}";
-        string H(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
-        var what = string.Join(" · ", new[] { r.Code, r.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var html =
-            "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222\">" +
-            $"<p>Merhaba {H(c.Name)},</p>" +
-            $"<p>Siparişinize yeni bir dosya eklendi{(what != "" ? ": <b>" + H(what) + "</b>" : ".")}</p>" +
-            $"<p>Dosyaya müşteri sayfanızdan ulaşabilirsiniz: <a href=\"{H(url)}\">{H(url)}</a></p>" +
-            $"<p>İyi günler dileriz.<br>{H(shop)}</p></div>";
-        try
-        {
-            await _mail.SendAsync(c.Email!.Trim(), $"{shop} · Siparişinize yeni dosya eklendi", html, shop);
-            _act.Add(ActivityCat.File, $"Yeni dosya bildirimi e-postayla gönderildi ({what})", c.Id);
-            await _db.SaveChangesAsync();
-            return $" Müşteriye e-posta bildirimi gönderildi ({c.Email}).";
-        }
-        catch (Exception ex)
-        {
-            _log.LogWarning(ex, "Yeni dosya bildirimi gönderilemedi (müşteri {CustomerId})", c.Id);
-            return " Müşteriye e-posta bildirimi gönderilemedi.";
-        }
+        _db = db; _codes = codes; _img = img; _settings = settings; _period = period; _mail = mail; _act = act; _log = log; _files = files;
     }
 
     /// <summary>Yeni Sipariş: müşteri seçilmemişse önce müşteri seçtirir.</summary>
@@ -95,7 +64,7 @@ public class OrdersController : Controller
         SyncCustomerCode(c, code);
         _db.OrderRecords.Add(r);
         await _db.SaveChangesAsync();
-        TempData["Ok"] = $"Sipariş kaydedildi{(code != null ? " (" + code + ")" : "")}." + await _period.ClosedNoteAsync(r.Date) + await NotifyFileAsync(c, r, null);
+        TempData["Ok"] = $"Sipariş kaydedildi{(code != null ? " (" + code + ")" : "")}." + await _period.ClosedNoteAsync(r.Date);
         return RedirectToAction("Details", "Customers", new { id = c.Id });
     }
 
@@ -129,7 +98,6 @@ public class OrdersController : Controller
             Price = r.Price,
             Note = r.Note,
             EditNote = r.EditNote,
-            DownloadUrl = r.DownloadUrl,
             ExistingImage = r.ImagePath,
             Expenses = r.Expenses.Select(e => new OrderExpenseVm { Desc = e.Description, Amount = e.Amount }).ToList()
         };
@@ -147,7 +115,6 @@ public class OrdersController : Controller
         var code = await ValidateAsync(vm, r.Customer, id);
         if (!ModelState.IsValid) { vm.Id = id; vm.CustomerName = r.Customer.Name; vm.ExistingImage = r.ImagePath; await FillSettings(vm); return View("Form", vm); }
 
-        var oldUrl = r.DownloadUrl;
         _db.OrderExpenses.RemoveRange(r.Expenses);
         r.Expenses.Clear();
         await ApplyAsync(r, vm, code, snapshot: false);
@@ -156,7 +123,7 @@ public class OrdersController : Controller
         r.EditNote = string.IsNullOrWhiteSpace(vm.EditNote) ? null : vm.EditNote.Trim();
         SyncCustomerCode(r.Customer, code);
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "Sipariş güncellendi." + await _period.ClosedNoteAsync(r.Date) + await NotifyFileAsync(r.Customer, r, oldUrl);
+        TempData["Ok"] = "Sipariş güncellendi." + await _period.ClosedNoteAsync(r.Date);
         TempData["EditedRec"] = "price:" + r.Id;   // dönülen sayfada bu siparişin satırı kısa süre yeşil yanar
         if (localReturn != null) return Redirect(localReturn);   // düzenlemenin açıldığı sayfaya dön
         return RedirectToAction("Details", "Customers", new { id = r.CustomerId });
@@ -295,8 +262,6 @@ public class OrdersController : Controller
             ModelState.AddModelError(vm.AltinGram != null ? nameof(vm.AltinMilyem) : nameof(vm.AltinGram),
                 vm.AltinGram != null ? "Altın (gr) girildi; lütfen Altın Milyem de girin." : "Altın Milyem girildi; lütfen Altın (gr) de girin.");
         if (vm.Price < 0) ModelState.AddModelError(nameof(vm.Price), "Fiyat negatif olamaz.");
-        if (!string.IsNullOrWhiteSpace(vm.DownloadUrl) && CleanUrl(vm.DownloadUrl) == null)
-            ModelState.AddModelError(nameof(vm.DownloadUrl), "İndirme linki http:// ya da https:// ile başlayan geçerli bir adres olmalı.");
 
         var cc = CodeService.LettersOnly(vm.CustCode);
         if (cc == "") return null;
@@ -339,7 +304,7 @@ public class OrdersController : Controller
         r.Kind = vm.AltinGram != null && vm.AltinMilyem != null ? IslemTuru.Altin : IslemTuru.Kalip;
         r.Price = vm.Price.HasValue ? Math.Round(vm.Price.Value, 2) : null;
         r.Note = string.IsNullOrWhiteSpace(vm.Note) ? null : vm.Note.Trim();
-        r.DownloadUrl = CleanUrl(vm.DownloadUrl);
+        // DownloadUrl (harici link) artık 📎 kartından düzenlenir; formun kaydı ona dokunmaz
         foreach (var e in vm.Expenses.Where(e => !string.IsNullOrWhiteSpace(e.Desc) || e.Amount > 0))
             r.Expenses.Add(new OrderExpense { Description = (e.Desc ?? "").Trim(), Amount = Math.Round(e.Amount ?? 0m, 2) });
 

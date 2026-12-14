@@ -192,8 +192,7 @@
                                                     <span class="mk">@if (kind != "")
                                                         {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}</span>
                                                     <span class="mi">@if (!string.IsNullOrWhiteSpace(r.Note) || !string.IsNullOrWhiteSpace(r.EditNote))
-                                                        {<button type="button" class="note-info" data-note="@r.Note" data-note2="@r.EditNote" aria-label="Notu göster" title="Not">i</button>}@if (r.DownloadUrl is { Length: > 0 } dl && (dl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || dl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
-                                                        {<a class="dl-info" href="@dl" target="_blank" rel="noopener noreferrer" title="İndirilebilir dosya var — linki aç" aria-label="İndirilebilir dosyayı aç"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg></a>}</span>
+                                                        {<button type="button" class="note-info" data-note="@r.Note" data-note2="@r.EditNote" aria-label="Notu göster" title="Not">i</button>}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -202,6 +201,8 @@
                                         <div class="price-col"><div class="pc-in"><div class="price">@Fmt.Usd(r.Price)</div>@if (gc != null)
                                             {<div class="gold-calc" title="Altın gr × milyem = altın çıkış">@gc</div>}</div></div>
                                         <div class="row-actions">
+                                            @if (!r.IsDebt)
+                                            {<partial name="_FileClip" model="r" />}
                                             <button type="button" class="edit" data-modal data-href="@Url.Action("Edit", "Orders", new { id = r.Id })" title="Düzenle" aria-label="Düzenle">✎</button>
                                             <form method="post" asp-controller="Orders" asp-action="Delete" asp-route-id="@r.Id" asp-route-returnUrl="@here" class="inline" data-confirm="Bu sipariş çöp kutusuna taşınsın mı?"><button class="del" type="submit" title="Sil" aria-label="Sil">✕</button></form>
                                         </div>
