@@ -1,12 +1,14 @@
 @model OrderRecord
 @{
-    // Müşteri sayfasındaki sipariş satırında ✎'nin yanındaki 📎 düğmesi: dosya sayısı, 3B vurgusu, özel link işareti
+    // Müşteri sayfasındaki sipariş satırında ✎'nin yanındaki dosya düğmesi (bulut + yukarı ok):
+    // dosya yoksa soluk çerçeveli; dosya ya da harici link varsa dolu ve renkli (3B dosya varsa mor), köşede dosya sayısı;
+    // özel link açıksa sol üstte yeşil nokta
     var n = Model.Files.Count;
     var has3d = Model.Files.Any(f => f.Is3D);
     var share = Model.ShareToken != null;
     var ext = !string.IsNullOrEmpty(Model.DownloadUrl);
     var title = (n > 0 ? n + " dosya" + (has3d ? " (3B dosya var)" : "") : "Dosya ekle") + (ext ? " · harici link var" : "") + (share ? " · özel link açık" : "");
 }
-<button type="button" class="clip@(n > 0 || ext ? " on" : "")@(has3d ? " has3d" : "")" data-modal data-href="@Url.Action("Files", "Orders", new { id = Model.Id })" data-of-clip-id="@Model.Id" title="@title" aria-label="Dosyalar: @title">📎@if (n > 0)
-    {<b>@n</b>}@if (share)
-    {<i class="lk" aria-hidden="true">🔗</i>}</button>
+<button type="button" class="clip@(n > 0 || ext ? " on" : "")@(has3d ? " has3d" : "")" data-modal data-href="@Url.Action("Files", "Orders", new { id = Model.Id })" data-of-clip-id="@Model.Id" title="@title" aria-label="Dosyalar: @title"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.6 4.6 0 0 1-.6-9.16A5.5 5.5 0 0 1 17.1 7.5 4.25 4.25 0 0 1 17.5 18"/><path d="M12 12.5v8"/><path d="M8.8 15.6 12 12.4l3.2 3.2"/></svg>@if (n > 0)
+    {<b class="cnt">@n</b>}@if (share)
+    {<i class="lk" aria-hidden="true"></i>}</button>
