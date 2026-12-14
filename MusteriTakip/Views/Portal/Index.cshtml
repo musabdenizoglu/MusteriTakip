@@ -212,7 +212,8 @@
                     <div class="kasa-stat"><span class="label">Ödenen</span><span class="amount" id="activeCustPaid">@Fmt.Usd(t.Paid)</span></div>
                     <div class="kasa-stat result"><span class="label">Kalan</span><span class="amount" id="activeCustRemaining">@Fmt.Usd(t.Rest)</span></div>
                 </div>
-                @if (gold)
+                @* Altın bakiye kutuları yalnız müşterinin altın hesabı varsa (altın borcu ya da altın ödemesi) *@
+                @if (gold && (t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0))
                 {
                 <div class="kasa-stats cust-stats gold-stats">
                     <div class="kasa-stat"><span class="label">Altın Bakiye</span><span class="amount" id="activeCustGoldTotal">@Fmt.Gr(t.GoldTotal)</span></div>

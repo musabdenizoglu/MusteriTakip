@@ -3,9 +3,15 @@
     // Müşteri sayfası → "Müşteri Erişimi" kartı (Customers/Details.cshtml'deki #custAccModal içine yüklenir)
     var c = Model.C;
     var hasPw = !string.IsNullOrEmpty(c.PasswordHash);
+    // İlk kez erişim açılacaksa (giriş hiç açılmamış, şifre / kullanıcı adı yok, hiç giriş yapmamış):
+    // "Müşteri neleri yapabilsin ?" seçenekleri kapalı gelir, yönetici istediklerini kendisi açar
+    var fresh = !c.PortalEnabled && !hasPw && string.IsNullOrEmpty(c.PortalUserName) && c.PortalLastLogin == null;
+    bool V(bool v) => !fresh && v;
+    string Inv(decimal? v, string fmt) => v?.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture) ?? "";
     string L(DateTime? utc) => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Fmt.Tr) : "";
     Microsoft.AspNetCore.Html.IHtmlContent Chk(string name, bool on, string text, bool disabled = false) =>
-        Html.Raw($"<label class=\"ca-chk{(disabled ? " fixed" : "")}\"><input type=\"checkbox\"{(disabled ? " disabled" : $" name=\"{name}\" value=\"true\"")}{(on ? " checked" : "")} /><span>{System.Net.WebUtility.HtmlEncode(text)}</span></label>"
+        // Kayar tik (site.css: .sw-in + .sw-ui)
+        Html.Raw($"<label class=\"ca-chk{(disabled ? " fixed" : "")}\"><input type=\"checkbox\" class=\"sw-in\" role=\"switch\"{(disabled ? " disabled" : $" name=\"{name}\" value=\"true\"")}{(on ? " checked" : "")} /><i class=\"sw-ui\" aria-hidden=\"true\"></i><span>{System.Net.WebUtility.HtmlEncode(text)}</span></label>"
             + (disabled ? "" : $"<input type=\"hidden\" name=\"{name}\" value=\"false\" />"));
 }
 <div class="pay-head ca-head">
@@ -15,6 +21,7 @@
 <div class="ca-tabs" role="tablist">
     <button type="button" role="tab" class="on" aria-selected="true" data-ca-tab="acc">Giriş ve yetkiler</button>
     <button type="button" role="tab" aria-selected="false" data-ca-tab="log">Girişler ve hareketler</button>
+    <span class="ca-ink" aria-hidden="true"></span>
 </div>
 
 <form method="post" asp-controller="Access" asp-action="CustSave" asp-route-id="@c.Id" class="ca-form" data-ca-pane="acc" autocomplete="off">
@@ -42,16 +49,56 @@
             </div>
         </div>
 
-        <div class="ca-box">
-            <p class="ca-box-t">Müşteri neleri görebilsin?</p>
-            @Chk("", true, "Kendi siparişlerinin listesini görsün (her zaman açık)", disabled: true)
-            @Chk("Prices", c.PortalPrices, "Sipariş fiyatlarını görsün")
-            @Chk("Gold", c.PortalGold, "Altın bilgisini (kalan altın, altın ödemeleri) görsün")
-            @Chk("Balance", c.PortalBalance, "Para bakiyesini (toplam / ödenen / kalan) görsün")
-            @Chk("Movements", c.PortalMovements, "Ödemelerini görsün")
-            @Chk("Download", c.PortalDownload, "Sipariş dosyalarını indirebilsin")
-            @Chk("Files", c.PortalFiles, "3B dosyaları tarayıcıda önizleyebilsin")
-            @Chk("Mail", c.PortalMail, "Dosyaları e-postaya gönderebilsin")
+        <div class="ca-box ca-box2">
+          <div class="ca-col">
+            <p class="ca-box-t">Müşteri neleri yapabilsin ?</p>
+            @Chk("Records", V(c.PortalOrders), "Sipariş geçmişi sayfasını görsün.")
+            @Chk("Movements", V(c.PortalMovements), "Ödemelerim sayfasını görsün.")
+            @Chk("Prices", V(c.PortalPrices), "Sipariş fiyatlarını görsün.")
+            @* Nakit ve altın bakiyesi tek seçim: kaydedilirken altın bilgisi de buna eşitlenir (AccessController.CustSave) *@
+            @Chk("Balance", V(c.PortalBalance), "Nakit/Altın bakiyesini (toplam/ödenen/kalan) görsün.")
+            @* Model adı kapalıyken sipariş geçmişi sınırlı görünür (yalnız model kodu) *@
+            @Chk("ModelName", V(c.PortalRecords), "Model adı / Açıklamayı görsün.")
+            @Chk("Zoom", V(!c.PortalNoZoom), "Model fotosu tıklamayla açılsın.")
+            @Chk("Download", V(c.PortalDownload), "Dosyaları indirebilsin.")
+            @Chk("Mail", V(c.PortalMail), "Dosya ve linkleri E-postasına gönderebilsin.")
+            @Chk("Files", V(c.PortalFiles), "3B dosyaları tarayıcıda önizleyebilsin.")
+          </div>
+          @* Sağ sütun: bakiye limiti ve hesap işlemleri (işlemler sayfa yenilenmeden yapılır) *@
+          <div class="ca-col ca-side">
+            <p class="ca-box-t">Bakiye limiti</p>
+            <div class="ca-lim">
+                <label class="ca-field">Dolar
+                    <span class="ca-in"><input type="number" name="LimitUsd" value="@Inv(c.PortalLimitUsd, "0.00")" min="0" step="0.01" inputmode="decimal" placeholder="Sınır yok" autocomplete="off" /><span class="ca-sfx">$</span></span>
+                </label>
+                <label class="ca-field">Altın
+                    <span class="ca-in"><input type="number" name="LimitGold" value="@Inv(c.PortalLimitGold, "0.###")" min="0" step="0.001" inputmode="decimal" placeholder="Sınır yok" autocomplete="off" /><span class="ca-sfx">gr</span></span>
+                </label>
+            </div>
+            @* Kalan borcun limite oranı: limit yazıldıkça kartta anında güncellenir (Details.cshtml → caMeters); limit boşsa gizli *@
+            <div class="ca-meter" data-ca-meter="LimitUsd" data-rest="@Inv(Model.RestUsd, "0.00")" data-unit="$" hidden>
+                <div class="ca-mtop"><span data-txt></span><b data-pct></b></div>
+                <div class="ca-mbar"><i data-bar></i></div>
+            </div>
+            <div class="ca-meter" data-ca-meter="LimitGold" data-rest="@Inv(Model.RestGold, "0.###")" data-unit="gr" hidden>
+                <div class="ca-mtop"><span data-txt></span><b data-pct></b></div>
+                <div class="ca-mbar"><i data-bar></i></div>
+            </div>
+            <p class="ca-hint">Kalan borç bu tutara ulaşınca indirme ve e-postayla gönderme kapanır. Şu an kalan: <b>@Fmt.Usd(Model.RestUsd)</b> · <b>@Fmt.Gr(Model.RestGold)</b></p>
+            @if (Model.Locked)
+            {<p class="ca-warn">Limit aşıldı: müşteri şu an dosya indiremez ve link gönderemez.</p>}
+
+            <p class="ca-box-t">Hesap işlemleri</p>
+            <div class="ca-acts">
+                <a class="btn secondary" asp-controller="Access" asp-action="Preview" asp-route-id="@c.Id" target="_blank" rel="noopener" title="Müşterinin portalda gördüğü sayfayı yeni sekmede önizle (kaydedilmiş ayarlarla; salt okunur)">Müşteri portalına git</a>
+                <button type="button" class="btn secondary" data-ca-reset data-ca-act="@Url.Action("CustReset", "Access", new { id = c.Id })" disabled="@(!hasPw)"
+                        data-msg="@c.Name müşterisinin şifresi silinsin mi? Müşteri bir sonraki girişte 1234 yazıp kendi şifresini oluşturacak." data-ok="Şifreyi sıfırla"
+                        title="@(hasPw ? "Müşteri 1234 ile girip yeni şifresini oluşturur" : "Müşterinin şifresi yok")">Şifreyi sıfırla</button>
+                <button type="button" class="btn secondary" data-mail-ready="@(Model.MailReady ? "1" : "0")" data-ca-act="@Url.Action("CustNewPassword", "Access", new { id = c.Id })" disabled="@(!Model.MailReady || string.IsNullOrWhiteSpace(c.Email))"
+                        data-msg="Yeni bir şifre oluşturulup @c.Email adresine gönderilecek. Eski şifre geçersiz olur. Devam edilsin mi?" data-ok="Oluştur ve gönder"
+                        title="@(!Model.MailReady ? "E-posta gönderimi ayarlanmamış" : string.IsNullOrWhiteSpace(c.Email) ? "Önce e-posta adresini yazıp kaydedin" : "Rastgele şifre oluşturulur ve müşteriye e-postayla gönderilir; ekranda gösterilmez")">Yeni şifre oluştur</button>
+            </div>
+          </div>
         </div>
 
         <p class="ca-meta">Son giriş: @(c.PortalLastLogin != null ? L(c.PortalLastLogin) : "henüz giriş yapmadı") · Hesap açılış: @L(c.CreatedAt)</p>
@@ -69,24 +116,46 @@
 <form method="post" asp-controller="Access" asp-action="CustRemove" asp-route-id="@c.Id" data-ca-remove-form hidden></form>
 
 <div class="ca-body ca-log" data-ca-pane="log" hidden>
-    @if (Model.Logs.Count == 0)
-    {
-        <p class="ca-empty">Bu müşteriyle ilgili kayıtlı giriş ya da hareket yok.</p>
-    }
-    else
-    {
-        foreach (var l in Model.Logs)
+    @* Süzgeç (tür) ve arama tarayıcıda yapılır; liste gün başlıklarıyla gruplanır *@
+    <div class="ca-lbar">
+        <select data-ca-lcat aria-label="Hareket türü">
+            <option value="">Tüm hareketler</option>
+            @foreach (var k in ActivityCat.All.Where(k => Model.Logs.Any(l => l.Category == k.Key)))
+            {<option value="@k.Key">@k.Label</option>}
+        </select>
+        <input type="text" data-ca-lq placeholder="Hareketlerde ara…" aria-label="Hareketlerde ara" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="ca-lbox" data-ca-lbox>
+        @if (Model.Logs.Count == 0)
         {
-            var at = DateTime.SpecifyKind(l.At, DateTimeKind.Utc).ToLocalTime();
-            <div class="ca-li@(l.Bad ? " bad" : "")">
-                <span class="tm"><b>@at.ToString("HH:mm")</b>@at.ToString("d MMM yyyy", Fmt.Tr)</span>
-                <span class="wh">@(l.Who == ActivityWho.Admin ? (l.UserName ?? "Yönetici") : l.Who == ActivityWho.Customer ? "Müşteri" : "Sistem") · @ActivityCat.ShortOf(l.Category)</span>
-                <span class="tx">@l.Text</span>
-            </div>
+            <p class="ca-empty">Bu müşteriyle ilgili kayıtlı giriş ya da hareket yok.</p>
         }
-        if (Model.LogCount > Model.Logs.Count)
+        else
         {
-            <a class="btn secondary sm ca-all" asp-controller="Access" asp-action="Logs" asp-route-who="@c.Id" asp-route-range="all">Tüm hareketleri gör (@Model.LogCount)</a>
+            DateTime? day = null;
+            foreach (var l in Model.Logs)
+            {
+                var at = DateTime.SpecifyKind(l.At, DateTimeKind.Utc).ToLocalTime();
+                if (day != at.Date)
+                {
+                    day = at.Date;
+                    <div class="ca-day" data-day>@at.ToString("dd MMMM yyyy dddd", Fmt.Tr)</div>
+                }
+                var who = l.Who == ActivityWho.Admin ? (l.UserName ?? "Yönetici") : l.Who == ActivityWho.Customer ? "Müşteri" : "Sistem";
+                var wc = l.Who == ActivityWho.Admin ? "ad" : l.Who == ActivityWho.Customer ? "cu" : "sy";
+                var cat = ActivityCat.ShortOf(l.Category);
+                <div class="ca-li@(l.Bad ? " bad" : "")" data-cat="@l.Category" data-s="@((who + " " + cat + " " + l.Text).ToLower(Fmt.Tr))">
+                    <span class="tm">@at.ToString("HH:mm:ss")</span>
+                    <span class="ca-who @wc">@who</span>
+                    <span class="ca-cat">@cat</span>
+                    <span class="tx">@l.Text</span>
+                </div>
+            }
+            <p class="ca-empty" data-ca-lnone hidden>Aramaya uyan hareket yok.</p>
         }
+    </div>
+    @if (Model.LogCount > Model.Logs.Count)
+    {
+        <a class="ca-all" asp-controller="Access" asp-action="Logs" asp-route-who="@c.Id" asp-route-range="all">Tüm hareketleri gör (@Model.LogCount)</a>
     }
 </div>

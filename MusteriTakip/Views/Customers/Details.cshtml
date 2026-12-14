@@ -355,8 +355,17 @@
             // ---- Müşteri Erişimi kartı: açılınca sunucudan yüklenir, kayıt sayfa yenilenmeden yapılır ----
             (function () {
                 var btn = $('custAccBtn'), md = $('custAccModal'), card = $('custAccCard');
-                function close() { md.classList.remove('open'); card.innerHTML = ''; btn.focus(); }
-                function note(msg) { if (window.mtToast && document.getElementById('toast')) mtToast(msg); else toast(msg); }
+                function close() { md.classList.remove('open'); card.innerHTML = ''; card.style.height = ''; btn.focus(); }
+                // Sonuç balonu: programdaki diğer kayıtlar gibi üstte yeşil balon (mvc.css .flash.ok, site.js mtOkPulse); kartın üstünde görünür
+                function note(msg, bad) {
+                    var host = document.querySelector('.home-content');
+                    if (!host || !window.mtOkPulse) { if (window.mtToast && document.getElementById('toast')) mtToast(msg); else toast(msg); return; }
+                    host.querySelectorAll('.flash').forEach(function (x) { x.remove(); });
+                    var f = document.createElement('div');
+                    f.className = 'flash ' + (bad ? 'err' : 'ok'); f.setAttribute('role', bad ? 'alert' : 'status'); f.textContent = msg;
+                    host.insertBefore(f, host.firstChild);
+                    if (bad && window.mtErrPulse) mtErrPulse(f); else mtOkPulse(f);
+                }
                 async function post(form) {
                     var res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
                     if (!res.ok) throw 0;
@@ -366,12 +375,48 @@
                     var form = card.querySelector('.ca-form'), err = card.querySelector('[data-ca-err]');
                     function showErr(m) { err.textContent = m || ''; err.hidden = !m; }
                     card.querySelectorAll('[data-ca-close]').forEach(function (b) { b.addEventListener('click', close); });
-                    card.querySelectorAll('[data-ca-tab]').forEach(function (t) {
-                        t.addEventListener('click', function () {
-                            card.querySelectorAll('[data-ca-tab]').forEach(function (x) { var on = x === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
-                            card.querySelectorAll('[data-ca-pane]').forEach(function (p) { p.hidden = p.dataset.caPane !== t.dataset.caTab; });
+                    // Sekmeler: alt çizgi kayarak geçer; içerik eski yönüne kayıp solarken yenisi öbür yandan kayarak gelir, kart yüksekliği yumuşakça değişir
+                    var tabs = Array.prototype.slice.call(card.querySelectorAll('[data-ca-tab]')), ink = card.querySelector('.ca-ink'), busy = false;
+                    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    function placeInk(t, anim) {
+                        if (!ink) return;
+                        ink.style.transition = anim ? '' : 'none';
+                        ink.style.width = t.offsetWidth + 'px'; ink.style.transform = 'translateX(' + t.offsetLeft + 'px)';
+                        if (!anim) { void ink.offsetWidth; ink.style.transition = ''; }
+                    }
+                    var cur = tabs.filter(function (t) { return t.classList.contains('on'); })[0] || tabs[0];
+                    // Kart boyu ilk açılıştaki gibi sabit kalır: sekme değişince küçülüp büyümez (hareketler listesi kendi içinde kayar)
+                    requestAnimationFrame(function () { placeInk(cur, false); card.style.height = card.offsetHeight + 'px'; });
+                    tabs.forEach(function (t, i) {
+                        t.addEventListener('click', async function () {
+                            if (t === cur || busy) return;
+                            busy = true;
+                            var dir = i > tabs.indexOf(cur) ? 1 : -1;
+                            var from = card.querySelector('[data-ca-pane="' + cur.dataset.caTab + '"]'), to = card.querySelector('[data-ca-pane="' + t.dataset.caTab + '"]');
+                            tabs.forEach(function (x) { var on = x === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+                            placeInk(t, true); cur = t;
+                            if (calm || !from.animate) { from.hidden = true; to.hidden = false; busy = false; return; }
+                            await from.animate([{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(' + (-28 * dir) + 'px)' }], { duration: 160, easing: 'ease-in' }).finished;
+                            from.hidden = true; to.hidden = false;
+                            await to.animate([{ opacity: 0, transform: 'translateX(' + (28 * dir) + 'px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 260, easing: 'cubic-bezier(.22,.8,.3,1)' }).finished;
+                            busy = false;
                         });
                     });
+                    // Hareketler: tür süzgeci ve arama (virgülle birden fazla terim); boş kalan gün başlıkları gizlenir
+                    var lcat = card.querySelector('[data-ca-lcat]'), lq = card.querySelector('[data-ca-lq]'), lbox = card.querySelector('[data-ca-lbox]');
+                    function lfilter() {
+                        var cat = lcat.value, q = lq.value.toLocaleLowerCase('tr-TR').split(',').map(function (s) { return s.trim(); }).filter(Boolean), n = 0, head = null, headN = 0;
+                        function closeHead() { if (head) head.hidden = !headN; }
+                        Array.prototype.forEach.call(lbox.children, function (el) {
+                            if (el.hasAttribute('data-day')) { closeHead(); head = el; headN = 0; return; }
+                            if (!el.classList.contains('ca-li')) return;
+                            var ok = (!cat || el.dataset.cat === cat) && q.every(function (t) { return el.dataset.s.indexOf(t) >= 0; });
+                            el.hidden = !ok; if (ok) { n++; headN++; }
+                        });
+                        closeHead();
+                        var none = lbox.querySelector('[data-ca-lnone]'); if (none) none.hidden = n > 0;
+                    }
+                    if (lcat && lbox) { lcat.addEventListener('change', lfilter); lq.addEventListener('input', lfilter); }
                     card.querySelector('[data-ca-gen]').addEventListener('click', function () {
                         var a = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint32Array(10), s = '';
                         crypto.getRandomValues(b); b.forEach(function (x) { s += a[x % a.length]; });
@@ -386,9 +431,55 @@
                             $('custAccDot').classList.toggle('on', !!d.on);
                             var em = form.querySelector('[name="Email"]').value.trim();
                             $('activeCustEmail').textContent = em ? 'Mail: ' + em : 'Mail:---';
-                            close(); note(d.msg);
+                            // Kart açık kalır: yalnız değişen alanlar yerinde tazelenir
+                            var pwIn = $('caNewPw');
+                            if (pwIn) { pwIn.value = ''; pwIn.placeholder = d.hasPw ? 'Şifre belirlenmiş — boş bırakılırsa değişmez' : 'Şifre yok — müşteri ilk girişte 1234 ile oluşturur'; }
+                            var rs = card.querySelector('[data-ca-reset]'); if (rs) rs.disabled = !d.hasPw;
+                            var nb = card.querySelector('[data-ca-act]:not([data-ca-reset])'); if (nb && nb.dataset.mailReady === '1') nb.disabled = !em;
+                            if (nb && em) nb.dataset.msg = 'Yeni bir şifre oluşturulup ' + em + ' adresine gönderilecek. Eski şifre geçersiz olur. Devam edilsin mi?';
+                            var rmv = card.querySelector('[data-ca-remove]'); if (rmv) rmv.disabled = !d.on && !d.hasPw && !d.user;
+                            note(d.msg);
                         } catch (x) { showErr('Kaydedilemedi. Bağlantıyı kontrol edip yeniden deneyin.'); }
                         finally { sb.disabled = false; }
+                    });
+                    // Bakiye limiti göstergesi: "120,41 $ / 250,00 $  %48" — limit kutusu değiştikçe güncellenir
+                    card.querySelectorAll('[data-ca-meter]').forEach(function (m) {
+                        var inp = form.querySelector('[name="' + m.dataset.caMeter + '"]'), gold = m.dataset.unit === 'gr';
+                        var fmt = function (v) { return v.toLocaleString('tr-TR', { minimumFractionDigits: gold ? 3 : 2, maximumFractionDigits: gold ? 3 : 2 }) + ' ' + m.dataset.unit; };
+                        function upd() {
+                            var lim = parseFloat(inp.value), rest = parseFloat(m.dataset.rest) || 0;
+                            if (!(lim > 0)) { m.hidden = true; return; }
+                            var pct = Math.max(0, rest / lim * 100);
+                            m.hidden = false;
+                            m.querySelector('[data-txt]').textContent = fmt(Math.max(0, rest)) + ' / ' + fmt(lim);
+                            m.querySelector('[data-pct]').textContent = '%' + Math.round(pct);
+                            m.querySelector('[data-bar]').style.width = Math.min(100, pct) + '%';
+                            m.classList.toggle('over', pct >= 100);
+                            m.classList.toggle('near', pct >= 80 && pct < 100);
+                        }
+                        inp.addEventListener('input', upd); upd();
+                    });
+                    // Hesap işlemleri (Şifreyi sıfırla / Yeni şifre oluştur): onay sorulur, sayfa yenilenmeden yapılır
+                    card.querySelectorAll('[data-ca-act]').forEach(function (b) {
+                        b.addEventListener('click', function () {
+                            mtAsk(b.dataset.msg, {
+                                okLabel: b.dataset.ok, cancelLabel: 'Vazgeç', onOk: async function () {
+                                    showErr(''); b.disabled = true;
+                                    try {
+                                        var fd = new FormData(); fd.append('__RequestVerificationToken', form.querySelector('[name="__RequestVerificationToken"]').value);
+                                        var res = await fetch(b.dataset.caAct, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                                        if (!res.ok) throw 0;
+                                        var d = await res.json();
+                                        if (!d.ok) { showErr(d.msg); b.disabled = false; return; }
+                                        note(d.msg);
+                                        // Şifre durumu kartta hemen güncellenir
+                                        var pwIn = $('caNewPw'); if (pwIn) pwIn.placeholder = d.hasPw ? 'Şifre belirlenmiş — boş bırakılırsa değişmez' : 'Şifre yok — müşteri ilk girişte 1234 ile oluşturur';
+                                        var rs = card.querySelector('[data-ca-reset]'); if (rs) rs.disabled = !d.hasPw;   // şifre yoksa sıfırlanacak bir şey yok
+                                        if (b !== rs) b.disabled = false;
+                                    } catch (x) { showErr('İşlem yapılamadı. Yeniden deneyin.'); b.disabled = false; }
+                                }
+                            });
+                        });
                     });
                     var rb = card.querySelector('[data-ca-remove]');
                     rb.addEventListener('click', function () {
@@ -411,7 +502,7 @@
                         card.innerHTML = await res.text();
                         wire(); md.classList.add('open');
                         var f = card.querySelector('input[name="UserName"]'); if (f) f.focus();
-                    } catch (x) { note('Müşteri erişimi açılamadı.'); }
+                    } catch (x) { note('Müşteri erişimi açılamadı.', true); }
                     finally { btn.disabled = false; }
                 });
                 md.addEventListener('click', function (e) { if (e.target === md) close(); });

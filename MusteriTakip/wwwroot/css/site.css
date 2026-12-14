@@ -4425,4 +4425,85 @@ html body .ca-card .ca-chk span{flex:1 1 auto; min-width:0;}
 html body .ca-card .ca-box{gap:14px;}
 html body .ca-card .ca-body{gap:12px;}
 html body .ca-card .ca-notify{padding-top:24px;}
-html[data-skin] body #custAccModal .confirm-card.ca-card:not(.dz-over), html body #custAccModal .confirm-card.ca-card{border:1px solid var(--line) !important; outline:0 !important; border-radius:14px !important; overflow-x:hidden; box-shadow:0 18px 50px rgba(0,0,0,.25);}
+html[data-skin] body #custAccModal .confirm-card.ca-card:not(.dz-over), html body #custAccModal .confirm-card.ca-card{border:2px dashed #B3C1D5 !important; outline:0 !important; border-radius:14px !important; overflow-x:hidden; box-shadow:0 18px 50px rgba(0,0,0,.25);}
+html[data-theme="dark"] body #custAccModal .confirm-card.ca-card{border-color:#4E5B6E !important;}
+/* Erişim kartı: kutular programdaki diğer kutularla aynı renkte (krem); tikler kayar tik */
+html[data-skin] body #custAccModal .ca-card :is(input[type=text],input[type=email]),
+html body #custAccModal .ca-card :is(input[type=text],input[type=email]){background:#fef9e9 !important; border:1px solid #f3e9c6 !important; border-radius:10px !important; color:var(--ink); padding:10px 12px; outline:0;}
+html[data-skin] body #custAccModal .ca-card :is(input[type=text],input[type=email]):focus,
+html body #custAccModal .ca-card :is(input[type=text],input[type=email]):focus{background:#fffdf5 !important; border-color:#c9a53a !important;}
+html body #custAccModal .ca-card .ca-chk{position:relative; align-items:center; gap:12px;}
+html body #custAccModal .ca-card .ca-chk input[type=checkbox].sw-in{width:1px !important; height:1px !important;}
+html body #custAccModal .ca-card .ca-notify{padding-top:22px;}
+/* Erişim kartı: sekme alt çizgisi kayarak geçer; kart açılırken yumuşakça kayarak gelir */
+html body #custAccModal .ca-tabs{position:relative;}
+html body #custAccModal .ca-tabs button{border-bottom-color:transparent !important; transition:color .25s ease;}
+html body #custAccModal .ca-ink{position:absolute; left:0; bottom:-1px; height:2px; width:0; border-radius:2px; background:var(--fm-blue, #1769AA); transition:transform .32s cubic-bezier(.22,.8,.3,1), width .32s cubic-bezier(.22,.8,.3,1); pointer-events:none;}
+html body #custAccModal.open .ca-card{animation:caIn .3s cubic-bezier(.22,.8,.3,1) both;}
+@keyframes caIn{from{opacity:0; transform:translateY(18px) scale(.985);} to{opacity:1; transform:none;}}
+@media (prefers-reduced-motion: reduce){ html body #custAccModal .ca-ink{transition:none;} html body #custAccModal.open .ca-card{animation:none;} }
+/* Erişim kartı: boy sabit; hareketler sekmesi kartın içinde kalan alanı doldurur ve kendi içinde kayar */
+html body #custAccModal .confirm-card.ca-card{display:flex; flex-direction:column;}
+html body #custAccModal .ca-card > .ca-head, html body #custAccModal .ca-card > .ca-tabs{flex:0 0 auto;}
+html body #custAccModal .ca-card > .ca-log{flex:1 1 auto; min-height:0; max-height:none; overflow:auto;}
+html body #custAccModal .ca-card > .ca-log[hidden], html body #custAccModal .ca-card > .ca-form[hidden]{display:none;}
+/* Erişim kartı → Girişler ve hareketler: süzgeç + arama, çerçeveli kayan liste, gün başlıkları, kim / tür rozetleri */
+html body #custAccModal .ca-log{gap:12px;}
+html body #custAccModal .ca-lbar{display:grid; grid-template-columns:minmax(180px,1fr) 2fr; gap:10px; flex:0 0 auto;}
+html[data-skin] body #custAccModal .ca-lbar :is(input[type=text],select), html body #custAccModal .ca-lbar :is(input[type=text],select){height:52px; margin:0; padding:0 16px; border:1px solid var(--line) !important; border-radius:6px !important; background:var(--panel) !important; color:var(--ink); font:inherit; font-size:1rem; width:100%;}
+html[data-skin] body #custAccModal .ca-lbar :is(input,select):focus, html body #custAccModal .ca-lbar :is(input,select):focus{border-color:var(--fm-blue, #1769AA) !important; outline:0;}
+html body #custAccModal .ca-lbox{flex:1 1 auto; min-height:0; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:0 14px 6px; background:var(--panel);}
+html body #custAccModal .ca-day{position:sticky; top:0; z-index:1; background:var(--panel); padding:16px 0 6px; border-bottom:1px solid var(--line); font-weight:700; font-size:.88rem; color:var(--ink-soft);}
+html body #custAccModal .ca-day[hidden], html body #custAccModal .ca-li[hidden]{display:none;}
+html body #custAccModal .ca-lbox .ca-li{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed color-mix(in srgb, var(--line) 80%, transparent); font-size:.95rem; grid-template-columns:none;}
+html body #custAccModal .ca-lbox .ca-li .tm{flex:0 0 88px; color:var(--ink-soft); font-size:.88rem; font-variant-numeric:tabular-nums; grid-row:auto;}
+html body #custAccModal .ca-lbox .ca-li .tx{flex:1 1 auto; min-width:0; color:var(--ink);}
+html body #custAccModal .ca-lbox .ca-li.bad .tx{color:var(--danger, #B42318);}
+html body #custAccModal .ca-who{flex:0 0 auto; padding:2px 9px; border-radius:7px; font-size:.78rem; font-weight:700; line-height:1.4;}
+html body #custAccModal .ca-who.cu{background:#EBDDFB; color:#7B3FD0;}
+html body #custAccModal .ca-who.ad{background:#D6E6F1; color:#1769AA;}
+html body #custAccModal .ca-who.sy{background:#E4E7EA; color:#56606A;}
+html body #custAccModal .ca-cat{flex:0 0 auto; padding:2px 9px; border-radius:7px; border:1px solid var(--line); background:var(--panel); font-size:.78rem; font-weight:700; color:var(--ink); line-height:1.4;}
+html body #custAccModal .ca-log .ca-empty{padding:18px 0; text-align:center;}
+html body #custAccModal .ca-log .ca-all{flex:0 0 auto; margin:0; align-self:flex-end; font-size:.85rem; font-weight:600; color:var(--fm-blue, #1769AA);}
+@media (max-width:700px){ html body #custAccModal .ca-lbar{grid-template-columns:1fr;} html body #custAccModal .ca-lbox .ca-li{flex-wrap:wrap;} html body #custAccModal .ca-lbox .ca-li .tx{flex-basis:100%;} }
+/* Erişim kartı → hareketler: tür seçimi ve arama kutusu programdaki diğer kutularla aynı renkte (krem) */
+html[data-skin] body #custAccModal .ca-lbar :is(input[type=text],select), html body #custAccModal .ca-lbar :is(input[type=text],select){background:#fef9e9 !important; border-color:#f3e9c6 !important; border-radius:10px !important;}
+html[data-skin] body #custAccModal .ca-lbar :is(input,select):focus, html body #custAccModal .ca-lbar :is(input,select):focus{background:#fffdf5 !important; border-color:#c9a53a !important;}
+/* Erişim kartı: "Müşteri neleri yapabilsin ?" kutusu iki sütun — solda seçenekler, sağda bakiye limiti ve hesap işlemleri */
+html body #custAccModal .ca-box.ca-box2{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:0;}
+html body #custAccModal .ca-box2 > .ca-col{display:flex; flex-direction:column; gap:14px; min-width:0;}
+html body #custAccModal .ca-box2 > .ca-side{border-left:1px solid var(--line); padding-left:22px; margin-left:22px; gap:12px;}
+html body #custAccModal .ca-side .ca-box-t + .ca-lim{margin-top:-2px;}
+html body #custAccModal .ca-side .ca-acts{display:flex; flex-direction:column; gap:8px; align-items:stretch;}
+html body #custAccModal .ca-side .ca-acts .btn{margin:0; text-align:center; justify-content:center; width:100%;}
+html body #custAccModal .ca-side .ca-hint{margin:0; font-size:.82rem; line-height:1.45;}
+html body #custAccModal .ca-side .ca-hint + .ca-box-t, html body #custAccModal .ca-side .ca-warn + .ca-box-t{margin-top:8px !important;}
+html body #custAccModal .ca-warn{margin:0; padding:8px 10px; border-radius:8px; background:var(--bad-soft, #FDECEC); color:var(--danger, #B42318); font-size:.82rem; font-weight:600;}
+html body #custAccModal .ca-lim{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+html body #custAccModal .ca-in{position:relative; display:block;}
+html body #custAccModal .ca-in > input{padding-right:38px !important;}
+html body #custAccModal .ca-in > span{position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--ink-soft); font-weight:600; font-size:.85rem; pointer-events:none;}
+@media (max-width:760px){ html body #custAccModal .ca-box.ca-box2{grid-template-columns:1fr;} html body #custAccModal .ca-box2 > .ca-side{border-left:0; padding-left:0; margin-left:0; border-top:1px solid var(--line); padding-top:14px; margin-top:14px;} }
+/* Erişim kartı → bakiye limiti: krem sayı kutusu (oklu) + sağda gri birim hücresi ($ / gr) */
+html body #custAccModal .ca-in{display:flex; align-items:stretch; position:static;}
+html[data-skin] body #custAccModal .ca-in > input[type=number], html body #custAccModal .ca-in > input[type=number]{flex:1 1 auto; min-width:0; width:auto; height:48px; margin:0; padding:0 10px 0 14px !important; background:#fef9e9 !important; border:1px solid #f3e9c6 !important; border-right:0 !important; border-radius:10px 0 0 10px !important; color:var(--ink); font:inherit; font-size:1rem; font-weight:400; outline:0;}
+html[data-skin] body #custAccModal .ca-in > input[type=number]:focus, html body #custAccModal .ca-in > input[type=number]:focus{background:#fffdf5 !important; border-color:#c9a53a !important;}
+html body #custAccModal .ca-in > .ca-sfx{position:static; transform:none; flex:0 0 auto; display:flex; align-items:center; justify-content:center; min-width:44px; padding:0 10px; background:#E2E8F0; border:1px solid #f3e9c6; border-left:1px solid #E2D8B4; border-radius:0 10px 10px 0; color:var(--ink-soft); font-weight:500; font-size:.95rem;}
+html body #custAccModal .ca-in > input[type=number]:focus + .ca-sfx{border-color:#c9a53a;}
+html body #custAccModal .ca-lim .ca-field{font-weight:400; color:var(--ink-soft);}
+/* Erişim kartı: iki alan ayrı kesik çizgili çerçevede, aralarında boşluk; zeminleri kartın zemininden açık (Müşteri Yönetimi paneli gibi) */
+html body #custAccModal .ca-box.ca-box2{border:0; padding:0; background:none; gap:16px; border-radius:0;}
+html body #custAccModal .ca-box2 > .ca-col, html body #custAccModal .ca-box2 > .ca-side{border:1.5px dashed #B3C1D5; border-radius:14px; background:#F6F9FC; padding:16px 18px; margin:0;}
+html[data-theme="dark"] body #custAccModal .ca-box2 > .ca-col{border-color:#4E5B6E; background:color-mix(in srgb, var(--panel) 85%, #fff 6%);}
+@media (max-width:760px){ html body #custAccModal .ca-box2 > .ca-side{margin-top:0; padding-top:16px;} }
+/* Erişim kartı → bakiye limiti göstergesi (kalan / limit, yüzde, ilerleme çubuğu) */
+html body #custAccModal .ca-meter{display:flex; flex-direction:column; gap:8px; padding:2px 0;}
+html body #custAccModal .ca-meter[hidden]{display:none;}
+html body #custAccModal .ca-mtop{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:.95rem; color:var(--ink-soft); font-variant-numeric:tabular-nums;}
+html body #custAccModal .ca-mtop b{color:var(--ink); font-weight:700;}
+html body #custAccModal .ca-mbar{height:6px; border-radius:999px; background:color-mix(in srgb, var(--line) 70%, transparent); overflow:hidden;}
+html body #custAccModal .ca-mbar > i{display:block; height:100%; width:0; border-radius:inherit; background:var(--fm-blue, #1769AA); transition:width .35s cubic-bezier(.22,.8,.3,1), background .2s;}
+html body #custAccModal .ca-meter.near .ca-mbar > i{background:#D9822B;}
+html body #custAccModal .ca-meter.over .ca-mbar > i{background:var(--danger, #B42318);}
+html body #custAccModal .ca-meter.over .ca-mtop b{color:var(--danger, #B42318);}

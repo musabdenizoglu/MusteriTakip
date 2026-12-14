@@ -103,8 +103,17 @@ public class CustAccessSaveVm
     [MaxLength(100)] public string? NewPassword { get; set; }
     [MaxLength(120)] public string? Email { get; set; }
     public bool NotifyFiles { get; set; }
+    /// <summary>Bakiye limitleri (metin: "1500", "1500,50" ya da "1500.50"; boş = sınır yok).</summary>
+    [MaxLength(30)] public string? LimitUsd { get; set; }
+    [MaxLength(30)] public string? LimitGold { get; set; }
+    /// <summary>Sipariş geçmişi sayfası.</summary>
+    public bool Records { get; set; }
+    /// <summary>Model adı / açıklama (kapalıysa sipariş geçmişi sınırlı görünür).</summary>
+    public bool ModelName { get; set; }
+    /// <summary>Model fotosu tıklamayla açılsın (PortalNoZoom'un tersi).</summary>
+    public bool Zoom { get; set; }
     public bool Prices { get; set; }
-    public bool Gold { get; set; }
+    /// <summary>Nakit ve altın bakiyesi (PortalBalance + PortalGold birlikte).</summary>
     public bool Balance { get; set; }
     public bool Movements { get; set; }
     public bool Download { get; set; }

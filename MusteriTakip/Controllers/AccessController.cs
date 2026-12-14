@@ -197,14 +197,15 @@ public class AccessController : Controller
     // GET /Access/CustCard/5
     public async Task<IActionResult> CustCard(int id)
     {
-        var c = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        var c = await _ledger.LoadCustomerAsync(id);
         if (c == null) return NotFound();
+        var t = LedgerService.CustomerTotals(c);
         var logs = _db.ActivityLogs.AsNoTracking().Where(x => x.CustomerId == id);
         return PartialView("_CustCard", new AccessPanelVm
         {
-            C = c,
+            C = c, RestUsd = t.Rest, RestGold = t.GoldRest, Locked = LedgerService.DownloadLocked(c),
             MailReady = _mail.IsConfigured,
-            Logs = await logs.OrderByDescending(x => x.At).ThenByDescending(x => x.Id).Take(60).ToListAsync(),
+            Logs = await logs.OrderByDescending(x => x.At).ThenByDescending(x => x.Id).Take(500).ToListAsync(),
             LogCount = await logs.CountAsync()
         });
     }
@@ -222,6 +223,9 @@ public class AccessController : Controller
         if (err == null && pw != "" && pw.Trim().Length < 4) err = "Şifre en az 4 karakter olmalı.";
         if (err == null && pw != "" && pw.Trim() == "1234") err = "1234 ilk giriş şifresidir; başka bir şifre yazın.";
         if (err == null && vm.NotifyFiles && email == "") err = "E-posta bildirimi için önce müşterinin e-posta adresini yazın.";
+        decimal? limUsd = null, limGold = null;
+        if (err == null && !TryLimit(vm.LimitUsd, out limUsd)) err = "Dolar limiti geçerli bir sayı olmalı (ör. 1500 ya da 1500,50).";
+        if (err == null && !TryLimit(vm.LimitGold, out limGold)) err = "Altın limiti geçerli bir sayı olmalı (ör. 50 ya da 12,5).";
         if (err != null) return Json(new { ok = false, msg = err });
 
         var before = Snapshot(c);
@@ -229,15 +233,20 @@ public class AccessController : Controller
         c.PortalUserName = un == "" ? null : un;
         c.Email = email == "" ? null : email;
         c.PortalNotifyFiles = vm.NotifyFiles;
-        // "Kendi siparişlerinin listesini görsün (her zaman açık)": sipariş geçmişi kapalıysa tam olarak açılır
-        if (!c.PortalOrders) { c.PortalRecords = true; c.PortalRecordsBasic = false; }
+        // Sipariş geçmişi: tam (model adı açık) ya da sınırlı (model adı / açıklama gizli); sayfa kapalıysa ikisi de kapalı
+        c.PortalRecords = vm.Records && vm.ModelName;
+        c.PortalRecordsBasic = vm.Records && !vm.ModelName;
+        c.PortalNoZoom = !vm.Zoom;
         c.PortalPrices = vm.Prices;
-        c.PortalGold = vm.Gold;
+        // Nakit ve altın bakiyesi tek seçim: portalda ikisi birlikte açılır / kapanır
         c.PortalBalance = vm.Balance;
+        c.PortalGold = vm.Balance;
         c.PortalMovements = vm.Movements;
         c.PortalDownload = vm.Download;
         c.PortalFiles = vm.Files;
         c.PortalMail = vm.Mail;
+        c.PortalLimitUsd = limUsd is > 0 ? Math.Round(limUsd.Value, 2) : null;
+        c.PortalLimitGold = limGold is > 0 ? Math.Round(limGold.Value, 3) : null;
         foreach (var line in Changes(before, Snapshot(c)))
             _act.Add(ActivityCat.Account, line, c.Id);
         if (pw != "")
@@ -247,7 +256,50 @@ public class AccessController : Controller
             _act.Add(ActivityCat.Account, "Şifre yönetici tarafından değiştirildi", c.Id);
         }
         await _db.SaveChangesAsync();
-        return Json(new { ok = true, msg = $"{c.Name}: müşteri erişimi kaydedildi.", on = c.PortalEnabled });
+        return Json(new { ok = true, msg = $"{c.Name}: müşteri erişimi kaydedildi.", on = c.PortalEnabled, hasPw = !string.IsNullOrEmpty(c.PasswordHash), user = c.PortalUserName != null });
+    }
+
+    /// <summary>Limit kutusu: boş → sınır yok; "1500", "1500,50", "1500.50", "1.500,50" kabul edilir. Negatif ya da geçersizse false.</summary>
+    private static bool TryLimit(string? s, out decimal? v)
+    {
+        v = null;
+        s = (s ?? "").Trim().Replace(" ", "").Replace("$", "").Replace("gr", "", StringComparison.OrdinalIgnoreCase);
+        if (s == "") return true;
+        if (s.Contains(',')) s = s.Replace(".", "").Replace(',', '.');   // Türkçe yazım: nokta binlik, virgül ondalık
+        if (!decimal.TryParse(s, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d) || d < 0) return false;
+        v = d;
+        return true;
+    }
+
+    /// <summary>Kartın "Şifreyi sıfırla" düğmesi: müşteri ilk girişteki gibi 1234 ile girip yeni şifresini oluşturur.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CustReset(int id)
+    {
+        var c = await _db.Customers.FindAsync(id);
+        if (c == null) return Json(new { ok = false, msg = "Müşteri bulunamadı." });
+        c.PasswordHash = null;
+        c.PortalPasswordAt = null;
+        _act.Add(ActivityCat.Account, "Şifre sıfırlandı (müşteri 1234 ile girip yeni şifre oluşturacak)", c.Id);
+        await _db.SaveChangesAsync();
+        return Json(new { ok = true, hasPw = false, msg = $"{c.Name}: şifre sıfırlandı. Müşteri 1234 ile girip yeni şifresini oluşturacak." });
+    }
+
+    /// <summary>Kartın "Yeni şifre oluştur" düğmesi: rastgele şifre müşteriye e-postayla gönderilir, ekranda gösterilmez.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CustNewPassword(int id)
+    {
+        var c = await _db.Customers.FindAsync(id);
+        if (c == null) return Json(new { ok = false, msg = "Müşteri bulunamadı." });
+        if (!_mail.IsConfigured) return Json(new { ok = false, msg = MailMissing });
+        if (!IsEmail(c.Email)) return Json(new { ok = false, msg = NoEmail });
+        var pw = GenPassword();
+        var err = await SendInfoCoreAsync(c, pw);
+        if (err != null) return Json(new { ok = false, msg = err });
+        c.PasswordHash = _hasher.HashPassword(c, pw);
+        c.PortalPasswordAt = DateTime.UtcNow;
+        _act.Add(ActivityCat.Account, "Yeni şifre oluşturuldu ve müşterinin e-postasına gönderildi", c.Id);
+        await _db.SaveChangesAsync();
+        return Json(new { ok = true, hasPw = true, msg = $"{c.Name}: yeni şifre oluşturuldu ve {c.Email} adresine gönderildi." });
     }
 
     /// <summary>Kartın "Hesabı kaldır" düğmesi: giriş kapanır, şifre ve kullanıcı adı silinir (yetki ayarları kalır).</summary>
