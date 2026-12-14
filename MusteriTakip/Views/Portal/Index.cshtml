@@ -128,7 +128,20 @@
        (html'de tanımlı: hem liste hem kardeşi olan başlık şeridi kullanır) */
     html.pt { --c7: 200px; --c9: 300px; }
     /* Dosyalar hücresi: birden fazla dosya düğmesi alt alta / yan yana sarılır */
-    html.pt body #recordsList .rec-row .pt-cell .pt-fl { justify-content: center; padding: 6px 0; }
+    /* Dosyalar hücresi: dosyalar alt alta, her satırda solda indirme düğmesi (ad sığmazsa "…"), sağda sabit genişlikte Önizle.
+       Önizlenemeyen dosyada ve harici linkte düğme tüm satırı kaplar: sütun içinde hepsi aynı hizada */
+    html.pt body #recordsList .rec-row .pt-cell.pt-dl { justify-content: stretch; padding: 8px 10px; }
+    html.pt body #recordsList .rec-row .pt-cell .pt-fl { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; padding: 0; }
+    html.pt body #recordsList .rec-row .pt-cell .pt-fi { display: flex; gap: 6px; width: 100%; min-width: 0; max-width: none; }
+    html.pt body #recordsList .rec-row .pt-cell .pt-fl .btn { height: 30px !important; min-height: 0 !important; margin: 0 !important; padding: 0 10px !important; font-size: .8rem; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; }
+    html.pt body #recordsList .rec-row .pt-cell .pt-fi > :first-child { flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
+    html.pt body #recordsList .rec-row .pt-cell .pt-fi > [data-v3] { flex: 0 0 auto; justify-content: center; }
+    html.pt body #recordsList .rec-row .pt-cell .pt-fl > .btn { width: 100%; justify-content: center; }
+    html.pt body #recordsList .rec-row .pt-cell .pt-fnm { flex: 1 1 auto; min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+    html.pt body #recordsList .rec-row .pt-cell .of-3d { flex: 0 0 auto; }
+    /* Mavi düğme üzerinde "Yeni" rozeti beyaz zeminli */
+    html.pt body #recordsList .rec-row .pt-cell .pt-dl-btn .pt-new { flex: 0 0 auto; background: #fff; color: #1565C0; }
+    html.pt body #recordsList .rec-row .pt-cell .pt-fonly { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
     html.pt:has(#recordsList.pt-noprice) { --c7: 0px; }
     html.pt:has(#recordsList.pt-nofile) { --c9: 0px; }
     /* Sınırlı görünüm: müşteri kartı sağdan ve soldan eşit daralır (yalnız Model Kodu sütunu daralır, diğer sütunlar aynı);
