@@ -50,13 +50,14 @@ public class AccessController : Controller
     }
 
     // GET /Access/PreviewStatement/5?from=..&to=..&print=true
-    public async Task<IActionResult> PreviewStatement(int id, string? from, string? to, bool print = false)
+    public async Task<IActionResult> PreviewStatement(int id, string? from, string? to, bool print = false, bool embed = false)
     {
         var c = await _ledger.LoadCustomerAsync(id);
         if (c == null) return NotFound();
         if (!c.PortalStatement) return RedirectToAction(nameof(Preview), new { id });
         var st = await _settings.GetAsync();
         ViewData["Portal"] = true;
+        ViewData["Embed"] = embed;
         ViewData["PreviewId"] = c.Id;
         return View("~/Views/Customers/Statement.cshtml", PortalController.BuildStatementVm(c, st.ShopName, st.ClosedYear, from, to, print));
     }

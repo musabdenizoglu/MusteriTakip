@@ -215,6 +215,8 @@
                         {<a class="btn secondary sm" id="stmtBtn" asp-controller="Access" asp-action="PreviewStatement" asp-route-id="@pv" target="_blank">Hesap ekstresi / PDF</a>}
                         else
                         {<a class="btn secondary sm" id="stmtBtn" asp-controller="Portal" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
+                        @* Yazdırma için görünmez çerçeve: ekstre burada hazırlanır, yazdır / PDF kaydet penceresi bu sayfada açılır *@
+                        <iframe id="stmtFrame" title="Ekstre yazdırma" aria-hidden="true" tabindex="-1" style="position:fixed;width:0;height:0;border:0;left:-9999px;top:0;visibility:hidden;"></iframe>
                     }
                 </div>
             </div>
@@ -435,6 +437,24 @@
             });
             if ($('openCariBtn')) $('openCariBtn').addEventListener('click', function () { show('cari', true); });
             if ($('ptBackBtn')) $('ptBackBtn').addEventListener('click', back);
+            // Hesap ekstresi / PDF: yeni sekme açılmaz; ekstre görünmez çerçevede hazırlanır, yazdır / PDF kaydet penceresi bu sayfada açılır
+            if ($('stmtBtn') && $('stmtFrame')) $('stmtBtn').addEventListener('click', function (e) {
+                if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;   // Ctrl+tık: istenirse yine yeni sekmede açılır
+                e.preventDefault();
+                var btn = this, fr = $('stmtFrame');
+                if (btn.dataset.busy) return;
+                btn.dataset.busy = '1'; btn.classList.add('disabled'); btn.setAttribute('aria-disabled', 'true');
+                fr.onload = function () {
+                    fr.onload = null; delete btn.dataset.busy; btn.classList.remove('disabled'); btn.removeAttribute('aria-disabled');
+                    var old = document.title;
+                    try { document.title = fr.contentDocument.title; } catch (err) { }   // PDF dosya adı bu başlıktan gelir
+                    setTimeout(function () {
+                        try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (err) { window.open(btn.href, '_blank'); }
+                        document.title = old;
+                    }, 60);
+                };
+                fr.src = btn.href + (btn.href.indexOf('?') >= 0 ? '&' : '?') + 'embed=1&_=' + Date.now();
+            });
             // Anlık arama (virgülle birden fazla terim)
             function filter(inp, list, extra, noteId) {
                 var q = inp.value.toLocaleLowerCase('tr-TR').split(',').map(function (s) { return s.trim(); }).filter(Boolean);

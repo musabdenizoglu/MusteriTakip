@@ -306,14 +306,16 @@ public class PortalController : Controller
     }
 
     // GET /Portal/Statement?from=..&to=..&print=true
-    public async Task<IActionResult> Statement(string? from, string? to, bool print = false)
+    // embed=1: portal sayfasındaki görünmez çerçeve için (üst çubuk yok); yazdır / PDF kaydet penceresi portal sayfasında açılır
+    public async Task<IActionResult> Statement(string? from, string? to, bool print = false, bool embed = false)
     {
         var c = await CurrentAsync();
         if (c == null) return await Kick();
         if (!c.PortalStatement) return RedirectToAction(nameof(Index));
-        await LogViewAsync(c, "stmt", print ? "Hesap ekstresini yazdırdı / PDF aldı" : "Hesap ekstresini açtı");
+        await LogViewAsync(c, "stmt", print || embed ? "Hesap ekstresini yazdırdı / PDF aldı" : "Hesap ekstresini açtı");
         var st = await _settings.GetAsync();
         ViewData["Portal"] = true;
+        ViewData["Embed"] = embed;
         return View("~/Views/Customers/Statement.cshtml", BuildStatementVm(c, st.ShopName, st.ClosedYear, from, to, print));
     }
 }
