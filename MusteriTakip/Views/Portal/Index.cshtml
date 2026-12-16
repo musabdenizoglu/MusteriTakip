@@ -19,7 +19,7 @@
     ViewData["PortalNoZoom"] = c.PortalNoZoom;
     // Model fotosu tıklamayla büyütülsün mü (Müşteri Yönetimi → "Model fotosu tıklamayla açılmasın")
     var zoom = !c.PortalNoZoom;
-    // Dosyalar sütunu her zaman görünür; indirme ve önizleme izni ikisi de kapalıysa yalnız "N dosya" yazar
+    // Dosyalar sütunu her zaman görünür; indirme / önizleme / e-posta izni kapalıysa düğmeler kaybolmaz, soluk ve 🔒 işaretli (tıklanamaz) görünür
     var files = true;
     // Bakiye limitine ulaşıldıysa indirme kapalı (önizleme açık kalır), seçim / gönderim şeridi yerine uyarı çıkar
     var locked = Model.DownloadLocked;
@@ -120,6 +120,10 @@
     html.pt body #ptMailBar .pt-mail-in input::placeholder { color: #8a949e; }
     html.pt body #ptMailBar .pt-mail-in .btn { flex: none; white-space: nowrap; }
     html.pt body #ptMailBar .btn[disabled] { opacity: .45; cursor: not-allowed; }
+    /* İzin kapalı: şerit görünür ama soluk ve tıklanamaz (düğmeler kilit işaretli) */
+    html.pt body #ptMailBar.pt-off { opacity: .6; cursor: not-allowed; user-select: none; }
+    html.pt body #ptMailBar.pt-off * { cursor: not-allowed !important; }
+    html.pt body #ptMailBar.pt-off .pt-mail-in input { background: #f1f3f5 !important; }
     /* Bakiye limitine ulaşıldı: indirme kapalı uyarısı (gönderim şeridinin yerinde) */
     html.pt body #ptLockBar { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #E0A800; border-radius: 10px; background: #FFF6D6; color: #6B4E00; font-size: .92rem; line-height: 1.4; }
 
@@ -282,6 +286,20 @@
                         {
                             <div id="ptLockBar" role="status">🔒 @MusteriTakip.Controllers.PortalController.LockedMsg</div>
                         }
+                        else if (files && hasLink)
+                        {
+                            @* E-postaya gönderme izni (ya da indirme izni) kapalı: şerit kaybolmaz, soluk ve tıklanamaz görünür *@
+                            <div id="ptMailBar" class="pt-off" title="E-postaya gönderme izni kapalı">
+                                <div class="pt-sel-col">
+                                    <label class="hsel"><input type="checkbox" disabled aria-label="Tümünü seç"> Tümünü seç</label>
+                                    <span class="pt-sel-cnt">🔒 E-postaya gönderme izni kapalı</span>
+                                </div>
+                                <div class="pt-mail-in">
+                                    <input type="email" disabled placeholder="E-posta adresi" aria-label="E-posta adresi">
+                                    <button type="button" class="btn secondary sm" disabled title="E-postaya gönderme izni kapalı">🔒 ✉ Seçilenleri Gönder</button>
+                                </div>
+                            </div>
+                        }
                         <div id="recordsList" class="@(string.Join(" ", new[] { basic ? "pt-basic" : null, prices ? null : "pt-noprice", files ? null : "pt-nofile" }.Where(x => x != null)))" data-col5="Model İsmi / Açıklama" data-col-extra="@(files ? "9:Dosyalar" : null)">
                             @foreach (var r in records)
                             {
@@ -338,8 +356,6 @@
                                             var ext = !string.IsNullOrEmpty(r.DownloadUrl);
                                             <div class="pt-cell pt-dl">@if (rf.Count == 0 && !ext)
                                                 {<span class="mcode-none">—</span>}
-                                                else if (!canDl && !canPrev)
-                                                {<span class="pt-fonly">@(rf.Count > 0 ? rf.Count + " dosya" : "Harici link")</span>}
                                                 else
                                                 {
                                                     <div class="pt-fl">
@@ -353,9 +369,12 @@
                                                                 {<a class="btn sm pt-get pt-dl-btn" href="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id }) : Url.Action("File", "Portal", new { id = f.Id }))" download title="@f.FileName · @MusteriTakip.Services.OrderFileService.FmtSize(f.Size) — indir">@Html.Raw(tag) <span class="pt-fnm">@f.FileName</span>@if (isNew)
                                                                     {<span class="pt-new">Yeni</span>}</a>}
                                                                 else
-                                                                {<span class="pt-fonly">@Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span>@if (isNew)
-                                                                    {<span class="pt-new">Yeni</span>}</span>}@if (canPrev && MusteriTakip.Services.OrderFileService.CanPreview(f.FileName))
-                                                                {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" title="Tarayıcıda 3B önizle">👁 Önizle</button>}</span>
+                                                                {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">🔒 @Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span>@if (isNew)
+                                                                    {<span class="pt-new">Yeni</span>}</button>}@if (MusteriTakip.Services.OrderFileService.CanPreview(f.FileName))
+                                                                {if (canPrev)
+                                                                    {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
+                                                                    else
+                                                                    {<button type="button" class="btn secondary sm" disabled title="3B önizleme izni kapalı">🔒 Önizle</button>}}</span>
                                                         }
                                                         @if (ext)
                                                         {
@@ -365,6 +384,8 @@
                                                             {<a class="btn sm" href="@(Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">🔗 Harici link</a>}
                                                             else if (canDl)
                                                             {<a class="btn sm" asp-controller="Portal" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">🔗 Harici link</a>}
+                                                            else
+                                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">🔒 Harici link</button>}
                                                         }
                                                     </div>
                                                 }</div>
