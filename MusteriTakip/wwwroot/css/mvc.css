@@ -246,3 +246,19 @@ html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not
 .wa-ed i{font-style:italic;}
 .wa-ed s{text-decoration:line-through;}
 .wa-ed .wm{opacity:.38; font-weight:400; font-style:normal;}
+
+/* ==== Kart başlıkları: gri, köşeleri yuvarlatılmış çerçeve (ilk örnek: Giderler "Gider Ekle" kartı) ====
+   Başlığın altındaki yatay ayraçlar kalkar; çerçeve onların yerini alır.
+   Ayarlar'daki açılır-kapanır kart başlıkları (.acc) hariç. Klasik tablo görünümünde liste kartlarının
+   kendi gri şeridi (tablo-klasik.css) olduğundan o başlıklara bu kural uygulanmaz. */
+:root{--hd-bg:#eef0f3; --hd-line:#c9ced6;}
+:root[data-theme="dark"]{--hd-bg:#2a2e35; --hd-line:#4a505a;}
+html body :is(.pay-head, .report-head, .card:not(.acc) > h2, .month-head, .exp-total-head, #custCard > .records-head),
+html:not([data-tbl="klasik"]) body :is(:is(.kasa-list-card, .activity-card) > .records-head, :is(#recordsSubView, #cariSubView) > .records > .records-head, .home-recent > .home-recent-head){
+  padding:8px 12px !important; border:1px solid var(--hd-line) !important; border-radius:12px !important; background:var(--hd-bg) !important; box-sizing:border-box;}
+/* Kurumsal tema koyu modda bu şeritler açık renkli kalır (üstteki "başlık şeritleri" kuralı); çerçeve de açık tonda */
+html[data-skin="kurumsal"][data-theme="dark"] body :is(:is(.kasa-list-card, .activity-card) > .records-head, :is(#recordsSubView, #cariSubView) > .records > .records-head, .home-recent > .home-recent-head){--hd-bg:#eef0f3; --hd-line:#c9ced6;}
+/* "Son Eklenen Kayıtlar": çerçeve sağ üstteki küçült/aç düğmesinin solunda biter (klasik görünümdeki gibi) */
+html:not([data-tbl="klasik"]) body .home-recent > .home-recent-head{margin-right:36px !important;}
+/* Gider formunun üstündeki ayraç çizgisi (başlık zaten çerçeveli) */
+:is(#expModalBody, .exp-side-body) #expenseForm{border-top:0; padding-top:0;}
