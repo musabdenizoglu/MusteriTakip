@@ -86,6 +86,19 @@
         // Başka sayfadan "#giderForm" ile gelindiyse "Gider Ekle" kartındaki ilk kutuya odaklan
         if (location.hash === '#giderForm') { var t = document.querySelector('#expSideCard #expenseTag'); if (t) t.focus(); }
 
+        // "Gider Ekle" başlık çerçevesi, yandaki "Giderler" başlık çerçevesiyle aynı yükseklikte olsun
+        // (Giderler şeridinin yüksekliği içindeki düğmelere/yıl kutusuna göre değişir; ölçülüp aynısı verilir)
+        (function () {
+            var src = document.querySelector('.exp-list-card > .exp-head'), dst = document.querySelector('#expSideCard .pay-head');
+            if (!src || !dst) return;
+            // Dar ekranda kartlar alt alta dizildiğinden eşitlenmez (CSS'teki 56px geçerli kalır)
+            var narrow = window.matchMedia('(max-width:760px)');
+            function sync() { dst.style.minHeight = narrow.matches ? '' : src.offsetHeight + 'px'; }
+            if (narrow.addEventListener) narrow.addEventListener('change', sync);
+            sync();
+            if (window.ResizeObserver) new ResizeObserver(sync).observe(src); else window.addEventListener('resize', sync);
+        })();
+
         // Seçim: Tümünü seç + sayaç + Seçimi temizle + Seçilenleri sil (Kasa'daki gibi)
         (function () {
             var $ = function (id) { return document.getElementById(id); };

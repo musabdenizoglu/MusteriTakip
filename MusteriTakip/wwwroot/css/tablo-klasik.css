@@ -24,24 +24,30 @@ html[data-tbl="klasik"][data-theme="dark"]{
 }
 
 /* ---------- Liste kartlarının başlığı: gri şerit ---------- */
+/* Giderler "Gider Ekle" kartının başlığıyla aynı: gri zemin, gri kenar, dört köşesi yuvarlatılmış (12px).
+   Renkler mvc.css'teki --hd-bg / --hd-line (koyu temada koyu gri). Şerit tablodan kısa bir boşlukla ayrılır. */
 html[data-tbl="klasik"] body :is(.kasa-list-card, .activity-card) > .records-head{
   background:linear-gradient(var(--tk-head), var(--tk-head2)) !important;
-  border:1px solid var(--line) !important;
-  border-radius:4px 4px 0 0 !important;
+  border:1px solid var(--hd-line, #c9ced6) !important;
+  border-radius:12px !important;
   box-shadow:0 2px 3px rgba(0,0,0,.08) !important;
   padding:8px 10px !important;
-  margin-bottom:0 !important;
+  margin-bottom:8px !important;
 }
-/* Aynı gri çerçeve: müşteri sayfası "Sipariş geçmişi" ve "Müşteri Hesap Hareketleri", ana sayfa "Son Eklenen Kayıtlar" */
+/* Aynı gri çerçeve: müşteri sayfası "Sipariş geçmişi" ve "Müşteri Hesap Hareketleri", ana sayfa "Son Eklenen Kayıtlar",
+   müşteri portalı "Sipariş geçmişi" ve "Ödemelerim" */
 html[data-tbl="klasik"] body :is(#recordsSubView, #cariSubView) > .records > .records-head,
 html[data-tbl="klasik"] body .home-recent > .home-recent-head{
   background:linear-gradient(var(--tk-head), var(--tk-head2)) !important;
-  border:1px solid var(--line) !important;
-  border-radius:4px 4px 0 0 !important;
+  border:1px solid var(--hd-line, #c9ced6) !important;
+  border-radius:12px !important;
   box-shadow:0 2px 3px rgba(0,0,0,.08) !important;
   padding:8px 10px !important;
+  margin-bottom:8px !important;
   box-sizing:border-box;
 }
+/* Kurumsal tema koyu modda bu şeritler açık renkli gösterilir (mvc.css); çerçeve de açık gri kalır */
+html[data-tbl="klasik"][data-skin="kurumsal"][data-theme="dark"] body :is(:is(.kasa-list-card, .activity-card) > .records-head, :is(#recordsSubView, #cariSubView) > .records > .records-head, .home-recent > .home-recent-head){--hd-bg:#eef0f3; --hd-line:#c9ced6;}
 /* Şerit, sağ üstteki küçült/aç butonunun (32px, kart kenarından 14px) solunda, kısa bir boşlukla biter */
 html[data-tbl="klasik"] body .home-recent > .home-recent-head{margin-left:0 !important; margin-right:36px !important; padding:6px 10px !important;}
 /* Kasa Hareketleri ve Giderler kartlarının başlığı programın kendi stilinde kalır (kalın, 1.22rem) */
