@@ -230,3 +230,19 @@ html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not
 html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select):not(.rf-bad){
   background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}
 html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #pickCustModal #pickCust{background:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}
+
+/* ---- WhatsApp ile hesap özeti: biçim düğmeleri ve biçimli mesaj kutusu (Customers/Details) ---- */
+/* Mesaj biçim düğmeleri (WhatsApp: *kalın* _italik_ ~üstü çizili~) */
+.wa-msg-head{display:flex; align-items:flex-end; justify-content:space-between; gap:10px;}
+.wa-fmt{display:flex; gap:4px; margin:0 0 6px;}
+.wa-fmt button{width:32px; height:30px; padding:0; border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--ink); font:inherit; font-size:.95rem; line-height:1; cursor:pointer; box-shadow:none;}
+.wa-fmt button:hover{border-color:var(--teal); color:var(--teal);}
+.wa-fmt button:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
+#waFmtHint{margin:6px 0 0; font-size:.8rem;}
+/* Biçimli mesaj kutusu: biçim yazarken görünür; işaretler (* _ ~) soluk kalır */
+.wa-ed{width:100%; box-sizing:border-box; height:300px; min-height:140px; max-height:60vh; overflow:auto; resize:vertical; font:inherit; font-size:.9rem; line-height:1.45; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; cursor:text; outline:none;}
+.wa-ed:focus{border-color:var(--teal); box-shadow:0 0 0 3px color-mix(in srgb, var(--teal) 22%, transparent);}
+.wa-ed b{font-weight:700;}
+.wa-ed i{font-style:italic;}
+.wa-ed s{text-decoration:line-through;}
+.wa-ed .wm{opacity:.38; font-weight:400; font-style:normal;}

@@ -163,14 +163,33 @@ public class CustomersController : Controller
         var totals = LedgerService.CustomerTotals(c, k);
         var all = LedgerService.CustomerTotals(full);
 
+        // WhatsApp hesap özeti (HTML: waMessage) — gönderilmeden önce kartta düzenlenebilir
         var wa = new StringBuilder();
-        wa.AppendLine($"Sayın {c.Name},");
-        wa.AppendLine($"Hesap özetiniz ({Fmt.Date(Dates.Today)}):");
+        wa.AppendLine($"Merhaba {full.Name},");
+        wa.AppendLine($"{Fmt.Date(Dates.Today)} tarihli hesap özetiniz:");
+        wa.AppendLine();
         wa.AppendLine($"Toplam: {Fmt.Usd(all.Ciro)}");
         wa.AppendLine($"Ödenen: {Fmt.Usd(all.Paid)}");
-        wa.AppendLine($"Kalan: {Fmt.Usd(all.Rest)}");
+        wa.AppendLine(all.Rest > 0.004m ? $"Kalan borç: {Fmt.Usd(all.Rest)}" : all.Rest < -0.004m ? $"Alacağınız: {Fmt.Usd(-all.Rest)}" : "Borcunuz bulunmamaktadır.");
         if (Math.Abs(all.GoldRest) > 0.0005m) wa.AppendLine($"Kalan altın: {Fmt.Gr(all.GoldRest)}");
-        wa.Append("Teşekkürler.");
+        var lastRecs = full.Records.OrderByDescending(r => r.Date).ThenByDescending(r => r.CreatedAt).Take(5).ToList();
+        if (lastRecs.Count > 0)
+        {
+            wa.AppendLine(); wa.AppendLine("Son siparişler:");
+            foreach (var r in lastRecs) wa.AppendLine($"• {r.Model} ({Fmt.Date(r.Date)}){(r.Price != null ? " – " + Fmt.Usd(r.Price) : "")}");
+        }
+        var lastPays = full.Payments.OrderByDescending(p => p.Date).ThenByDescending(p => p.CreatedAt).Take(3).ToList();
+        if (lastPays.Count > 0)
+        {
+            wa.AppendLine(); wa.AppendLine("Son ödemeler:");
+            foreach (var p in lastPays)
+            {
+                var pd = LedgerService.PayDesc(p);
+                wa.AppendLine($"• {Fmt.Date(p.Date)} – {Fmt.Usd(LedgerService.PayUsd(p))}{(string.IsNullOrWhiteSpace(pd) ? "" : " (" + pd + ")")}");
+            }
+        }
+        wa.AppendLine();
+        wa.Append("Teşekkür ederiz.");
 
         return View(new CustomerDetailsVm
         {
@@ -210,14 +229,14 @@ public class CustomersController : Controller
     }
 
     // GET /Customers/Statement/5?from=2026-01-01&to=2026-12-31
-    /// <summary>Seçilen hareketlerin ekstresi (JPG çizimi için): /Customers/StatementData/5?sel=price:1,payment:2</summary>
-    public async Task<IActionResult> StatementData(int id, string? sel)
+    /// <summary>Ekstre verisi (JPG çizimi için). Seçilenler: ?sel=price:1,payment:2 · Dönem: ?from=2026-01-01&amp;to=2026-03-31 · ikisi de yoksa tüm zamanlar.</summary>
+    public async Task<IActionResult> StatementData(int id, string? sel, string? from, string? to)
     {
         var c = await _ledger.LoadCustomerAsync(id);
         if (c == null) return NotFound();
         var st = await _settings.GetAsync();
-        var set = (sel ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
-        var rows = LedgerService.Statement(c, null, null, set);
+        var set = string.IsNullOrWhiteSpace(sel) ? null : sel.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+        var rows = LedgerService.Statement(c, set == null ? Dates.TryParse(from) : null, set == null ? Dates.TryParse(to) : null, set);
         return Json(new
         {
             shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName,
@@ -227,7 +246,7 @@ public class CustomersController : Controller
     }
 
     // Seçilenlerle: /Customers/Statement/5?sel=price:1,payment:2&embed=1
-    public async Task<IActionResult> Statement(int id, string? from, string? to, string? sel, bool print = false, bool embed = false)
+    public async Task<IActionResult> Statement(int id, string? from, string? to, string? sel, bool print = false, bool embed = false, bool all = false)
     {
         ViewData["Embed"] = embed;
         var c = await _ledger.LoadCustomerAsync(id);
@@ -237,7 +256,8 @@ public class CustomersController : Controller
         var t = Dates.TryParse(to);
         var set = string.IsNullOrWhiteSpace(sel) ? null : sel.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
         // Sene sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
-        if (f == null && t == null && set == null && from == null && st.ClosedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
+        // all=true: "Tüm zamanlar" seçildi, ekstre ilk hareketten başlar
+        if (!all && f == null && t == null && set == null && from == null && st.ClosedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
         return View(new StatementVm
         {
             Customer = c,
@@ -268,6 +288,47 @@ public class CustomersController : Controller
         if (n > 0) TempData["Ok"] = $"{n} kayıt çöp kutusuna taşındı.";
         if (n > 0) TempData["Undo"] = string.Join(",", recs.Select(r => "record:" + r.Id).Concat(pays.Select(p => "payment:" + p.Id)));
         return RedirectToAction(nameof(Details), new { id, tab = "cari" });
+    }
+
+    /// <summary>WhatsApp kartında girilen numara müşteriye kaydedilir (HTML: waSend). Sayfa yenilenmeden çağrılır.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SavePhone(int id, string? phone)
+    {
+        var c = await _db.Customers.FindAsync(id);
+        if (c == null) return Json(new { ok = false });
+        var p = phone?.Trim();
+        if (!string.IsNullOrEmpty(p) && p != c.Phone) { c.Phone = p; await _db.SaveChangesAsync(); }
+        return Json(new { ok = true, phone = c.Phone });
+    }
+
+    /// <summary>
+    /// Müşteriyi birleştir (HTML: mergeForm): bu müşterinin bütün siparişleri, borçları ve ödemeleri
+    /// seçilen müşteriye taşınır; boş kalan müşteri kaydı çöp kutusuna gider. Sayfa yenilenmeden çağrılır (JSON döner).
+    /// </summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Merge(int id, string? target)
+    {
+        var src = await _db.Customers.FirstOrDefaultAsync(c => c.Id == id);
+        if (src == null) return Json(new { ok = false, msg = "Müşteri bulunamadı." });
+        var name = Fmt.Upper(target);
+        if (name == "") return Json(new { ok = false, msg = "Lütfen birleştirilecek müşteriyi seçin." });
+        var dst = await _db.Customers.FirstOrDefaultAsync(c => c.Id != id && c.Name == name);
+        if (dst == null) return Json(new { ok = false, msg = "Bu isimde başka bir müşteri yok. Listeden seçin." });
+
+        // Çöp kutusundakiler de taşınır: kaynak müşteri kalıcı silinirken onlar da silinmesin
+        var recs = await _db.OrderRecords.IgnoreQueryFilters().Where(r => r.CustomerId == id).ToListAsync();
+        var pays = await _db.Payments.IgnoreQueryFilters().Where(p => p.CustomerId == id).ToListAsync();
+        recs.ForEach(r => r.CustomerId = dst.Id);
+        pays.ForEach(p => p.CustomerId = dst.Id);
+        // Hedefte boş olan iletişim bilgileri kaynaktan tamamlanır
+        if (string.IsNullOrWhiteSpace(dst.Phone) && !string.IsNullOrWhiteSpace(src.Phone)) dst.Phone = src.Phone;
+        if (string.IsNullOrWhiteSpace(dst.Email) && !string.IsNullOrWhiteSpace(src.Email)) dst.Email = src.Email;
+        if (string.IsNullOrWhiteSpace(dst.Note) && !string.IsNullOrWhiteSpace(src.Note)) dst.Note = src.Note;
+        if (dst.ImagePath == null && src.ImagePath != null) { dst.ImagePath = src.ImagePath; src.ImagePath = null; }
+        src.DeletedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        TempData["Ok"] = $"“{src.Name}” kayıtları “{dst.Name}” müşterisine taşındı.";
+        return Json(new { ok = true, url = Url.Action(nameof(Details), new { id = dst.Id }) });
     }
 
     /// <summary>Ad yazarken öneri (datalist / otomatik tamamlama).</summary>

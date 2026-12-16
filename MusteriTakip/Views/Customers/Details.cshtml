@@ -36,7 +36,6 @@
     var fxRecs = full.Records.Where(r => (r.SnapUsdTry ?? 0) > 0 && (r.Price ?? 0) > 0).ToList();
     var fxW = fxRecs.Sum(r => r.Price!.Value);
     var fxRate = fxW > 0 ? fxRecs.Sum(r => r.Price!.Value * r.SnapUsdTry!.Value) / fxW : 0m;
-    var waUrl = "https://wa.me/" + Fmt.WaPhone(c.Phone) + "?text=" + Uri.EscapeDataString(Model.WhatsAppText);
     const string BackSvg = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg>";
 }
 
@@ -48,9 +47,11 @@
             <span class="more-wrap">
                 <button class="btn" id="custMoreBtn" type="button" aria-haspopup="true">⋯ İşlemler</button>
                 <div class="more-menu" id="custMoreMenu" hidden>
-                    <a href="@waUrl" target="_blank" rel="noopener">WhatsApp ile hesap özeti</a>
-                    <a asp-action="Statement" asp-route-id="@c.Id" target="_blank">Hesap ekstresi / PDF</a>
+                    <button type="button" data-wa-open>WhatsApp ile hesap özeti</button>
+                    <a asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap ekstresi / PDF</a>
+                    <button type="button" id="stmtImgOpen">Hesap ekstresi / Resim (.JPG)</button>
                     <a data-modal asp-action="Edit" asp-route-id="@c.Id">Müşteri bilgilerini düzenle</a>
+                    <button type="button" id="mergeOpen" title="Bu müşterinin kayıtlarını başka bir müşteriye taşı">Müşteriyi birleştir</button>
                     <form method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="&quot;@c.Name&quot; adlı müşteriyi ve tüm kayıtlarını silmek istediğinize emin misiniz? 30 gün içinde Admin Paneli → Çöp Kutusu'ndan geri alabilirsiniz."><button type="submit" class="more-danger">Müşteriyi sil…</button></form>
                 </div>
             </span>
@@ -92,8 +93,8 @@
                 <a class="btn secondary save-record" id="debtAddBtn" data-modal asp-controller="Orders" asp-action="AddDebt" asp-route-customerId="@c.Id">+ Borç Ekle</a>
             </div>
             <div class="cust-tools">
-                <a class="btn secondary sm wa-btn" id="waBtn" href="@waUrl" target="_blank" rel="noopener">WhatsApp ile hesap özeti</a>
-                <a class="btn secondary sm" id="stmtBtn" asp-action="Statement" asp-route-id="@c.Id" target="_blank">Hesap ekstresi / PDF</a>
+                <button type="button" class="btn secondary sm wa-btn" id="waBtn" data-wa-open>WhatsApp ile hesap özeti</button>
+                <a class="btn secondary sm" id="stmtBtn" asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap ekstresi / PDF</a>
             </div>
         </div>
         @* Müşteri raporu: isim yanındaki (i) düğmesiyle açılıp kapanır *@
@@ -263,6 +264,64 @@
     <div class="yn-wrap"><table class="yn-tbl"><thead><tr><th>Müşteri</th><th class="r">Açık borç</th><th class="r">Kayıt günü kuru</th><th class="r">Kayıt günü ₺</th><th class="r">Bugün ₺</th><th class="r">Fark</th></tr></thead><tbody id="fxBody"></tbody></table></div>
     <p class="yn-note">Açık dolar borcunun TL karşılığı: kayıtların yapıldığı günkü kurla (ağırlıklı ortalama) ve bugünkü kurla. Kur yükseldiyse alacağınızın TL değeri artmıştır. Kayıt günü kuru olmayan eski kayıtlar hesaba katılmaz.</p>
 </div></div>
+
+@* ---------- WhatsApp ile hesap özeti: gönderilmeden önce numara ve mesaj düzenlenir (HTML: #waModal) ---------- *@
+<div class="confirm-modal" id="waModal">
+    <form class="confirm-card wa-card" id="waForm" method="post" asp-action="SavePhone" asp-route-id="@c.Id" role="dialog" aria-modal="true" aria-labelledby="waTitle" novalidate>
+        <h2 id="waTitle">WhatsApp ile hesap özeti</h2>
+        <label for="waPhone">Telefon</label>
+        <input type="tel" id="waPhone" name="phone" value="@c.Phone" data-orig="@c.Phone" placeholder="05xx xxx xx xx">
+        <p class="field-hint" id="waPhoneHint"></p>
+        <div class="wa-msg-head">
+            <label for="waText">Mesaj</label>
+            @* WhatsApp biçimleri: *kalın* _italik_ ~üstü çizili~ (WhatsApp'ta altı çizili yazı yoktur) *@
+            <div class="wa-fmt" role="toolbar" aria-label="Yazı biçimi" aria-controls="waText">
+                <button type="button" data-wa-mark="*" title="Kalın (Ctrl+B)" aria-label="Kalın"><b>K</b></button>
+                <button type="button" data-wa-mark="_" title="İtalik (Ctrl+I)" aria-label="İtalik"><i>İ</i></button>
+                <button type="button" data-wa-mark="~" title="Üstü çizili (Ctrl+Shift+X)" aria-label="Üstü çizili"><s>Ç</s></button>
+            </div>
+        </div>
+        @* Hazır mesaj (her açılışta buradan yüklenir) · düzenleyici biçimi yazarken gösterir (WhatsApp Web gibi: işaretler soluk, yazı biçimli) *@
+        <textarea id="waSrc" hidden aria-hidden="true" tabindex="-1">@Model.WhatsAppText</textarea>
+        <div id="waText" class="wa-ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Mesaj" spellcheck="false"></div>
+        <p class="field-hint" id="waFmtHint">Yazıyı seçip düğmeye basın; biçim burada ve WhatsApp'ta aynı görünür.</p>
+        <div class="confirm-actions">
+            <button class="btn secondary" id="waCancel" type="button">Vazgeç</button>
+            <button class="btn" id="waSend" type="submit">WhatsApp'ta aç</button>
+        </div>
+    </form>
+</div>
+
+@* ---------- Hesap ekstresi (PDF / Resim): dönem seçimi (HTML: #stmtModal) ---------- *@
+<div class="confirm-modal" id="stmtImgModal"><div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="stmtImgTitle" style="max-width:380px;">
+    <h2 id="stmtImgTitle">Hesap Ekstresi (Resim)</h2>
+    <p class="field-hint">Ekstreye hangi dönemin hareketleri yazılsın?</p>
+    <div class="stmt-opts">
+        <label><input type="radio" name="stmtImgRange" value="7d"> Son 7 gün</label>
+        <label><input type="radio" name="stmtImgRange" value="1" checked> Son 1 ay</label>
+        <label><input type="radio" name="stmtImgRange" value="3"> Son 3 ay</label>
+        <label><input type="radio" name="stmtImgRange" value="6"> Son 6 ay</label>
+        <label><input type="radio" name="stmtImgRange" value="12"> Son 12 ay</label>
+        <label><input type="radio" name="stmtImgRange" value="custom"> Özel tarih aralığı</label>
+        <div class="stmt-custom" id="stmtImgCustom"><input type="date" id="stmtImgFrom" aria-label="Başlangıç"> <span>–</span> <input type="date" id="stmtImgTo" aria-label="Bitiş"></div>
+        <label><input type="radio" name="stmtImgRange" value="all"> Tüm zamanlar</label>
+        <label id="stmtImgSelOpt"><input type="radio" name="stmtImgRange" value="sel"> Seçili kayıtlar (<span id="stmtImgSelCnt">0</span>)</label>
+    </div>
+    <p class="pm-error" id="stmtImgWarn" role="alert"></p>
+    <div class="confirm-actions"><button type="button" class="btn secondary" id="stmtImgCancel">Vazgeç</button><button type="button" class="btn" id="stmtImgGo">JPG oluştur</button></div>
+</div></div>
+
+@* ---------- Müşteriyi birleştir (HTML: #mergeModal) ---------- *@
+<div class="confirm-modal" id="mergeModal" data-name="@c.Name" data-recs="@full.Records.Count" data-pays="@full.Payments.Count">
+    <form class="confirm-card pay-card order-card" id="mergeForm" method="post" asp-action="Merge" asp-route-id="@c.Id" role="dialog" aria-modal="true" aria-labelledby="mergeTitle" novalidate>
+        <div class="pay-head"><h2 id="mergeTitle">Müşteriyi birleştir</h2><button type="button" class="x-close" id="mergeX" aria-label="Kapat">✕</button></div>
+        <p class="pay-cust">@c.Name → ?</p>
+        <p class="field-hint" style="margin:0 0 6px;">Bu müşterinin bütün siparişleri, borçları ve ödemeleri aşağıda seçtiğiniz müşteriye taşınır; bu müşteri kaydı çöp kutusuna taşınır.</p>
+        <div class="field"><label for="mergeTo">Birleştirilecek müşteri</label><input type="text" id="mergeTo" name="target" list="mergeToList" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;" placeholder="Seçin / yazın"><datalist id="mergeToList"></datalist></div>
+        <p class="pm-error" id="mergeErr" role="alert"></p>
+        <div class="confirm-actions"><button type="button" class="btn secondary" id="mergeCancel">Vazgeç</button><button type="submit" class="btn">Birleştir</button></div>
+    </form>
+</div>
 
 @* ---------- Kolaj önizleme (HTML: #collagePrev) ---------- *@
 <div class="confirm-modal" id="collagePrev" data-name="@c.Name" data-phone="@Fmt.WaPhone(c.Phone)"><div class="confirm-card" role="dialog" aria-label="Kolaj önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;">
@@ -510,9 +569,301 @@
                 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && md.classList.contains('open') && !document.querySelector('#mtAskModal.open')) close(); });
             })();
             // ⋯ İşlemler menüsü
+            // HTML'deki gibi kayarak açılır/kapanır (site.css .more-menu.in/.out); bir seçenek seçilince kapanır
             var mb = $('custMoreBtn'), mm = $('custMoreMenu');
-            mb.addEventListener('click', function (e) { e.stopPropagation(); mm.hidden = !mm.hidden; });
-            document.addEventListener('click', function (e) { if (!mm.contains(e.target)) mm.hidden = true; });
+            var mmOpen = function () { return !mm.hidden && !mm.classList.contains('out'); };
+            function mmShow() { mm.classList.remove('out', 'in'); mm.hidden = false; void mm.offsetWidth; mm.classList.add('in'); }
+            function mmHide() {
+                if (!mmOpen()) return;
+                mm.classList.remove('in'); mm.classList.add('out');
+                setTimeout(function () { if (mm.classList.contains('out')) { mm.hidden = true; mm.classList.remove('out'); } }, 180);
+            }
+            mb.addEventListener('click', function (e) { e.stopPropagation(); mmOpen() ? mmHide() : mmShow(); });
+            mm.addEventListener('click', function (e) { if (e.target.closest('a, button')) mmHide(); });
+            document.addEventListener('click', function (e) { if (!mm.contains(e.target)) mmHide(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mmOpen()) { mmHide(); mb.focus(); } });
+            // ---- Hesap ekstresi (PDF / Resim .JPG): dönem seçilir; PDF bu sayfada yazdırılır, JPG resme çizilir ----
+            (function () {
+                var md = $('stmtImgModal'), warn = $('stmtImgWarn'), cust = $('stmtImgCustom');
+                var radios = md.querySelectorAll('input[name="stmtImgRange"]');
+                var pick = function (v) { md.querySelector('input[name="stmtImgRange"][value="' + v + '"]').checked = true; cust.classList.toggle('on', v === 'custom'); };
+                var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+                function close() { md.classList.remove('open'); }
+                // "Seçili kayıtlar": açık olan listedeki (Sipariş geçmişi ya da Hesap hareketleri) işaretli kayıtlar
+                function stmtSelKeys() {
+                    var list = $('cariSubView').classList.contains('active') ? $('historyList') : $('recordsList');
+                    return Array.prototype.map.call(list.querySelectorAll('.hsel-box:checked'), function (b) { return b.dataset.key; });
+                }
+                // mode: 'pdf' → yazdır / PDF kaydet penceresi bu sayfada açılır · 'img' → JPG çizilir
+                function open(mode) {
+                    md.dataset.mode = mode;
+                    $('stmtImgTitle').textContent = mode === 'pdf' ? 'Hesap Ekstresi' : 'Hesap Ekstresi (Resim)';
+                    $('stmtImgGo').textContent = mode === 'pdf' ? 'PDF oluştur' : 'JPG oluştur';
+                    var n = stmtSelKeys().length;
+                    $('stmtImgSelCnt').textContent = n;   // seçenek her zaman görünür; seçim yoksa (0) uyarı verir
+                    warn.textContent = '';
+                    var cur = md.querySelector('input[name="stmtImgRange"]:checked');
+                    pick(n ? 'sel' : (!cur || cur.value === 'sel' ? '1' : cur.value));
+                    md.classList.add('open');
+                }
+                $('stmtImgOpen').addEventListener('click', function () { open('img'); });
+                window.mtStmtPdf = function () { open('pdf'); };
+                radios.forEach(function (r) { r.addEventListener('change', function () { warn.textContent = ''; cust.classList.toggle('on', r.value === 'custom'); }); });
+                $('stmtImgCancel').addEventListener('click', close);
+                md.addEventListener('click', function (e) { if (e.target === md) close(); });
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && md.classList.contains('open')) close(); });
+                $('stmtImgGo').addEventListener('click', async function () {
+                    var k = (md.querySelector('input[name="stmtImgRange"]:checked') || {}).value || '1';
+                    var q = '', label = '';
+                    if (k === 'sel') {
+                        var keys = stmtSelKeys(); if (!keys.length) { warn.textContent = 'Seçili kayıt yok. Önce ' + ($('cariSubView').classList.contains('active') ? 'Hesap hareketleri' : 'Sipariş geçmişi') + ' listesinden kayıtları işaretleyin.'; return; }
+                        q = 'sel=' + encodeURIComponent(keys.join(',')); label = 'Seçili kayıtlar (' + keys.length + ')';
+                    } else if (k === 'custom') {
+                        var f = $('stmtImgFrom').value, t = $('stmtImgTo').value;
+                        if (!f) { warn.textContent = 'Başlangıç tarihini seçin.'; return; }
+                        if (t && f > t) { var x = f; f = t; t = x; }
+                        q = 'from=' + f + (t ? '&to=' + t : '');
+                        var tr = function (s) { return s.split('-').reverse().join('.'); };
+                        label = tr(f) + ' – ' + (t ? tr(t) : 'bugün');
+                    } else if (k !== 'all') {
+                        var d = new Date(); if (k === '7d') d.setDate(d.getDate() - 7); else d.setMonth(d.getMonth() - parseInt(k, 10));
+                        q = 'from=' + ymd(d);
+                        label = md.querySelector('input[name="stmtImgRange"][value="' + k + '"]').parentNode.textContent.trim();
+                    } else label = 'Tüm zamanlar';
+                    var btn = this; btn.disabled = true;
+                    try {
+                        var res = await fetch('@Url.Action("StatementData", new { id = c.Id })' + (q ? '?' + q : ''), { credentials: 'same-origin' });
+                        if (!res.ok) throw 0;
+                        var data = await res.json();
+                        if (!data.rows || !data.rows.length) { warn.textContent = k === 'sel' ? 'Seçili kayıt yok.' : 'Seçilen dönemde bu müşteriye ait işlem yok. Daha geniş bir dönem seçin.'; return; }
+                        close();
+                        if (md.dataset.mode === 'pdf') printStatement(k === 'all' ? 'all=true' : q, btn);
+                        else { data.label = label; data.sel = k === 'sel'; drawStatementImage(data); }
+                    } catch (e) { warn.textContent = md.dataset.mode === 'pdf' ? 'Ekstre hazırlanamadı. Yeniden deneyin.' : 'Resim oluşturulamadı. Yeniden deneyin.'; }
+                    finally { btn.disabled = false; }
+                });
+            })();
+            // ---- WhatsApp ile hesap özeti: kart açılır, numara ve mesaj düzenlenip WhatsApp'ta açılır ----
+            (function () {
+                var md = $('waModal'), form = $('waForm'), ph = $('waPhone'), tx = $('waText');
+                function waNum(raw) {   // 0532 111 22 33 → 905321112233 (Fmt.WaPhone ile aynı)
+                    var d = String(raw || '').replace(/\D/g, '');
+                    if (d.indexOf('00') === 0) d = d.slice(2);
+                    if (d.indexOf('0') === 0) d = '90' + d.slice(1); else if (d.length === 10 && d.indexOf('5') === 0) d = '90' + d;
+                    return d.length >= 11 ? d : '';
+                }
+                function hint() { var p = waNum(ph.value); $('waPhoneHint').textContent = p ? 'Mesaj +' + p + ' numarasına açılacak.' : 'Numara yoksa WhatsApp açılınca kişiyi kendiniz seçersiniz.'; }
+                function close() { md.classList.remove('open'); }
+                document.querySelectorAll('[data-wa-open]').forEach(function (b) {
+                    b.addEventListener('click', function () {
+                        form.reset(); hint();   // her açılışta hazır mesaj baştan gelir
+                        md.classList.add('open');
+                        setTimeout(function () { setText($('waSrc').value, 0, 0, true); undo = []; redo = []; tx.focus(); setSel(0, 0); tx.scrollTop = 0; }, 50);
+                    });
+                });
+                ph.addEventListener('input', hint);
+
+                // ===== Biçimli mesaj düzenleyici =====
+                // Asıl veri düz metindir (WhatsApp'a giden). Her değişiklikte metin yeniden çizilir:
+                // *kalın* _italik_ ~üstü çizili~ — işaretler soluk görünür, aradaki yazı biçimlenir. Karakterler birebir korunur,
+                // böylece imleç konumu metindeki sırayla (offset) taşınır.
+                var TAG = { '*': 'b', '_': 'i', '~': 's' };
+                var FMT = /(^|[^\p{L}\p{N}])([*_~])(?!\s)([^\n]*?[^\s])\2(?![\p{L}\p{N}])/u;
+                function esc(s) { return s.replace(/[&<>]/g, function (c) { return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'; }); }
+                function fmtLine(s) {
+                    var out = '', m;
+                    while ((m = FMT.exec(s))) {
+                        var i = m.index + m[1].length, t = TAG[m[2]];
+                        out += esc(s.slice(0, i)) + '<span class="wm">' + m[2] + '</span><' + t + '>' + fmtLine(m[3]) + '</' + t + '><span class="wm">' + m[2] + '</span>';
+                        s = s.slice(i + m[3].length + 2);
+                    }
+                    return out + esc(s);
+                }
+                // DOM → düz metin (tarayıcının Enter ile eklediği div/br de satır sonu sayılır; sondaki yardımcı br sayılmaz)
+                function textOf(node) {
+                    var s = '';
+                    (function walk(n) {
+                        n.childNodes.forEach(function (c) {
+                            if (c.nodeType === 3) s += c.nodeValue;
+                            else if (c.nodeName === 'BR') { if (!c.hasAttribute('data-end')) s += '\n'; }
+                            else if (c.nodeType === 1 || c.nodeType === 11) {
+                                if ((c.nodeName === 'DIV' || c.nodeName === 'P') && s && s.slice(-1) !== '\n') s += '\n';
+                                walk(c);
+                            }
+                        });
+                    })(node);
+                    return s;
+                }
+                function getText() { return textOf(tx); }
+                function offsetOf(node, off) {
+                    var r = document.createRange(); r.selectNodeContents(tx);
+                    try { r.setEnd(node, off); } catch (e) { return getText().length; }
+                    return textOf(r.cloneContents()).length;
+                }
+                function getSel() {
+                    var s = window.getSelection();
+                    if (!s.rangeCount || !tx.contains(s.anchorNode)) { var n = getText().length; return [n, n]; }
+                    var r = s.getRangeAt(0);
+                    return [offsetOf(r.startContainer, r.startOffset), offsetOf(r.endContainer, r.endOffset)];
+                }
+                function pointAt(pos) {   // metindeki sıra → (metin düğümü, konum)
+                    var w = document.createTreeWalker(tx, NodeFilter.SHOW_TEXT), n, last = null;
+                    while ((n = w.nextNode())) {
+                        if (pos <= n.nodeValue.length) return [n, pos];
+                        pos -= n.nodeValue.length; last = n;
+                    }
+                    return last ? [last, last.nodeValue.length] : [tx, 0];
+                }
+                function setSel(a, b) {
+                    var p = pointAt(a), q = pointAt(b), r = document.createRange();
+                    r.setStart(p[0], p[1]); r.setEnd(q[0], q[1]);
+                    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+                }
+                function render(v) { tx.innerHTML = v.split('\n').map(fmtLine).join('\n') + '<br data-end>'; }
+                // Geri al / yinele: yeniden çizim tarayıcının kendi geri alma kaydını sildiği için burada tutulur
+                var undo = [], redo = [], lastPush = 0;
+                function setText(v, a, b, noHist) {
+                    var old = getText();
+                    if (!noHist && v !== old) {
+                        var now = Date.now();
+                        if (now - lastPush > 800 || !undo.length) undo.push({ v: old, s: getSel() });
+                        lastPush = now; redo = [];
+                        if (undo.length > 200) undo.shift();
+                    }
+                    render(v); setSel(a, b);
+                }
+                function edit(ins, a, b) {   // [a,b) aralığını ins ile değiştir, imleç sonuna
+                    var v = getText();
+                    setText(v.slice(0, a) + ins + v.slice(b), a + ins.length, a + ins.length);
+                }
+                function step(from, to) {
+                    if (!from.length) return;
+                    to.push({ v: getText(), s: getSel() });
+                    var x = from.pop(); render(x.v); setSel(x.s[0], x.s[1]); lastPush = 0;
+                }
+                // Enter, yapıştırma ve geri al tarayıcıya bırakılmaz: düz metin üzerinde yapılır
+                tx.addEventListener('beforeinput', function (e) {
+                    var t = e.inputType, s;
+                    if (t === 'insertParagraph' || t === 'insertLineBreak') { e.preventDefault(); s = getSel(); edit('\n', s[0], s[1]); }
+                    else if (t === 'insertFromPaste' || t === 'insertFromDrop') {
+                        e.preventDefault(); s = getSel();
+                        var p = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || '';
+                        edit(p.replace(/\r\n?/g, '\n'), s[0], s[1]);
+                    }
+                    else if (t === 'historyUndo') { e.preventDefault(); step(undo, redo); }
+                    else if (t === 'historyRedo') { e.preventDefault(); step(redo, undo); }
+                    else if (t === 'formatBold' || t === 'formatItalic' || t === 'formatUnderline' || t === 'formatStrikeThrough') e.preventDefault();
+                    else if (!e.isComposing) {   // yazma/silme tarayıcıda yapılır; önceki hal geri alma için saklanır
+                        var now = Date.now();
+                        if (now - lastPush > 800 || !undo.length) { undo.push({ v: getText(), s: getSel() }); if (undo.length > 200) undo.shift(); }
+                        lastPush = now; redo = [];
+                    }
+                });
+                tx.addEventListener('paste', function (e) {   // beforeinput desteklenmezse
+                    if (e.defaultPrevented) return;
+                    e.preventDefault(); var s = getSel();
+                    edit(((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r\n?/g, '\n'), s[0], s[1]);
+                });
+                function redraw() { var s = getSel(), v = getText(); render(v); setSel(s[0], s[1]); }
+                tx.addEventListener('input', function (e) { if (!e.isComposing) redraw(); });
+                tx.addEventListener('compositionend', redraw);
+
+                // Yazı biçimi: seçili yazıyı WhatsApp işaretleriyle sarar (zaten sarılıysa kaldırır).
+                // İşaret yazıya bitişik olmalı: baştaki/sondaki boşluklar dışarıda bırakılır; birden çok satır seçildiyse her satır ayrı sarılır.
+                function mark(m) {
+                    tx.focus(); lastPush = 0;   // her biçimlendirme ayrı geri alınabilsin
+                    var v = getText(), s = getSel(), a = s[0], b = s[1];
+                    if (a === b) {   // seçim yok: işaret çifti eklenir, imleç arasına konur
+                        setText(v.slice(0, a) + m + m + v.slice(b), a + 1, a + 1);
+                    } else if (v.slice(a - 1, a) === m && v.slice(b, b + 1) === m) {   // işaretler seçimin hemen dışında → kaldır
+                        setText(v.slice(0, a - 1) + v.slice(a, b) + v.slice(b + 1), a - 1, b - 1);
+                    } else {
+                        var sel = v.slice(a, b);
+                        var wrapped = sel.length > 1 && sel[0] === m && sel[sel.length - 1] === m;
+                        var out = sel.split('\n').map(function (line) {
+                            var x = /^(\s*)(.*?)(\s*)$/.exec(line);
+                            if (!x[2]) return line;
+                            var t = x[2];
+                            if (wrapped) t = t.charAt(0) === m && t.charAt(t.length - 1) === m && t.length > 1 ? t.slice(1, -1) : t;
+                            else t = m + t + m;
+                            return x[1] + t + x[3];
+                        }).join('\n');
+                        setText(v.slice(0, a) + out + v.slice(b), a, a + out.length);
+                    }
+                    lastPush = 0;
+                }
+                md.querySelectorAll('[data-wa-mark]').forEach(function (b) {
+                    b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // seçim kaybolmasın
+                    b.addEventListener('click', function () { mark(b.dataset.waMark); });
+                });
+                tx.addEventListener('keydown', function (e) {
+                    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+                    var k = e.key.toLowerCase(), m = null;
+                    if (k === 'b' && !e.shiftKey) m = '*'; else if (k === 'i' && !e.shiftKey) m = '_'; else if (k === 'x' && e.shiftKey) m = '~';
+                    else if (k === 'u' && !e.shiftKey) { e.preventDefault(); return; }   // altı çizili WhatsApp'ta yok
+                    else if (k === 'z' && !e.shiftKey) { e.preventDefault(); step(undo, redo); return; }
+                    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); step(redo, undo); return; }
+                    if (m) { e.preventDefault(); mark(m); }
+                });
+                $('waCancel').addEventListener('click', close);
+                md.addEventListener('click', function (e) { if (e.target === md) close(); });
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && md.classList.contains('open')) close(); });
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var w = null;
+                    try { w = window.open('https://wa.me/' + waNum(ph.value) + '?text=' + encodeURIComponent(getText()), '_blank'); } catch (x) { w = null; }
+                    if (!w) { toast('WhatsApp açılamadı. Açılır pencere engelini kaldırın.'); return; }
+                    // Girilen yeni numara müşteriye kaydedilir (sayfa yenilenmeden)
+                    var typed = ph.value.trim();
+                    if (typed && typed !== ph.defaultValue) {
+                        fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                            .then(function (r) { return r.ok ? r.json() : null; })
+                            .then(function (d) { if (d && d.ok && d.phone) { ph.defaultValue = d.phone; $('activeCustPhone').textContent = 'Tel: ' + d.phone; } })
+                            .catch(function () { });
+                    }
+                    close();
+                });
+            })();
+            // ---- Müşteriyi birleştir: kayıtlar seçilen müşteriye taşınır, sonra onun sayfası açılır ----
+            (function () {
+                var md = $('mergeModal'), form = $('mergeForm'), inp = $('mergeTo'), err = $('mergeErr'), names = [];
+                function close() { md.classList.remove('open'); }
+                $('mergeOpen').addEventListener('click', async function () {
+                    form.reset(); err.textContent = '';
+                    md.classList.add('open'); setTimeout(function () { inp.focus(); }, 30);
+                    try {
+                        var res = await fetch('@Url.Action("Names")', { credentials: 'same-origin' });
+                        if (!res.ok) throw 0;
+                        names = (await res.json()).filter(function (x) { return x.id !== @c.Id; }).map(function (x) { return x.name; })
+                            .sort(function (a, b) { return a.localeCompare(b, 'tr'); });
+                        var dl = $('mergeToList'); dl.innerHTML = '';
+                        names.forEach(function (n) { var o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+                    } catch (e) { err.textContent = 'Müşteri listesi alınamadı.'; }
+                });
+                $('mergeX').addEventListener('click', close);
+                $('mergeCancel').addEventListener('click', close);
+                md.addEventListener('mousedown', function (e) { if (e.target === md) close(); });
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && md.classList.contains('open') && !document.querySelector('#mtAskModal.open')) close(); });
+                inp.addEventListener('input', function () { var up = inp.value.toLocaleUpperCase('tr-TR'); if (up !== inp.value) inp.value = up; err.textContent = ''; });
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var typed = inp.value.trim().toLocaleUpperCase('tr-TR');
+                    var dst = names.filter(function (n) { return n.toLocaleUpperCase('tr-TR') === typed; })[0];
+                    if (!dst) { err.textContent = typed ? 'Bu isimde başka bir müşteri yok. Listeden seçin.' : 'Lütfen birleştirilecek müşteriyi seçin.'; inp.focus(); return; }
+                    mtAsk('"' + md.dataset.name + '" müşterisinin ' + md.dataset.recs + ' kaydı ve ' + md.dataset.pays + ' ödemesi "' + dst + '" müşterisine taşınacak. Onaylıyor musunuz?', {
+                        okLabel: 'Birleştir', cancelLabel: 'Vazgeç', onOk: async function () {
+                            var sb = form.querySelector('button[type="submit"]'); sb.disabled = true;
+                            try {
+                                var res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                                if (!res.ok) throw 0;
+                                var d = await res.json();
+                                if (!d.ok) { err.textContent = d.msg; sb.disabled = false; return; }
+                                location.href = d.url;   // bu müşteri artık yok: birleştirilen müşterinin sayfası açılır
+                            } catch (x) { err.textContent = 'Birleştirilemedi. Yeniden deneyin.'; sb.disabled = false; }
+                        }
+                    });
+                });
+            })();
             // Anlık arama (virgülle birden fazla terim)
             // Sonuç yoksa boş durum kutusunda "Sonuç bulunamadı" (yalnız dönem seçiliyse "Bu dönemde hareket yok")
             function filter(inp, list, extra, noteId, perOnly) {
@@ -587,9 +938,21 @@
             // PDF: ekstre görünmez bir çerçevede hazırlanır, aynı sayfada yazdırma penceresi açılır (yeni sekme yok)
             $('histSelPdf').addEventListener('click', function () {
                 var k = histKeys(); if (!k.length) return;
-                var fr = $('stmtFrame'), btn = this; btn.disabled = true;
+                printStatement('sel=' + encodeURIComponent(k.join(',')), this);
+            });
+            // Hesap ekstresi / PDF: yeni sekme açılmaz, yazdır / PDF kaydet penceresi bu sayfada açılır
+            document.querySelectorAll('[data-stmt-print]').forEach(function (a) {
+                a.addEventListener('click', function (e) {
+                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;   // Ctrl+tık: istenirse yine yeni sekmede açılır
+                    e.preventDefault(); window.mtStmtPdf();   // önce dönem seçtiren kart açılır
+                });
+            });
+            function printStatement(q, btn) {
+                var fr = $('stmtFrame');
+                if (btn.dataset.busy) return;
+                btn.dataset.busy = '1'; btn.disabled = true;
                 fr.onload = function () {
-                    fr.onload = null; btn.disabled = false;
+                    fr.onload = null; btn.disabled = false; delete btn.dataset.busy;
                     var old = document.title;
                     try { document.title = fr.contentDocument.title; } catch (e) { }   // PDF dosya adı bu başlıktan gelir
                     toast('Yazdır penceresinde "Hedef: PDF olarak kaydet" seçerek PDF alabilirsiniz.');
@@ -598,8 +961,8 @@
                         document.title = old;
                     }, 60);
                 };
-                fr.src = stmtBase + '?embed=1&sel=' + encodeURIComponent(k.join(',')) + '&_=' + Date.now();
-            });
+                fr.src = stmtBase + '?embed=1' + (q ? '&' + q : '') + '&_=' + Date.now();
+            }
             $('histSelDel').addEventListener('click', function () {
                 var k = histKeys(); if (!k.length) return;
                 var nPay = k.filter(function (s) { return s.indexOf('payment:') === 0; }).length, nRec = k.length - nPay, parts = [];
@@ -641,7 +1004,7 @@
                 g.textAlign = 'left'; g.fillStyle = ink; g.font = '700 22px ' + F;
                 g.fillText(d.name + (d.code ? '  ·  ' + d.code : ''), pad, 122);
                 g.font = '500 15px ' + F; g.fillStyle = soft;
-                g.fillText([d.phone ? 'Tel: ' + d.phone : '', 'Seçili kayıtlar (' + rows.length + ')'].filter(Boolean).join('   ·   '), pad, 148);
+                g.fillText([d.phone ? 'Tel: ' + d.phone : '', d.label || 'Seçili kayıtlar (' + rows.length + ')'].filter(Boolean).join('   ·   '), pad, 148);
                 var cx = { date: pad, desc: pad + 110, debt: W - pad - 300, pay: W - pad - 150, bal: W - pad };
                 var y = headH;
                 g.fillStyle = '#F4F1E8'; g.fillRect(pad - 8, y, W - 2 * pad + 16, 36);
@@ -662,7 +1025,7 @@
                     y += rowH;
                 });
                 g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(pad - 8, y + 4); g.lineTo(W - pad + 8, y + 4); g.stroke();
-                y += 34; g.font = '700 17px ' + F; g.textAlign = 'left'; g.fillStyle = ink; g.fillText('Seçilenlerin toplamı', cx.date, y);
+                y += 34; g.font = '700 17px ' + F; g.textAlign = 'left'; g.fillStyle = ink; g.fillText(d.sel === false ? 'Dönem toplamı' : 'Seçilenlerin toplamı', cx.date, y);
                 g.textAlign = 'right'; g.fillStyle = red; g.fillText(money(tD), cx.debt, y); g.fillStyle = teal; g.fillText(money(tP), cx.pay, y); g.fillStyle = ink; g.fillText(money(tR), cx.bal, y);
                 g.font = '500 12px ' + F; g.fillStyle = soft; g.textAlign = 'left'; g.fillText('Tutarlar ABD doları ($) cinsindendir.', pad, H - 18);
                 cv.toBlob(function (blob) {
