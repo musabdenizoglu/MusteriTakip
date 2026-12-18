@@ -1,0 +1,191 @@
+/* ============================================================
+   mobile.css — telefon düzeltmeleri
+   _Layout ve _PortalLayout içinde EN SON yüklenir.
+   Kurallar yalnızca @media (max-width:760px) / (max-width:480px) içindedir:
+   masaüstü (761px ve üstü) görünümüne hiçbir etkisi yoktur.
+   site.css'e dokunulmaz; oradaki mobil kuralların MVC'ye uymayanları burada düzeltilir.
+   Seçicilerdeki "#mainScreen#mainScreen" bilerek çift yazıldı: site.css'teki
+   "html:not(.zz)… body #x" türü güçlü seçicileri tek satırla geçmek için.
+   ============================================================ */
+
+@media (max-width:760px){
+
+  /* ---------- 1. Alt menü (m-tabbar) ----------
+     site.css ".m-tabbar button" için yazılmış; MVC'de öğeler <a>. Aynı görünümü <a>'ya ver. */
+  html body .m-tabbar a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:44px; padding:4px 0; font:inherit; font-size:.68rem; font-weight:600; line-height:1.15; color:var(--ink-soft); text-decoration:none; text-align:center; -webkit-tap-highlight-color:transparent;}
+  html body .m-tabbar a.on{color:var(--teal-dark);}
+  html body .m-tabbar a svg{flex:none;}
+  html body .m-tabbar a.mt-order{color:#2B2100;}
+  :root[data-theme="dark"] body .m-tabbar a.on{color:var(--teal);}
+
+  /* ---------- 2. Özet kutuları (ana sayfa #monthCard, Kasa, müşteri bakiyeleri) ----------
+     Rakamlar kutudan taşıyordu: telefonda 2 sütun, 480px altında tek sütun. */
+  html body #mainScreen#mainScreen #monthCard .month-grid,
+  html body #mainScreen#mainScreen .kasa-stats{grid-template-columns:repeat(2, minmax(0,1fr)) !important;}
+  html body #mainScreen#mainScreen #monthCard .m-stat b,
+  html body #mainScreen#mainScreen .kasa-stat .amount{font-size:1.02rem !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  html body #mainScreen#mainScreen .kasa-stat .label,
+  html body #mainScreen#mainScreen #monthCard .m-lbl{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  html body #mainScreen#mainScreen .kasa-stat .sub{white-space:normal; overflow-wrap:anywhere;}
+
+  /* ---------- 3. Arama / filtre çubukları: alt satıra geçsin, tam genişlik ---------- */
+  html body #mainScreen#mainScreen .hist-selbar{flex-wrap:wrap !important; row-gap:8px;}
+  html body #mainScreen#mainScreen .hist-selbar .hs-filter{flex:1 1 100% !important; flex-wrap:wrap !important; gap:8px !important; margin-left:0 !important; min-width:0;}
+  html body #mainScreen#mainScreen .hist-selbar .hs-filter > *{flex:1 1 140px !important; min-width:0 !important; margin:0 !important;}
+  html body #mainScreen#mainScreen .hist-selbar .hs-filter :is(input, select){width:100% !important; max-width:none !important;}
+  html body #mainScreen#mainScreen .cust-sort-row{flex-wrap:wrap !important; gap:8px !important;}
+  html body #mainScreen#mainScreen .cust-sort-row > :is(input, select){flex:1 1 100% !important; width:100% !important; min-width:0 !important; margin:0 !important;}
+  /* Başlıktaki düğme grupları sağa yaslı ve tek satırdı: taşan düğmeler sola, ekran dışına itiliyordu */
+  html body #mainScreen#mainScreen :is(.records-head, .rec-btns, [class*="-head-btns"]){flex-wrap:wrap !important;}
+  html body #mainScreen#mainScreen [class*="-head-btns"]{justify-content:flex-start !important; max-width:100%; min-width:0;}
+
+  /* ---------- 4. Müşteriler listesi: isim sütunu kalan yeri alsın ---------- */
+  html body #mainScreen#mainScreen #custList > li{grid-template-columns:minmax(0,1fr) auto auto !important;}
+
+  /* ---------- 5. Formlar: tek sütun, en az 16px yazı (iOS yakınlaştırmasın) ---------- */
+  html body :is(#mainScreen, .confirm-modal, .lock-screen) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]), select, textarea){font-size:16px !important; max-width:100%;}
+  html body :is(#mainScreen, .confirm-modal) .pm-grid{grid-template-columns:minmax(0,1fr) !important;}
+  html body :is(#mainScreen, .confirm-modal) .pm-grid > *{grid-column:1 / -1 !important;}
+  html body :is(#mainScreen, .confirm-modal) .wrow{flex-wrap:wrap !important;}
+  html body :is(#mainScreen, .confirm-modal) .wrow > .wcell{flex:1 1 100% !important; width:100% !important; max-width:none !important; min-width:0 !important;}
+  html body :is(#mainScreen, .confirm-modal) .wrow > .wcell :is(input, select, .unit-in){width:100% !important;}
+  html body :is(#mainScreen, .confirm-modal) .wrow > .wsep{display:none !important;}
+  html body :is(#mainScreen, .confirm-modal) .exp-side{flex-direction:column !important; align-items:stretch !important;}
+  html body :is(#mainScreen, .confirm-modal) .exp-side > *{width:100% !important; max-width:none !important; flex:1 1 auto !important;}
+  html body :is(#mainScreen, .confirm-modal) .exp-quick-tag{flex-wrap:wrap !important;}
+  html body :is(#mainScreen, .confirm-modal) .exp-quick-tag > input[type=text]{flex:1 1 0 !important; min-width:0 !important;}
+  html body :is(#mainScreen, .confirm-modal) .exp-quick-tag > input[type=date]{flex:1 1 100% !important; width:100% !important;}
+
+  /* ---------- 6. Dokunma hedefleri: düğmeler en az 44px ---------- */
+  html body :is(#mainScreen, .confirm-modal, .lock-screen) :is(.btn, .qa, button[type=submit], input[type=submit], .seg-tabs button){min-height:44px;}
+  html body :is(#mainScreen, .confirm-modal) :is(.row-actions button, .row-actions a, .mic-btn, .card-min, .x-close, .rx-x, .cl-edit){min-width:44px !important; min-height:44px !important; width:44px !important; height:44px !important; flex:0 0 44px !important;}
+  html body .confirm-modal .modal-close, html body .img-modal .modal-close{min-width:44px; min-height:44px;}
+
+  /* ---------- 7. Açılır pencereler: ekrana sığsın, üst çubuğun üstünde açılsın ----------
+     Üst çubuk (z-index 950) pencerenin (110) üstünde kalıyordu. */
+  html body .confirm-modal{z-index:1000 !important; padding-left:2.5vw !important; padding-right:2.5vw !important;}
+  html body .confirm-modal > .confirm-card{max-width:95vw !important; box-sizing:border-box;}
+  html body :is(.img-modal .modal-inner, .note-pop, .gs-pop, .more-menu, .fm-umenu){max-width:95vw !important; box-sizing:border-box;}
+  html.pt body #ptPreviewBar{left:8px; right:8px; bottom:8px; transform:none; max-width:none; border-radius:12px; font-size:.78rem; gap:8px; padding:8px 10px;}
+
+  /* ---------- 8. Gerçek tablolar: yatay kaydırma ---------- */
+  html body #mainScreen#mainScreen :is(.st-table, .yn-tbl, .month-table, .cp-table){display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  html body #mainScreen#mainScreen .tbl-scroll{max-width:100%; overflow-x:auto;}
+
+  /* ---------- 9. Satır listeleri (Kasa, Giderler, Sipariş geçmişi, Hesap hareketleri) ----------
+     Masaüstündeki sütunlu tablo düzeni korunur, liste yatay kayar.
+     Kurallar masaüstünde (1280px) hesaplanan stillerden üretildi; sütunlar telefona göre biraz daraltıldı. */
+  html body #mainScreen#mainScreen :is(#kasaScroll, .exp-list-card, .records:has(> #recordsList), .records:has(> #historyList)){overflow-x:auto !important; -webkit-overflow-scrolling:touch;}
+  html body #mainScreen#mainScreen :is(#kasaList, #kasaListHead, #expenseList, #expenseListHead, #recordsList, #recordsListHead, #historyList, #historyListHead){width:max-content !important; min-width:100% !important; max-width:none !important; box-sizing:border-box;}
+  html body #mainScreen#mainScreen :is(#kasaList, #expenseList, #recordsList, #historyList) .row-actions{gap:2px !important;}
+
+  /* #kasaList (/Kasa) */
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row{display:grid !important; grid-template-columns:40px 108px 84px 150px 200px 96px 150px 100px !important; padding:0 !important; border-left:0 !important; align-items:stretch !important; gap:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hsel{grid-column:1 !important; grid-row:1 !important; min-width:0 !important; padding:0 !important; margin:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .bd-wrap{grid-column:3 !important; grid-row:1 !important; flex:0 0 auto !important; flex-direction:row !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important; transform:none !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .bd-wrap > .badge{transform:matrix(0.88, 0, 0, 0.88, 0, 0) !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .cust{display:flex !important; grid-column:4 !important; grid-row:1 !important; min-width:0 !important; white-space:normal !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important; overflow:visible !important; line-height:18px !important; text-overflow:clip !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-kind{grid-column:6 !important; grid-row:1 !important; flex:0 0 auto !important; padding:0 12px !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-desc{display:flex !important; grid-column:5 !important; grid-row:1 !important; flex:0 0 auto !important; white-space:nowrap !important; font-size:14.4px !important; padding:6px 12px !important; border-left:1px solid var(--line) !important; text-overflow:ellipsis !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-desc > .desc-main{white-space:normal !important; overflow:visible !important; text-overflow:clip !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-date{display:flex !important; grid-column:2 !important; grid-row:1 !important; min-width:0 !important; padding:0 12px !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-amount{display:flex !important; grid-column:7 !important; grid-row:1 !important; flex-direction:column !important; min-width:0 !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:flex-start !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-amount > .amt-wrap{min-width:auto !important; justify-content:flex-start !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .row-actions{grid-column:8 !important; grid-row:1 !important; min-width:0 !important; padding:0 6px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hsel-cell:not(.hsel){grid-column:1 !important; grid-row:1 !important; flex:0 0 auto !important; min-width:0 !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .cust > .kind-tag{display:block !important; min-width:auto !important; white-space:normal !important; line-height:18px !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-kind > .kind-tag{margin:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-desc > .exp-note-k{display:block !important; min-width:auto !important; white-space:nowrap !important; font-size:14.4px !important; line-height:normal !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaList > .hist-row > .hist-desc > .desc-sub{white-space:normal !important; overflow:visible !important; text-overflow:clip !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaListHead{display:grid !important; position:static !important; grid-template-columns:40px 108px 84px 150px 200px 96px 150px 100px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 !important; align-items:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 12px !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+  html:not(.pt) body #mainScreen#mainScreen #kasaListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+
+  /* #expenseList (/Expenses) */
+  html:not(.pt) body #mainScreen#mainScreen #expenseList > .hist-row{display:grid !important; grid-template-columns:40px 108px 180px 160px 140px 100px !important; padding:0 !important; align-items:stretch !important; gap:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseList > .hist-row > .hsel{grid-column:1 !important; grid-row:1 !important; min-width:0 !important; padding:0 !important; margin:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseList > .hist-row > .hist-desc{display:flex !important; grid-column:3 !important; grid-row:1 !important; flex:0 0 auto !important; flex-direction:column !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:flex-start !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseList > .hist-row > .hist-desc > .exp-type-in{min-width:auto !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseList > .hist-row > .exp-note-col{display:flex !important; grid-column:4 !important; grid-row:1 !important; flex:0 0 auto !important; white-space:nowrap !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important; text-overflow:ellipsis !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseList > .hist-row > .hist-date{display:flex !important; grid-column:2 !important; grid-row:1 !important; min-width:0 !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseList > .hist-row > .hist-amount{grid-column:5 !important; grid-row:1 !important; min-width:0 !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:flex-start !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseList > .hist-row > .row-actions{grid-column:6 !important; grid-row:1 !important; min-width:0 !important; padding:0 6px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseListHead{display:grid !important; position:static !important; grid-template-columns:40px 108px 180px 160px 140px 100px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 12px !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+  html:not(.pt) body #mainScreen#mainScreen #expenseListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+
+  /* #historyList (müşteri sayfası) */
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row{display:grid !important; grid-template-columns:40px 94px 60px 104px 220px 94px 150px 100px !important; padding:0 !important; border-left:0 !important; align-items:stretch !important; gap:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hsel{grid-column:1 !important; grid-row:1 !important; min-width:0 !important; padding:0 !important; margin:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .bd-wrap{grid-column:3 !important; grid-row:1 !important; flex:0 0 auto !important; flex-direction:row !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important; transform:none !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .bd-wrap > .badge{transform:matrix(0.88, 0, 0, 0.88, 0, 0) !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-code{display:flex !important; grid-column:4 !important; grid-row:1 !important; flex:0 0 auto !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-code > .hc-in{min-width:auto !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-code > .hc-in > .mcode{min-width:auto !important; font-size:10.656px !important; margin:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-cust{grid-row:1 !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-kind{grid-column:6 !important; grid-row:1 !important; flex:0 0 auto !important; padding:0 12px !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-desc{display:flex !important; grid-column:5 !important; grid-row:1 !important; flex:0 0 auto !important; font-size:14.4px !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-date{display:flex !important; grid-column:2 !important; grid-row:1 !important; min-width:0 !important; padding:0 12px !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-amount{display:flex !important; grid-column:7 !important; grid-row:1 !important; flex-direction:column !important; min-width:0 !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:flex-start !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .hist-amount > .amt-wrap{min-width:auto !important; justify-content:flex-start !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyList > .hist-row > .row-actions{grid-column:8 !important; grid-row:1 !important; min-width:0 !important; padding:0 6px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyListHead{display:grid !important; position:static !important; grid-template-columns:40px 94px 60px 104px 220px 94px 150px 100px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 12px !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+  html:not(.pt) body #mainScreen#mainScreen #historyListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+
+  /* #recordsList (müşteri sayfası) */
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row{display:grid !important; grid-template-columns:40px 112px 114px 120px 200px 0 160px 150px !important; padding:0 !important; align-items:stretch !important; gap:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .hsel{grid-column:1 !important; grid-row:1 !important; min-width:0 !important; padding:0 !important; margin:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-date0{display:flex !important; grid-column:2 !important; grid-row:1 !important; flex:0 0 auto !important; min-width:0 !important; padding:0 12px !important; align-items:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .thumb{grid-column:3 !important; grid-row:1 !important; min-width:0 !important; font-size:28.8px !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .thumb > img{flex:0 0 auto !important; font-size:28.8px !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main{display:contents !important; grid-row:1 !important; flex:0 0 auto !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top{display:contents !important; flex:1 1 auto !important; flex-wrap:nowrap !important; min-width:0 !important; align-items:stretch !important; gap:14px !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model{display:contents !important; flex:7 1 0 !important; padding:0 12px 0 0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model > .mcode-col{display:flex !important; grid-column:4 !important; flex:0 0 112px !important; padding:0 12px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model > .mcode-col > .mcode{display:block !important; min-width:auto !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model > .model-body{grid-column:5 !important; padding:0 12px !important; align-items:flex-start !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model > .model-body > .model-line{grid-template-columns:76px 70px 24px !important; max-width:100% !important; justify-content:start !important; gap:normal 10px !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .kalip-info{grid-column:6 !important; flex:1 1 0 !important; flex-direction:column !important; padding:0 12px !important; text-align:center !important; justify-content:flex-start !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .date{display:none !important; flex:0 0 130px !important; flex-direction:column !important; padding:2px 14px !important; border-left:1px solid var(--line) !important; text-align:center !important; justify-content:center !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col{grid-column:7 !important; flex:0 0 170px !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; overflow:hidden !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col > .pc-in{justify-content:flex-start !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col > .pc-in > .price{justify-content:flex-start !important; align-items:flex-start !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .row-actions{grid-column:8 !important; flex:0 0 120px !important; padding:0 6px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsListHead{display:grid !important; position:static !important; grid-template-columns:40px 112px 114px 120px 200px 0 160px 150px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 12px !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+
+  /* #recordsList (müşteri portalı) */
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row{display:grid !important; grid-template-columns:40px 90px 114px 120px 200px 0 150px 0 220px !important; padding:0 !important; align-items:stretch !important; gap:0 !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .hsel-cell:not(.hsel){display:flex !important; grid-row:1 !important; min-width:0 !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-date0{grid-column:2 !important; grid-row:1 !important; overflow:hidden !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .thumb{grid-column:3 !important; grid-row:1 !important; min-width:0 !important; font-size:28.8px !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .thumb > img{flex:0 0 auto !important; font-size:28.8px !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main{display:contents !important; grid-row:1 !important; flex:0 0 auto !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top{display:contents !important; flex:1 1 auto !important; flex-wrap:nowrap !important; min-width:0 !important; align-items:stretch !important; gap:14px !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model{display:contents !important; flex:7 1 0 !important; padding:0 12px 0 0 !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model > .mcode-col{display:flex !important; grid-column:4 !important; flex:0 0 112px !important; padding:0 12px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model > .mcode-col > .mcode{display:block !important; min-width:auto !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model > .model-body{grid-column:5 !important; padding:0 12px !important; align-items:flex-start !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .model > .model-body > .model-line{grid-template-columns:158px 70px 24px !important; max-width:100% !important; justify-content:start !important; gap:normal 10px !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .kalip-info{grid-column:6 !important; flex:1 1 0 !important; flex-direction:column !important; padding:0 12px !important; text-align:center !important; justify-content:flex-start !important; align-items:center !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .date{display:none !important; flex:0 0 130px !important; flex-direction:column !important; padding:2px 14px !important; border-left:1px solid var(--line) !important; text-align:center !important; justify-content:center !important; align-items:center !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col{grid-column:7 !important; flex:0 0 170px !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important; overflow:hidden !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col > .pc-in{justify-content:flex-start !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col > .pc-in > .price{justify-content:flex-start !important; align-items:flex-start !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .row-actions{grid-column:8 !important; flex:0 0 96px !important; padding:0 6px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:center !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .pt-cell{grid-column:9 !important}
+  html.pt body #mainScreen#mainScreen #recordsListHead{display:grid !important; position:static !important; grid-template-columns:40px 90px 114px 120px 200px 0 150px 0 220px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
+  html.pt body #mainScreen#mainScreen #recordsListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 0 !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+  html.pt body #mainScreen#mainScreen #recordsListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+  html.pt body #mainScreen#mainScreen #recordsListHead > .pt-xh{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; text-align:center !important; justify-content:center !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+}
+
+@media (max-width:480px){
+  /* Özet kutuları tek sütun: rakam tam görünsün */
+  html body #mainScreen#mainScreen #monthCard .month-grid,
+  html body #mainScreen#mainScreen .kasa-stats{grid-template-columns:minmax(0,1fr) !important;}
+  html body #mainScreen#mainScreen #monthCard .m-stat b,
+  html body #mainScreen#mainScreen .kasa-stat .amount{font-size:1.2rem !important;}
+}

@@ -254,3 +254,20 @@ html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not
 #expSideCard .pay-head{box-sizing:border-box; min-height:56px; padding:8px 12px 8px 8px; border:1px solid var(--hd-line); border-radius:12px; background:linear-gradient(var(--tk-head, #F5F5F5), var(--tk-head2, #ECECEC)); box-shadow:0 2px 3px rgba(0,0,0,.08);}
 :root[data-theme="dark"] #expSideCard .pay-head{background:linear-gradient(var(--tk-head, #262B25), var(--tk-head2, #2C322B));}
 #expSideCard .exp-side-body #expenseForm{border-top:0; padding-top:0;}
+
+/* Giderler: dar masaüstünde (sol menü açıkken ekran 1536px altı) liste sütunları çöküyordu.
+   site.css'teki form genişliği kırılma noktaları (1200/1000px) sol menüsüz referans tasarıma göre yazılmış;
+   236px'lik menü hesaba katılmadığından form 460px kalıyor, Tür/Açıklama sütunlarına yer kalmıyordu (1280'de 16/22px).
+   Ekran genişliğine değil, form + liste alanının (.exp-split) gerçek genişliğine bakılır:
+   1240px'ten darsa form 340px'e iner, Tarih/Tutar sütunları sıkışır; Tür/Açıklama en az 90/120px kalır,
+   o da sığmazsa liste yatay kayar. 1240px ve üstünde (menü açık 1536px+) görünüm aynen korunur. */
+@media (min-width:761px){
+  .home-content.exp-mode #panelGiderler > .exp-split{container:expSplit / inline-size;}
+  @container expSplit (max-width:1239px){
+    html body:not(.zz):not(.zy) #panelGiderler .exp-split > .exp-left{flex-basis:340px !important;}
+    html body:not(.zz):not(.zy) #panelGiderler #expenseList .hist-row,
+    html body:not(.zz):not(.zy) #panelGiderler .col-head#expenseListHead{grid-template-columns:40px 104px minmax(90px,1.2fr) minmax(120px,1.6fr) 130px 84px !important;}
+    html body:not(.zz):not(.zy) #panelGiderler :is(#expenseList, #expenseListHead){min-width:568px;}
+    html body:not(.zz):not(.zy) #panelGiderler .exp-list-card{overflow-x:auto;}
+  }
+}
