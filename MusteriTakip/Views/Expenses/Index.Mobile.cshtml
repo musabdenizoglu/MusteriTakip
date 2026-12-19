@@ -1,0 +1,76 @@
+@model ExpensesVm
+@{
+    // Telefon sürümü: Giderler. Üstte açılır "Gider Ekle" kartı (masaüstündeki yan kartın aynısı: sayfa yenilenmeden kaydeder,
+    // ✎ Düzenle'de gider bu kartta düzenlenir), toplam, arama, gider kartları. Toplu seçim / silme masaüstü sürümünde.
+    Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
+    ViewData["Title"] = "Giderler";
+    var noRate = Model.Items.Count(e => LedgerService.ExpenseUsd(e) == null);
+    const string ExpIco = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7l6 6 4-4 8 8\"></path><path d=\"M15 17h6v-6\"></path></svg>";
+}
+<section class="mb-page" id="mbGiderler">
+    <div class="mb-seg">
+        <a asp-controller="Kasa" asp-action="Index">Hareketler</a>
+        <a class="on" asp-controller="Expenses" asp-action="Index" aria-current="page">Giderler</a>
+    </div>
+
+    <div class="mb-total" id="mbExpTotal" data-sync>
+        <span>Toplam Gider · @Model.Year.Label</span>
+        <b>@Fmt.Tl(Model.TotalTl)</b>
+        <small>@Fmt.Usd(Model.TotalUsd) · @Model.Items.Count gider@(noRate > 0 ? $" · {noRate} giderde kur girilmedi" : "")</small>
+    </div>
+
+    @* "Gider Ekle" kartı (data-inline-form): site.js kaydı arka planda yapar, kart boş hâline döner; düzenlemede kart açılır *@
+    <details class="mb-fold" id="mbExpFold">
+        <summary class="btn mb-btn">+ Gider Ekle</summary>
+        <div class="card exp-card mb-expcard" id="expSideCard" data-inline-form>
+            <div class="pay-head">
+                <h2><span class="qa-i k-red">@Html.Raw(ExpIco)</span> <span id="expSideTitle">Gider Ekle</span></h2>
+                <button type="button" class="x-close exp-edit-x" title="Düzenlemeden vazgeç" aria-label="Düzenlemeden vazgeç">✕</button>
+            </div>
+            <div class="exp-side-body">
+                <partial name="_ExpenseForm" model="Model" />
+            </div>
+        </div>
+    </details>
+
+    <h2 class="mb-h2">Giderler <span class="mb-count" id="mbExpCount" data-sync>@Model.Items.Count</span></h2>
+    <div class="mb-filter">
+        <input type="search" id="mbExpSearch" placeholder="Gider türü, açıklama, tarih…" aria-label="Ara" autocomplete="off"
+               data-mb-search data-list="expenseList" data-empty="mbExpEmpty">
+        @if (Model.Year.ClosedYear != null)
+        {<partial name="_YearSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "expYear" }' />}
+    </div>
+    @* Kimlik "expenseList": ✎ Düzenle'yi site.js yukarıdaki kartta açar *@
+    <div class="mb-list" id="expenseList" data-sync="html">
+        @foreach (var e in Model.Items)
+        {
+            var usd = LedgerService.ExpenseUsd(e);
+            var note = (e.Note ?? "").Trim();
+            var label = LedgerService.ExpenseLabel(e);
+            var s = (label + " " + note + " " + Fmt.Date(e.Date) + " " + e.Date.ToString("yyyy-MM-dd") + " gider").ToLower(Fmt.Tr);
+            <div class="mb-card mb-move mv-expense" data-rec="expense:@e.Id" data-s="@s" data-d="@e.Date.ToString("yyyy-MM-dd")">
+                <div class="mb-body">
+                    <div class="mb-l1">
+                        <span class="kind-tag k-gider">@label</span>
+                        <b class="mb-title"></b>
+                        <span class="mb-amt expense">@Fmt.Tl(e.Amount)</span>
+                    </div>
+                    <div class="mb-l2">
+                        <span class="mb-date">@Fmt.Date(e.Date)</span>
+                        @if (usd != null)
+                        {<span class="mb-amt-sub">@Fmt.Usd(usd)@(e.Rate > 0 ? " · kur " + Ui.Rate(e.Rate.Value) : "")</span>}
+                        else
+                        {<span class="mb-miss">kur girilmedi</span>}
+                    </div>
+                    @if (note != "")
+                    {<div class="mb-desc">@note</div>}
+                </div>
+                <div class="mb-acts">
+                    <button type="button" class="mb-act edit" data-modal data-href="@Url.Action("Edit", new { id = e.Id })" title="Düzenle" aria-label="Düzenle: @label, @Fmt.Date(e.Date)">✎</button>
+                    <form method="post" asp-action="Delete" asp-route-id="@e.Id" class="inline" data-confirm="Bu gider çöp kutusuna taşınsın mı?"><button class="mb-act del" type="submit" title="Sil" aria-label="Sil: @label, @Fmt.Date(e.Date)">✕</button></form>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="mb-empty" id="mbExpEmpty" data-none="Henüz gider yok. “+ Gider Ekle” ile ilk giderinizi ekleyin." hidden="@(Model.Items.Count > 0)">Henüz gider yok. “+ Gider Ekle” ile ilk giderinizi ekleyin.</div>
+</section>

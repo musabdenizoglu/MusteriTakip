@@ -46,7 +46,9 @@ public class AccessController : Controller
         ViewData["PreviewId"] = c.Id;
         ViewData["PreviewName"] = c.Name;
         ViewData["PreviewOff"] = !c.PortalEnabled || string.IsNullOrEmpty(c.PasswordHash);
-        return View("~/Views/Portal/Index.cshtml", PortalController.BuildVm(c, per, st.ShopName, tab, kind));
+        // Telefonda müşterinin mobil sayfası önizlenir (tam yol görünüm arama kuralından geçmediği için burada seçilir)
+        var engine = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Mvc.ViewEngines.ICompositeViewEngine>();
+        return View(MobileView.Pick(HttpContext, engine, "~/Views/Portal/Index.cshtml"), PortalController.BuildVm(c, per, st.ShopName, tab, kind));
     }
 
     // GET /Access/PreviewStatement/5?from=..&to=..&print=true

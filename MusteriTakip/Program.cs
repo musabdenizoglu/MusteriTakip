@@ -68,6 +68,8 @@ builder.Services.AddControllersWithViews(o =>
     // Tüm sayfalar yönetici girişi ister; PortalController müşteriye açık, AccountController [AllowAnonymous]
     o.Conventions.Add(new StaffOnlyConvention());
 });
+// Telefonda önce "Ad.Mobile.cshtml" aranır, yoksa normal sayfa açılır (Helpers/MobileView.cs)
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.Razor.RazorViewEngineOptions>(o => o.ViewLocationExpanders.Add(new MobileViewLocationExpander()));
 
 // Büyük resimli yedek dosyaları için istek boyutu sınırı
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 512L * 1024 * 1024);

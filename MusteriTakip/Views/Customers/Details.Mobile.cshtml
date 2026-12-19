@@ -1,0 +1,134 @@
+@model CustomerDetailsVm
+@{
+    // Telefon sürümü: Müşteri sayfası. Üstte müşteri kartı ve bakiye, sık işlemler (yeni sipariş, ödeme, borç, bilgileri düzenle),
+    // iki sekme: Siparişler / Hesap hareketleri (sayfa yenilenmeden geçilir, adres ?tab=cari ile hatırlanır).
+    // Kayıt, düzenleme, silme ve geri alma sayfa yenilenmeden yapılır (site.js, [data-sync] alanları).
+    // WhatsApp özeti, ekstre, kur riski, müşteri erişimi, kolaj, birleştirme ve toplu seçim masaüstü sürümünde.
+    Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
+    var c = Model.Customer;
+    ViewData["Title"] = c.Name;
+    ViewData["MbBack"] = Url.Action("Index", "Customers");
+    var t = Model.Totals;
+    var here = Context.Request.Path + Context.Request.QueryString;
+    var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
+    var hist = Model.History.Where(h => h.Type != MovementType.Expense && (h.IsCarry || h.Type == MovementType.Payment || h.Rec?.Price != null)).ToList();
+    var cari = Model.Tab == "cari";
+    var gold = t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0;
+}
+<section class="mb-page" id="mbCust">
+    <div class="mb-custhead">
+        <span class="mb-av lg">@if (c.ImagePath != null)
+            {<img src="@c.ImagePath" alt="" data-zoom data-caption="@c.Name">}
+            else
+            {<span class="ini-av" style="background:@Ui.AvColor(c.Name)">@Ui.Initials(c.Name)</span>}</span>
+        <div class="mb-body">
+            <h1 class="mb-h1">@c.Name</h1>
+            @if (!string.IsNullOrWhiteSpace(c.Phone))
+            {<a class="mb-sub mb-link" href="tel:+@Fmt.WaPhone(c.Phone)">📞 @c.Phone</a>}
+            @if (!string.IsNullOrWhiteSpace(c.Email))
+            {<a class="mb-sub mb-link" href="mailto:@c.Email">✉ @c.Email</a>}
+        </div>
+        <a class="mb-act edit" data-modal asp-action="Edit" asp-route-id="@c.Id" title="Müşteri bilgilerini düzenle" aria-label="Müşteri bilgilerini düzenle">✎</a>
+    </div>
+
+    <div class="mb-stats three" id="mbCustStats" data-sync>
+        <div class="mb-stat"><span>Ciro</span><b>@Fmt.Usd(t.Ciro)</b></div>
+        <div class="mb-stat"><span>Tahsilat</span><b>@Fmt.Usd(t.Paid)</b></div>
+        <div class="mb-stat res"><span>Kalan</span><b class="@(t.Rest > 0.005m ? "neg" : null)">@Fmt.Usd(t.Rest)</b></div>
+        @if (gold)
+        {
+            <div class="mb-stat"><span>Altın Ciro</span><b>@Fmt.Gr(t.GoldTotal)</b></div>
+            <div class="mb-stat"><span>Alınan Altın</span><b>@Fmt.Gr(t.GoldPaid)</b></div>
+            <div class="mb-stat res"><span>Kalan Altın</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
+        }
+    </div>
+
+    <div class="mb-actions three">
+        <a class="btn mb-btn" data-modal asp-controller="Orders" asp-action="Create" asp-route-customerId="@c.Id">+ Sipariş</a>
+        <a class="btn secondary mb-btn" data-modal asp-controller="Payments" asp-action="Create" asp-route-customerId="@c.Id">+ Ödeme</a>
+        <a class="btn secondary mb-btn" data-modal asp-controller="Orders" asp-action="AddDebt" asp-route-customerId="@c.Id">+ Borç</a>
+    </div>
+
+    <div class="mb-seg" data-mb-tabs>
+        <button type="button" class="@(cari ? null : "on")" data-tab="records">Siparişler <span class="mb-count" id="mbRecCount" data-sync>@records.Count</span></button>
+        <button type="button" class="@(cari ? "on" : null)" data-tab="cari">Hesap hareketleri</button>
+    </div>
+    <form method="get" class="mb-kind">
+        <label for="mbKind">İşlem türü</label>
+        <select id="mbKind" name="kind" onchange="this.form.submit()">
+            <option value="" selected="@(string.IsNullOrEmpty(Model.KindFilter))">Tümü</option>
+            <option value="Altın" selected="@(Model.KindFilter == "Altın")">Altın</option>
+            <option value="Kalıp" selected="@(Model.KindFilter == "Kalıp")">Kalıp</option>
+        </select>
+        <input type="hidden" name="tab" value="cari" data-mb-tabfield disabled="@(!cari)">
+        @if (Model.Period.Key != "")
+        {<input type="hidden" name="year" value="@Model.Period.Key">}
+    </form>
+
+    @* ---------- Siparişler ---------- *@
+    <div class="mb-tab" data-tab-panel="records" hidden="@cari">
+        <div class="mb-filter">
+            <input type="search" id="mbRecSearch" placeholder="Model, kod, tarih, tür…" aria-label="Ara" autocomplete="off"
+                   data-mb-search data-list="mbRecList" data-per="recPeriod" data-empty="mbRecEmpty">
+            <partial name="_PeriodSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "recPeriod" }' />
+        </div>
+        <div class="mb-list" id="mbRecList" data-sync="html">
+            @foreach (var r in records)
+            {
+                var gc = Ui.GoldCalc(r);
+                var kind = Fmt.KindText(r.Kind);
+                var s = (r.Model + " " + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd") + " " + Fmt.EditSearch(r.EditedAt)).ToLower(Fmt.Tr);
+                <div class="mb-card mb-rec" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s" data-d="@r.Date.ToString("yyyy-MM-dd")">
+                    <div class="mb-thumb thumb@(r.ImagePath != null ? " clickable" : "")" data-note="@r.Note" data-note2="@r.EditNote">@if (r.ImagePath != null)
+                        {<img src="@r.ImagePath" alt="" loading="lazy" data-zoom data-caption="@(r.Code + " · " + r.Model)">}
+                        else
+                        {@Html.Raw(Ui.PhRing)}</div>
+                    <div class="mb-body">
+                        <div class="mb-l1"><b class="mb-title">@(string.IsNullOrEmpty(r.Model) ? "—" : r.Model)</b>@if (!string.IsNullOrWhiteSpace(r.Note) || !string.IsNullOrWhiteSpace(r.EditNote))
+                            {<button type="button" class="note-info" data-note="@r.Note" data-note2="@r.EditNote" aria-label="Notu göster" title="Not">i</button>}<span class="mb-amt">@Fmt.Usd(r.Price)</span></div>
+                        <div class="mb-l2">
+                            <span class="mb-date">@if (r.EditedAt is { } ed)
+                                {var bumped = r.UpdatedAt is { } up && up >= ed; var edStr = ed.ToLocalTime().ToString("dd.MM.yyyy");
+                                 if (bumped) {<span title="Değiştirilme tarihi">@edStr</span> <small class="ed" title="Önceki tarih">✎ @Fmt.Date(r.Date)</small>}
+                                 else {<span title="Kayıt tarihi">@Fmt.Date(r.Date)</span> <small class="ed" title="Değiştirilme tarihi">✎ @edStr</small>}}
+                                else
+                                {@Fmt.Date(r.Date)}</span>
+                            @if (gc != null)
+                            {<span class="mb-amt-sub" title="Altın gr × milyem = altın çıkış">@gc</span>}
+                        </div>
+                        <div class="mb-tags">@if (!string.IsNullOrEmpty(r.Code))
+                            {<span class="mcode">@r.Code</span>}@if (kind != "")
+                            {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}@if (r.IsDebt)
+                            {<span class="kind-tag k-debt">Borç</span>}</div>
+                    </div>
+                    <div class="mb-acts">
+                        <button type="button" class="mb-act edit" data-modal data-href="@(r.IsDebt ? Url.Action("EditDebt", "Orders", new { id = r.Id }) : Url.Action("Edit", "Orders", new { id = r.Id }))" title="Düzenle" aria-label="Düzenle">✎</button>
+                        <form method="post" asp-controller="Orders" asp-action="Delete" asp-route-id="@r.Id" asp-route-returnUrl="@here" class="inline" data-confirm="Bu sipariş çöp kutusuna taşınsın mı?"><button class="mb-act del" type="submit" title="Sil" aria-label="Sil">✕</button></form>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="mb-empty" id="mbRecEmpty" data-none="Henüz sipariş yok. “+ Sipariş” ile ilk siparişi ekleyin." hidden="@(records.Count > 0)">Henüz sipariş yok. “+ Sipariş” ile ilk siparişi ekleyin.</div>
+    </div>
+
+    @* ---------- Hesap hareketleri ---------- *@
+    <div class="mb-tab" data-tab-panel="cari" hidden="@(!cari)">
+        <div class="mb-filter">
+            <input type="search" id="mbHistSearch" placeholder="Borç, ödeme, model, tarih…" aria-label="Ara" autocomplete="off"
+                   data-mb-search data-list="mbHistList" data-per="histPeriod" data-empty="mbHistEmpty">
+            <partial name="_PeriodSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "histPeriod" }' />
+        </div>
+        <div class="mb-list" id="mbHistList" data-sync="html">
+            @foreach (var m in hist)
+            {
+                <partial name="_MbMove" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "cust" }' />
+            }
+        </div>
+        <div class="mb-empty" id="mbHistEmpty" data-none="Henüz hesap hareketi yok." hidden="@(hist.Count > 0)">Henüz hesap hareketi yok.</div>
+    </div>
+</section>
+
+@* Sipariş ayrıntı penceresi: karta dokununca açılır *@
+<div id="rdTpls" hidden data-sync="html">@foreach (var r in records)
+    {<template id="rdt-@r.Id"><partial name="_RecDetail" model="r" /></template>}</div>
+<partial name="_RecDetailModal" />

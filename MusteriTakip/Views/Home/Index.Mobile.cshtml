@@ -1,0 +1,77 @@
+@model DashboardVm
+@{
+    // Telefon sürümü: Ana sayfa. Toplam alacak + yeni sipariş, özet kutuları, son eklenen kayıtlar (arama, ilk 40 kayıt).
+    // Sipariş kartına dokununca ayrıntı penceresi, ödeme / gider kartına dokununca ilgili sayfa açılır.
+    Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
+    ViewData["Title"] = "Güncel Durum";
+    var userName = Ui.Cap(User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "");
+    string ThisMonth(decimal v, string sign) => v > 0.004m ? "bu ay " + sign + Fmt.Usd(v) : "bu ay yok";
+    var detailsUrl = Url.Action("Details", "Customers");
+}
+<section class="mb-page" id="mbHome">
+    <p class="mb-hello">@Ui.Greeting(), <b>@userName</b></p>
+    <div class="mb-hero">
+        <div><span>Toplam alacak</span><b>@Fmt.Usd(Model.TotalRest)</b>@if (Model.This.Tahsilat > 0)
+            {<small>↑ bu ay @Fmt.Usd(Model.This.Tahsilat) tahsil edildi</small>}</div>
+        <a class="mb-plus" data-modal asp-controller="Orders" asp-action="New" aria-label="Yeni sipariş">+</a>
+    </div>
+    <div class="mb-hero-cards"><div><span>Müşteri</span><b>@Model.CustomerCount</b></div><div><span>Bu ay iş</span><b>@Model.This.Jobs</b></div><div><span>Borçlu</span><b>@Model.DebtorCount</b></div></div>
+
+    <h2 class="mb-h2">Bu Ay · @Model.MonthTitle</h2>
+    <div class="mb-stats">
+        <a class="mb-stat k-green" asp-controller="Kasa" asp-action="Index"><span>Ciro</span><b>@Fmt.Usd(Model.All.Ciro)</b><small>@ThisMonth(Model.This.Ciro, "+")</small></a>
+        <a class="mb-stat k-purple" asp-controller="Kasa" asp-action="Index"><span>Tahsilat</span><b>@Fmt.Usd(Model.All.Tahsilat)</b><small>@ThisMonth(Model.This.Tahsilat, "+")</small></a>
+        <a class="mb-stat k-red" asp-controller="Expenses" asp-action="Index"><span>Gider</span><b>@Fmt.Usd(Model.All.GiderUsd)</b><small>@ThisMonth(Model.This.GiderUsd, "−")</small></a>
+        <a class="mb-stat res" asp-controller="Kasa" asp-action="Index"><span>Kasa Bakiye</span><b class="@(Model.KasaBakiye < 0 ? "neg" : null)">@Fmt.Usd(Model.KasaBakiye)</b><small>tahsilat − gider</small></a>
+    </div>
+
+    <h2 class="mb-h2">Son Eklenen Kayıtlar</h2>
+    <div class="mb-filter">
+        <input type="search" id="mbHomeSearch" value="@Model.Search" placeholder="Müşteri, model, kod veya tarih…" aria-label="Ara" autocomplete="off"
+               data-mb-search data-list="mbHomeList" data-empty="mbHomeEmpty" data-limit="40">
+    </div>
+    <div class="mb-list" id="mbHomeList">
+        @foreach (var it in Model.Recent)
+        {
+            var search = (it.CustName + " " + it.Model + " " + it.Kind + " " + it.Code + " " + it.CustCode + " " + Fmt.Date(it.Date) + " " + it.Date.ToString("yyyy-MM-dd") + " " + Fmt.EditSearch(it.EditedAt) + (it.Ev == "exp" ? " gider" : it.Ev == "pay" ? " ödeme" : "")).ToLower(Fmt.Tr);
+            if (it.Ev == "rec")
+            {
+                <div class="mb-card mb-rec" data-s="@search" data-rec="@it.RecordId" data-href="@detailsUrl/@it.CustomerId#rec-@it.RecordId">
+                    <div class="mb-thumb thumb@(it.Image != null ? " clickable" : "")" data-note="@it.Note" data-note2="@it.EditNote">@if (it.Image != null)
+                        {<img src="@it.Image" alt="" loading="lazy" data-zoom data-caption="@it.CustName · @it.Model">}
+                        else
+                        {@Html.Raw(Ui.PhRing)}</div>
+                    <div class="mb-body">
+                        <div class="mb-l1"><b class="mb-title">@(string.IsNullOrEmpty(it.Model) ? "—" : it.Model)</b>@if (!string.IsNullOrWhiteSpace(it.Note) || !string.IsNullOrWhiteSpace(it.EditNote))
+                            {<button type="button" class="note-info" data-note="@it.Note" data-note2="@it.EditNote" aria-label="Notu göster" title="Not">i</button>}</div>
+                        <div class="mb-l2"><a class="mb-sub mb-link" href="@detailsUrl/@it.CustomerId">@it.CustName</a><span class="mb-date">@Fmt.Date(it.Date)</span></div>
+                        <div class="mb-tags">@if (it.Code != "")
+                            {<span class="mcode">@it.Code</span>}@if (it.Kind != "")
+                            {<span class="kind-tag@(it.KindCls)">@it.Kind</span>}@if (it.TlAmt != "")
+                            {<span class="mb-tagamt">@it.TlAmt</span>}</div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                var href = it.Ev == "exp" ? Url.Action("Index", "Expenses") : $"{detailsUrl}/{it.CustomerId}?tab=cari";
+                <div class="mb-card mb-ev ev-@it.Ev" data-s="@search" data-href="@href">
+                    <div class="mb-thumb">@if (it.Ev == "exp")
+                        {<span class="ev-ic ev-exp k-red" aria-label="Gider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"></path><path d="M15 17h6v-6"></path></svg></span>}
+                        else
+                        {<span class="ev-ic ev-@it.Ev@(it.Ev == "pay" && !string.IsNullOrEmpty(it.CodeCls) ? " " + it.CodeCls : "")">@it.Badge</span>}</div>
+                    <div class="mb-body">
+                        <div class="mb-l1"><b class="mb-title">@(it.Ev == "exp" ? "Gider" : "Ödeme") · @it.CustName</b><span class="mb-amt @(it.Ev == "exp" ? "expense" : "payment")">@it.TlAmt</span></div>
+                        <div class="mb-l2"><span class="mb-sub">@(it.Model != it.CustName ? it.Model : "")</span><span class="mb-date">@Fmt.Date(it.Date)</span></div>
+                        <div class="mb-tags"><span class="kind-tag @(it.Ev == "exp" ? "k-gider" : "k-pay " + it.CodeCls)">@it.Kind</span>@if (it.TlAmtSub != null)
+                            {<small class="mb-rate">@it.TlAmtSub</small>}</div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+    <div class="mb-empty" id="mbHomeEmpty" data-none="Henüz kayıt yok. Alttaki “Sipariş” düğmesiyle ilk siparişi ekleyin." hidden="@(Model.Recent.Count > 0)">Henüz kayıt yok. Alttaki “Sipariş” düğmesiyle ilk siparişi ekleyin.</div>
+</section>
+<div id="rdTpls" hidden>@foreach (var it in Model.Recent.Where(i => i.Ev == "rec" && i.Rec != null))
+    {<template id="rdt-@it.RecordId"><partial name="_RecDetail" model="it.Rec" /></template>}</div>
+<partial name="_RecDetailModal" />

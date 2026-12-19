@@ -1,0 +1,52 @@
+@model KasaVm
+@{
+    // Telefon sürümü: Kasa hareketleri. Toplamlar, arama + dönem, hareket kartları; Ödeme / Gider ekle pencereleri.
+    // Seçerek PDF / resim / toplu silme ve Excel masaüstü sürümünde.
+    Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
+    ViewData["Title"] = "Kasa";
+    var t = Model.Totals;
+    var items = Model.Items.Where(m => m.Type is MovementType.Payment or MovementType.Expense || m.Rec?.Price != null)
+                           .OrderByDescending(m => m.KasaSortAt).ToList();
+    var count = items.Count + Model.CarryRows.Count;
+}
+<section class="mb-page" id="mbKasa">
+    <div class="mb-seg">
+        <a class="on" asp-controller="Kasa" asp-action="Index" aria-current="page">Hareketler</a>
+        <a asp-controller="Expenses" asp-action="Index">Giderler</a>
+    </div>
+
+    <h1 class="mb-h1">Kasa Son Durumu</h1>
+    <div class="mb-stats">
+        <div class="mb-stat"><span>Ciro</span><b id="mbKasaCiro" data-sync>@Fmt.Usd(t.Ciro)</b></div>
+        <div class="mb-stat"><span>Tahsilat</span><b id="mbKasaPaid" data-sync>@Fmt.Usd(t.Tahsilat)</b></div>
+        <div class="mb-stat"><span>Gider</span><b id="mbKasaExp" data-sync>@Fmt.Usd(t.GiderUsd)</b><small id="mbKasaExpTl" data-sync>@(t.GiderTl > 0 ? Fmt.Tl(t.GiderTl) : "")</small></div>
+        <div class="mb-stat res"><span>Kasa Bakiye</span><b id="mbKasaRest" data-sync class="@(t.Bakiye < 0 ? "neg" : null)">@Fmt.Usd(t.Bakiye)</b></div>
+    </div>
+    @if (t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0)
+    {
+        <div class="mb-stats gold">
+            <div class="mb-stat"><span>Altın Ciro</span><b id="mbKasaGoldTotal" data-sync>@Fmt.Gr(t.GoldTotal)</b></div>
+            <div class="mb-stat"><span>Alınan Altın</span><b id="mbKasaGoldPaid" data-sync>@Fmt.Gr(t.GoldPaid)</b></div>
+            <div class="mb-stat res"><span>Kalan Altın</span><b id="mbKasaGoldRest" data-sync>@Fmt.Gr(t.GoldRest)</b></div>
+        </div>
+    }
+
+    <div class="mb-actions">
+        <a class="btn mb-btn" data-modal asp-controller="Payments" asp-action="Create" asp-route-fromKasa="true">+ Ödeme Ekle</a>
+        <a class="btn secondary mb-btn" data-modal asp-controller="Expenses" asp-action="Create">+ Gider Ekle</a>
+    </div>
+
+    <h2 class="mb-h2">Kasa Hareketleri <span class="mb-count" id="mbKasaCount" data-sync>@count</span></h2>
+    <div class="mb-filter">
+        <input type="search" id="mbKasaSearch" value="@Model.Search" placeholder="Müşteri, model, tarih, tür…" aria-label="Ara" autocomplete="off"
+               data-mb-search data-list="mbKasaList" data-per="kasaPeriod" data-empty="mbKasaEmpty">
+        <partial name="_PeriodSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "kasaPeriod", ["PeriodValue"] = Model.Period }' />
+    </div>
+    <div class="mb-list" id="mbKasaList" data-sync="html">
+        @foreach (var m in items.Concat(Model.CarryRows))
+        {
+            <partial name="_MbMove" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "kasa" }' />
+        }
+    </div>
+    <div class="mb-empty" id="mbKasaEmpty" data-none="Henüz kasa hareketi yok" hidden="@(count > 0)">Henüz kasa hareketi yok</div>
+</section>

@@ -116,6 +116,8 @@
                                 <div class="flash err" role="alert">@er</div>
                             }
                             @RenderBody()
+                            @* Telefon / tablette, sayfanın mobil sürümü varsa "Mobil sürüme geç" (masaüstü bilgisayarda yazılmaz) *@
+                            <partial name="_ViewSwitch" model="ViewContext.View.Path" />
                         </div>
                     </div>
                 </div>

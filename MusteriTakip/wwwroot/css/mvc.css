@@ -271,3 +271,9 @@ html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not
     html body:not(.zz):not(.zy) #panelGiderler .exp-list-card{overflow-x:auto;}
   }
 }
+
+/* "Mobil sürüme geç" bağlantısı (_ViewSwitch): yalnız telefon / tablette ve sayfanın mobil sürümü varsa yazılır;
+   masaüstü bilgisayarda öğe hiç oluşmaz, bu kurallar bir şey değiştirmez */
+html body .home-content > .mv-switch{flex:none;margin:18px 0 8px;text-align:center;}
+html body .home-content > .mv-switch a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:var(--ink-soft);font-size:.9rem;text-decoration:underline;text-underline-offset:3px;}
+@media (max-width:760px){ html:not(.mb) body .home-content > .mv-switch{margin-bottom:84px;} }

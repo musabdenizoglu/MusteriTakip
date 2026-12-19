@@ -1,0 +1,58 @@
+@model CustomerListVm
+@{
+    // Telefon sürümü: Müşteriler. Arama (yazarken süzer), sıralama, müşteri kartları (bakiye rozetiyle);
+    // karta dokununca müşteri sayfası, ✎ ile bilgiler penceresi.
+    Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
+    ViewData["Title"] = "Müşteriler";
+}
+<section class="mb-page" id="mbCustomers">
+    <div class="mb-headrow">
+        <h1 class="mb-h1">Müşteriler <span class="mb-count">@Model.Items.Count</span></h1>
+        <a class="btn mb-btn" data-modal asp-action="Create">+ Yeni Müşteri</a>
+    </div>
+    <form method="get" class="mb-filter" id="mbCustSort">
+        <input type="search" id="mbCustSearch" name="q" value="@Model.Search" placeholder="Ad, kod, telefon veya tarih…" aria-label="Müşteri ara" autocomplete="off"
+               data-mb-search data-list="mbCustList" data-empty="mbCustEmpty" data-nospace>
+        <select name="sort" aria-label="Sıralama" onchange="this.form.submit()">
+            <option value="" selected="@(string.IsNullOrEmpty(Model.Sort))">Sıralama: varsayılan</option>
+            <option value="az" selected="@(Model.Sort == "az")">A → Z</option>
+            <option value="debt" selected="@(Model.Sort == "debt")">Borcu çok olan üstte</option>
+            <option value="last" selected="@(Model.Sort == "last")">Son işlem yeni olan üstte</option>
+        </select>
+    </form>
+    <div class="mb-list" id="mbCustList">
+        @foreach (var it in Model.Items)
+        {
+            var c = it.Customer;
+            <div class="mb-card mb-cust" data-href="@Url.Action("Details", new { id = c.Id })" data-s="@CustomerListItem.SearchText(it)">
+                <span class="mb-av">@if (c.ImagePath != null)
+                    {<img src="@c.ImagePath" alt="">}
+                    else
+                    {<span class="ini-av" style="background:@Ui.AvColor(c.Name)">@Ui.Initials(c.Name)</span>}</span>
+                <div class="mb-body">
+                    <div class="mb-l1"><b class="mb-title">@c.Name</b></div>
+                    <div class="mb-l2">
+                        <span class="mb-sub">@(string.IsNullOrWhiteSpace(c.Phone) ? (it.LastDate is { } l0 ? "son işlem " + Fmt.Date(l0) : "") : c.Phone)</span>
+                    </div>
+                    @if (it.Rest > 0.005m || it.Rest < -0.005m || it.GoldRest > 0.0005m || it.GoldRest < -0.0005m)
+                    {
+                        <div class="mb-tags">
+                            @if (it.Rest > 0.005m)
+                            {<span class="cl-bal debt">Borç @Fmt.Usd(it.Rest)</span>}
+                            else if (it.Rest < -0.005m)
+                            {<span class="cl-bal credit">Alacaklı @Fmt.Usd(-it.Rest)</span>}
+                            @if (it.GoldRest > 0.0005m)
+                            {<span class="cl-bal debt">Borç @Fmt.Gr(it.GoldRest)</span>}
+                            else if (it.GoldRest < -0.0005m)
+                            {<span class="cl-bal credit">Alacaklı @Fmt.Gr(-it.GoldRest)</span>}
+                        </div>
+                    }
+                </div>
+                <div class="mb-acts">
+                    <a class="mb-act edit" data-modal asp-action="Edit" asp-route-id="@c.Id" title="Müşteri bilgilerini düzenle" aria-label="Müşteri bilgilerini düzenle: @c.Name">✎</a>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="mb-empty" id="mbCustEmpty" data-none="Henüz müşteri yok. “+ Yeni Müşteri” ile ekleyin." hidden="@(Model.Items.Count > 0)">@(Model.TotalCount > 0 ? "Aramanıza uyan müşteri yok." : "Henüz müşteri yok. “+ Yeni Müşteri” ile ekleyin.")</div>
+</section>

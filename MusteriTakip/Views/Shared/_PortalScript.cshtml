@@ -1,0 +1,133 @@
+@* Müşteri girişi sayfalarının küçük işleri (site.js yüklenmez): mesajlar, koyu görünüm, kullanıcı menüsü, resim büyütme, sipariş notu.
+   _PortalLayout ve _MobileLayout (müşteri girişi) kullanır. *@
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); }, h = document.documentElement;
+        // Mesajlar 4 sn sonra animasyonla kapanır (üzerine gelinirse bekler). Sayfa akışında yer kaplamadıkları için içerik oynamaz.
+        function autoClose(f) {
+            var t = 0;
+            function close() { f.classList.add('pt-out'); setTimeout(function () { f.remove(); }, 450); }
+            function arm(ms) { clearTimeout(t); t = setTimeout(close, ms); }
+            f.addEventListener('mouseenter', function () { clearTimeout(t); });
+            f.addEventListener('mouseleave', function () { arm(2500); });
+            arm(4000);
+        }
+        document.querySelectorAll('.home-content > .flash').forEach(autoClose);
+        // Sayfa yenilenmeden mesaj göstermek için: ptFlash('metin', true|false)
+        window.ptFlash = function (msg, ok) {
+            var box = document.querySelector('.home-content'); if (!box) return;
+            box.querySelectorAll(':scope > .flash').forEach(function (x) { x.remove(); });   // önceki mesaj üst üste binmesin
+            var f = document.createElement('div');
+            f.className = 'flash ' + (ok ? 'ok' : 'err');
+            f.setAttribute('role', ok ? 'status' : 'alert');
+            f.textContent = msg;
+            box.insertBefore(f, box.firstChild);
+            autoClose(f);
+        };
+        // Koyu / açık görünüm (yönetici sayfasıyla aynı tercih)
+        function modeUi() { var d = h.getAttribute('data-theme') === 'dark'; $('fmMode').title = d ? 'Açık görünüme geç' : 'Koyu görünüme geç'; }
+        $('fmMode').addEventListener('click', function () {
+            var d = h.getAttribute('data-theme') !== 'dark';
+            h.setAttribute('data-theme', d ? 'dark' : 'light');
+            try { localStorage.setItem('mt_mode', d ? 'dark' : 'light'); } catch (e) { }
+            modeUi();
+        });
+        modeUi();
+        // Kullanıcı menüsü
+        var u = $('fmUser');
+        if (u) {
+            u.addEventListener('click', function (e) { if (e.target.closest('form')) return; u.classList.toggle('open'); });
+            document.addEventListener('click', function (e) { if (!u.contains(e.target)) u.classList.remove('open'); });
+        }
+        // Resim büyütme (yönetici sayfasındakiyle aynı): ortada açılır, altında sipariş notu.
+        // Tekerlek = yakınlaştır/uzaklaştır, tık = 1,75 kat / sıfırla, büyütülmüşken sol tuşla sürükle = gezin
+        var im = $('imgModal'), mImg = $('imgModalImg'), stage = $('imgStage'), cap = $('imgModalCap');
+        var imgZoom = 1, imgBase = 1, tZoom = 1, zAnim = 0, zAx, zAy, drag = null, dragMoved = false;
+        function fitBase() {
+            var nw = mImg.naturalWidth || 1, nh = mImg.naturalHeight || 1;
+            return Math.min(window.innerWidth * 0.94 / nw, window.innerHeight * 0.78 / nh, 2.5);
+        }
+        function applyZoom(ax, ay) {
+            var nw = mImg.naturalWidth || 1, nh = mImg.naturalHeight || 1, rx = 0.5, ry = 0.5, r = stage.getBoundingClientRect();
+            if (ax !== undefined && mImg.offsetWidth) {   // imlecin altındaki nokta yerinde kalsın
+                rx = (stage.scrollLeft + ax - r.left) / mImg.offsetWidth;
+                ry = (stage.scrollTop + ay - r.top) / mImg.offsetHeight;
+            }
+            mImg.style.width = (nw * imgBase * imgZoom).toFixed(2) + 'px';
+            mImg.style.height = (nh * imgBase * imgZoom).toFixed(2) + 'px';
+            stage.classList.toggle('zoomed', imgZoom > 1.001);
+            r = stage.getBoundingClientRect();
+            var px = ax !== undefined ? ax - r.left : stage.clientWidth / 2, py = ay !== undefined ? ay - r.top : stage.clientHeight / 2;
+            stage.scrollLeft = rx * mImg.offsetWidth - px;
+            stage.scrollTop = ry * mImg.offsetHeight - py;
+        }
+        function stopAnim() { if (zAnim) cancelAnimationFrame(zAnim); zAnim = 0; }
+        function zoomStep() {
+            var d = tZoom - imgZoom;
+            if (Math.abs(d) < 0.002) { imgZoom = tZoom; applyZoom(zAx, zAy); zAnim = 0; return; }
+            imgZoom += d * 0.2; applyZoom(zAx, zAy); zAnim = requestAnimationFrame(zoomStep);
+        }
+        function zoomTo(z, x, y) { tZoom = Math.min(Math.max(z, 1), 6); zAx = x; zAy = y; if (!zAnim) zAnim = requestAnimationFrame(zoomStep); }
+        function openImg(src, note) {
+            cap.innerHTML = '';
+            if (note) { var d = document.createElement('div'); d.className = 'mc-note'; d.textContent = note; cap.appendChild(d); }
+            stopAnim(); imgZoom = tZoom = 1; mImg.style.width = ''; mImg.style.height = '';
+            mImg.onload = function () { imgBase = fitBase(); imgZoom = 1; applyZoom(); };
+            mImg.src = src;
+            im.classList.add('open');
+            if (mImg.complete && mImg.naturalWidth) { imgBase = fitBase(); applyZoom(); }
+        }
+        function closeImg() {
+            if (!im.classList.contains('open')) return;
+            im.classList.remove('open'); mImg.onload = null; mImg.removeAttribute('src'); stopAnim(); imgZoom = tZoom = 1; drag = null;
+        }
+        document.addEventListener('click', function (e) {
+            var z = e.target.closest('[data-zoom]'); if (!z) return;
+            var th = z.closest('.thumb, .rd-img');
+            openImg(z.src, (th && th.dataset.note || '').trim());
+        });
+        im.addEventListener('click', function (e) {
+            if (e.target === im || e.target.classList.contains('modal-inner') || e.target.closest('.modal-close')) closeImg();
+        });
+        stage.addEventListener('wheel', function (e) {
+            e.preventDefault();
+            var dy = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+            dy = Math.max(-150, Math.min(150, dy));
+            zoomTo(tZoom * Math.exp(-dy * 0.002), e.clientX, e.clientY);
+        }, { passive: false });
+        stage.addEventListener('click', function (e) {
+            if (dragMoved) { dragMoved = false; return; }
+            zoomTo(tZoom > 1.001 ? 1 : 1.75, e.clientX, e.clientY);
+        });
+        stage.addEventListener('mousedown', function (e) {
+            dragMoved = false;
+            if (e.button !== 0 || imgZoom <= 1.001) return;
+            e.preventDefault();
+            drag = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
+            stage.classList.add('dragging');
+        });
+        window.addEventListener('mousemove', function (e) {
+            if (!drag) return;
+            if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) dragMoved = true;
+            stage.scrollLeft = drag.sl - (e.clientX - drag.x);
+            stage.scrollTop = drag.st - (e.clientY - drag.y);
+        });
+        window.addEventListener('mouseup', function () { if (drag) { drag = null; stage.classList.remove('dragging'); } });
+        window.addEventListener('resize', function () { if (im.classList.contains('open')) { imgBase = fitBase(); applyZoom(); } });
+        // Sipariş notu
+        var np = $('notePop');
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('.note-info');
+            if (!b) { if (!np.contains(e.target)) np.hidden = true; return; }
+            e.stopPropagation();
+            $('notePopText').textContent = [b.dataset.note, b.dataset.note2].filter(function (s) { return s && s.trim(); }).join('\n\n');
+            var r = b.getBoundingClientRect();
+            np.hidden = false;
+            np.style.position = 'fixed';
+            np.style.top = (r.bottom + 6) + 'px';
+            np.style.left = Math.max(12, Math.min(r.left, window.innerWidth - np.offsetWidth - 12)) + 'px';
+        });
+        $('notePopX').addEventListener('click', function () { np.hidden = true; });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (im.classList.contains('open')) closeImg(); np.hidden = true; } });
+    })();
+</script>

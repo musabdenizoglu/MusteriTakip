@@ -1,0 +1,120 @@
+@model Movement
+@{
+    // Telefon sürümü: hesap hareketi kartı (masaüstündeki _HistRow satırının karşılığı; hesaplar aynıdır).
+    //  Mode = "kasa": Kasa hareketleri (müşteri adı / gider türü başlıkta)   Mode = "cust": müşterinin hesap hareketleri
+    //  ReadOnly: müşteri girişi (düzenle / sil yok)
+    var kasa = (ViewData["Mode"] as string) == "kasa";
+    var ro = ViewData["ReadOnly"] is true;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var m = Model;
+    var type = m.Type switch { MovementType.Payment => "payment", MovementType.Expense => "expense", _ => "price" };
+    var p = m.Pay; var r = m.Rec; var x = m.Exp;
+    var isTlPay = p != null && p.PayType == OdemeTuru.Tl && (p.Tl ?? 0) > 0;
+    var isGrPay = p != null && p.PayType == OdemeTuru.Gram && (p.Gram ?? 0) > 0;
+    var isEurPay = p != null && p.PayType == OdemeTuru.Eur && (p.Eur ?? 0) > 0;
+
+    string kindTxt = r != null ? Ui.RecKind(r) : (p != null ? Fmt.KindText(p.Kind) : "");
+    var hurda = p != null && Ui.IsHurda(p);
+    var kindCls = hurda ? " k-hurda" : (kindTxt == "Kalıp" ? " k-kalip" : (kindTxt is "Eski borç" or "Eski bakiye" ? " k-debt" : (kindTxt == "Altın" ? " k-altin" : "")));
+    var rate = p != null ? Ui.PayRate(p) : null;
+    if (kasa && p != null && p.Kind == IslemTuru.Altin && p.PayType == OdemeTuru.Tl) rate = null;
+
+    string? descMain = null, descSub = null, descPlain = null;
+    if (p != null)
+    {
+        if (p.Kind != IslemTuru.Kalip && p.PayType != OdemeTuru.Yok) { descMain = Ui.PayMain(p); descSub = Ui.PaySub(p); }
+        else descPlain = Ui.PayPlainDesc(p);
+    }
+    else if (r != null) descPlain = r.Model;
+
+    var sign = type == "payment" ? "+" : (type == "expense" ? "−" : "");
+    string amtMain = isGrPay ? Fmt.Gr(p!.Gram) : (isTlPay ? Fmt.Tl(p!.Tl) : (isEurPay ? Fmt.Eur(p!.Eur) : Fmt.Usd(m.AmountUsd)));
+    string? amtSub = type == "expense" ? ((x?.Amount ?? 0) > 0 ? Fmt.Tl(x!.Amount) : null) : (isTlPay || isEurPay ? Fmt.Usd(p!.Amount) : null);
+    string? goldLine = r != null ? Ui.GoldCalc(r) : (p != null ? Ui.PayAcct(p) : null);
+
+    var key = type + ":" + m.Id;
+    var rowHref = type == "expense" ? Url.Action("Index", "Expenses") : (m.CustomerId != null ? Url.Action("Details", "Customers", new { id = m.CustomerId, tab = "cari" }) : null);
+    var search = string.Join(" ", new[] { m.CustomerName, descMain, descSub, descPlain, kindTxt, x?.Note, x != null ? LedgerService.ExpenseLabel(x) : null, r?.Code, Fmt.Date(m.Date), m.Date.ToString("yyyy-MM-dd"), Fmt.EditSearch(m.EditedAt), type == "payment" ? "ödeme" : (type == "expense" ? "gider" : (m.Type == MovementType.Order ? "sipariş borç" : "borç")) }.Where(s => !string.IsNullOrWhiteSpace(s))).ToLower(Fmt.Tr);
+    var badge = type == "payment" ? "Ödeme" : type == "expense" ? "Gider" : (m.Type == MovementType.Order ? "Sipariş" : "Borç");
+    // Başlık: kasada müşteri adı (gider: gider türü), müşteri sayfasında açıklama
+    var title = kasa ? (type == "expense" ? LedgerService.ExpenseLabel(x!) : m.CustomerName) : (descMain ?? descPlain ?? (type == "expense" ? x?.Note : null));
+    var desc = kasa ? (type == "expense" ? x?.Note : (descMain ?? descPlain)) : descSub;
+    var code = !kasa && p != null ? Ui.PayCode(p, m.Cust!) : (r?.Code ?? "");
+    // Müşteri girişi (masaüstündeki gibi): ödeme kodu ve "Altın" etiketinin kur bilgisi gösterilmez
+    if (ViewData["Portal"] is true) { code = ""; if (kindTxt == "Altın") rate = null; }
+}
+@if (m.IsCarry)
+{
+    // Sene sonu devri: hesaplanır, kayıt değildir (düzenle / sil yok)
+    var cAmt = m.CarryUnit == "gr" ? Fmt.Gr(m.CarryAmount) : Fmt.Usd(m.CarryAmount);
+    var cs = (m.Description + " devir " + m.CustomerName + " " + Fmt.Date(m.Date) + " " + m.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
+    <div class="mb-card mb-move mb-carry" data-s="@cs" data-d="@m.Date.ToString("yyyy-MM-dd")">
+        <div class="mb-body">
+            <div class="mb-l1"><span class="mb-badge carry">Devir</span><b class="mb-title">@m.Description</b></div>
+            <div class="mb-l2"><span class="mb-date">@Fmt.Date(m.Date)</span><span class="mb-amt @(m.CarryCredit ? "pos" : "neg")">@cAmt</span></div>
+        </div>
+    </div>
+    return;
+}
+<div class="mb-card mb-move mv-@type" data-rec="@key" data-s="@search" data-d="@m.Date.ToString("yyyy-MM-dd")" data-href="@(kasa ? rowHref : null)">
+    <div class="mb-body">
+        <div class="mb-l1">
+            <span class="mb-badge @type">@badge</span>
+            <b class="mb-title">@(string.IsNullOrWhiteSpace(title) ? "—" : title)</b>
+            <span class="mb-amt @type">@if (m.MissingRate)
+                {<span class="mb-miss">kur girilmedi</span>}
+                else
+                {<span class="@(isGrPay ? "amt-gr" : null)">@sign@amtMain</span>}</span>
+        </div>
+        <div class="mb-l2">
+            <span class="mb-date">@if (m.EditedAt is { } ed)
+                {<span title="Değiştirilme tarihi">@ed.ToLocalTime().ToString("dd.MM.yyyy")</span> <small class="ed" title="Önceki tarih">✎ @Fmt.Date(m.Date)</small>}
+                else
+                {@Fmt.Date(m.Date)}</span>
+            @if (!m.MissingRate && amtSub != null)
+            {<span class="mb-amt-sub">@amtSub</span>}
+            else if (!m.MissingRate && goldLine != null)
+            {<span class="mb-amt-sub">@goldLine</span>}
+        </div>
+        @if (!string.IsNullOrWhiteSpace(desc))
+        {<div class="mb-desc">@desc</div>}
+        <div class="mb-tags">
+            @if (code != "")
+            {<span class="mcode">@code</span>}
+            @if (type == "expense")
+            {<span class="kind-tag k-gider">Gider</span>}
+            else if (kindTxt != "")
+            {<span class="kind-tag@(kindCls)">@(hurda ? "Hurda" : kindTxt)</span>}
+            else if (p != null && p.PayType != OdemeTuru.Gram)
+            {<span class="kind-tag k-nakit">@(p.PayType == OdemeTuru.Tl ? "Nakit-₺" : p.PayType == OdemeTuru.Eur ? "Nakit-€" : p.PayType == OdemeTuru.Usd ? "Nakit-$" : "Nakit")</span>}
+            @if (rate != null && !(p != null && p.PayType == OdemeTuru.Usd && kindTxt == ""))
+            {<small class="mb-rate">kur @Ui.Rate(rate.Value)</small>}
+            @if (!m.MissingRate && amtSub != null && goldLine != null)
+            {<small class="mb-rate">@goldLine</small>}
+        </div>
+    </div>
+    @if (!ro)
+    {
+        <div class="mb-acts">
+            @switch (m.Type)
+            {
+                case MovementType.Order:
+                    <button type="button" class="mb-act edit" data-modal data-href="@Url.Action("Edit", "Orders", new { id = m.Id })" title="Düzenle" aria-label="Düzenle">✎</button>
+                    <form method="post" asp-controller="Orders" asp-action="Delete" asp-route-id="@m.Id" asp-route-returnUrl="@returnUrl" class="inline" data-confirm="Bu sipariş çöp kutusuna taşınsın mı?"><button class="mb-act del" type="submit" title="Sil" aria-label="Sil">✕</button></form>
+                    break;
+                case MovementType.Debt:
+                    <button type="button" class="mb-act edit" data-modal data-href="@Url.Action("EditDebt", "Orders", new { id = m.Id })" title="Düzenle" aria-label="Düzenle">✎</button>
+                    <form method="post" asp-controller="Orders" asp-action="Delete" asp-route-id="@m.Id" asp-route-returnUrl="@returnUrl" class="inline" data-confirm="Bu borç kaydı çöp kutusuna taşınsın mı?"><button class="mb-act del" type="submit" title="Sil" aria-label="Sil">✕</button></form>
+                    break;
+                case MovementType.Payment:
+                    <button type="button" class="mb-act edit" data-modal data-href="@Url.Action("Edit", "Payments", new { id = m.Id })" title="Düzenle" aria-label="Düzenle">✎</button>
+                    <form method="post" asp-controller="Payments" asp-action="Delete" asp-route-id="@m.Id" asp-route-returnUrl="@returnUrl" class="inline" data-confirm="Bu ödeme çöp kutusuna taşınsın mı?"><button class="mb-act del" type="submit" title="Sil" aria-label="Sil">✕</button></form>
+                    break;
+                default:
+                    <button type="button" class="mb-act edit" data-modal data-href="@Url.Action("Edit", "Expenses", new { id = m.Id })" title="Düzenle" aria-label="Düzenle">✎</button>
+                    <form method="post" asp-controller="Expenses" asp-action="Delete" asp-route-id="@m.Id" asp-route-returnUrl="@returnUrl" class="inline" data-confirm="Bu gider çöp kutusuna taşınsın mı?"><button class="mb-act del" type="submit" title="Sil" aria-label="Sil">✕</button></form>
+                    break;
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,203 @@
+@model PortalVm
+@{
+    // Telefon sürümü: müşteri girişi ("Hesabım"). Masaüstü sayfasıyla aynı yetkiler geçerlidir (Müşteri Yönetimi):
+    // sınırlı görünümde model ismi / not yazılmaz, fiyat izni yoksa tutarlar, altın izni yoksa altın bilgisi yazılmaz,
+    // dosya düğmeleri indirme / önizleme iznine ve bakiye limitine göre açık ya da 🔒 kapalıdır.
+    // Seçilen siparişlerin linklerini e-postayla gönderme masaüstü sürümünde.
+    Layout = "_MobileLayout";
+    ViewData["MbPortal"] = true;
+    var c = Model.Customer;
+    var t = Model.Totals;
+    ViewData["Title"] = "Hesabım";
+    ViewData["Shop"] = Model.ShopName;
+    var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
+    var both = c.PortalOrders && c.PortalMovements;
+    var basic = !c.PortalRecords && c.PortalRecordsBasic;
+    var zoom = !c.PortalNoZoom;
+    var locked = Model.DownloadLocked;
+    var hasLink = records.Any(r => r.Files.Count > 0 || !string.IsNullOrEmpty(r.DownloadUrl));
+    var canDl = c.PortalDownload;
+    var canPrev = c.PortalFiles;
+    var prices = c.PortalPrices;
+    var gold = c.PortalGold;
+    var pv = ViewData["PreviewId"] as int?;
+    var hist = Model.History.Where(h => (h.Type == MovementType.Payment || h.IsCarry) && (gold || (h.IsCarry ? h.CarryUnit != "gr" : h.Pay?.PayType != OdemeTuru.Gram))).ToList();
+    var cari = Model.Tab == "cari";
+}
+<section class="mb-page" id="mbPortal">
+    <div class="mb-custhead">
+        <span class="mb-av lg">@if (c.ImagePath != null)
+            {<img src="@c.ImagePath" alt="" data-zoom data-caption="@c.Name">}
+            else
+            {<span class="ini-av" style="background:@Ui.AvColor(c.Name)">@Ui.Initials(c.Name)</span>}</span>
+        <div class="mb-body">
+            <h1 class="mb-h1">@c.Name</h1>
+            <span class="mb-sub">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel:---" : "Tel: " + c.Phone)</span>
+            <span class="mb-sub">@(string.IsNullOrWhiteSpace(c.Email) ? "Mail:---" : "Mail: " + c.Email)</span>
+        </div>
+    </div>
+
+    @if (c.PortalBalance)
+    {
+        <div class="mb-stats three">
+            <div class="mb-stat"><span>Bakiye</span><b>@Fmt.Usd(t.Ciro)</b></div>
+            <div class="mb-stat"><span>Ödenen</span><b>@Fmt.Usd(t.Paid)</b></div>
+            <div class="mb-stat res"><span>Kalan</span><b class="@(t.Rest > 0.005m ? "neg" : null)">@Fmt.Usd(t.Rest)</b></div>
+            @if (gold && (t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0))
+            {
+                <div class="mb-stat"><span>Altın Bakiye</span><b>@Fmt.Gr(t.GoldTotal)</b></div>
+                <div class="mb-stat"><span>Ödenen Altın</span><b>@Fmt.Gr(t.GoldPaid)</b></div>
+                <div class="mb-stat res"><span>Kalan Altın</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
+            }
+        </div>
+    }
+
+    @if (c.PortalStatement)
+    {
+        <div class="mb-actions">
+            @if (pv != null)
+            {<a class="btn secondary mb-btn" asp-controller="Access" asp-action="PreviewStatement" asp-route-id="@pv" target="_blank">Hesap ekstresi / PDF</a>}
+            else
+            {<a class="btn secondary mb-btn" asp-controller="Portal" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
+        </div>
+    }
+
+    @if (Model.Tab == "none")
+    {
+        <div class="mb-empty">Hesabınızda görüntülenecek bölüm açılmamış. Bilgi için işletmeyle iletişime geçin.</div>
+    }
+    else
+    {
+        if (both)
+        {
+            <div class="mb-seg" data-mb-tabs>
+                <button type="button" class="@(cari ? null : "on")" data-tab="records">Siparişlerim <span class="mb-count">@records.Count</span></button>
+                <button type="button" class="@(cari ? "on" : null)" data-tab="cari">Ödemelerim</button>
+            </div>
+        }
+        <form method="get" class="mb-kind">
+            <label for="mbKind">İşlem türü</label>
+            <select id="mbKind" name="kind" onchange="this.form.submit()">
+                <option value="" selected="@(string.IsNullOrEmpty(Model.KindFilter))">Tümü</option>
+                <option value="Altın" selected="@(Model.KindFilter == "Altın")">Altın</option>
+                <option value="Kalıp" selected="@(Model.KindFilter == "Kalıp")">Kalıp</option>
+            </select>
+            <input type="hidden" name="tab" value="@(cari ? "cari" : "records")" data-mb-tabfield="pt">
+            @if (Model.Period.Key != "")
+            {<input type="hidden" name="year" value="@Model.Period.Key">}
+        </form>
+    }
+
+    @if (c.PortalOrders)
+    {
+        <div class="mb-tab" data-tab-panel="records" hidden="@cari">
+            @if (!both)
+            {<h2 class="mb-h2">Siparişlerim <span class="mb-count">@records.Count</span></h2>}
+            @if (records.Count > 0 || Model.Period.ClosedYear != null)
+            {
+                <div class="mb-filter">
+                    <input type="search" id="mbRecSearch" placeholder="@(basic ? "Kod, tarih, tür…" : "Model, kod, tarih, tür…")" aria-label="Ara" autocomplete="off"
+                           data-mb-search data-list="mbRecList" data-per="recPeriod" data-empty="mbRecEmpty">
+                    <partial name="_PeriodSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "recPeriod" }' />
+                </div>
+            }
+            @if (hasLink && locked)
+            {<div class="mb-lock" role="status">🔒 @MusteriTakip.Controllers.PortalController.LockedMsg</div>}
+            <div class="mb-list" id="mbRecList">
+                @foreach (var r in records)
+                {
+                    var gc = basic || !gold ? null : Ui.GoldCalc(r);
+                    var kind = Fmt.KindText(r.Kind);
+                    var s = ((basic ? "" : r.Model + " ") + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
+                    var rf = r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToList();
+                    var ext = !string.IsNullOrEmpty(r.DownloadUrl);
+                    <div class="mb-card mb-rec mb-pt-rec" data-s="@s" data-d="@r.Date.ToString("yyyy-MM-dd")">
+                        <div class="mb-thumb thumb@(r.ImagePath != null && zoom ? " clickable" : "")" data-note="@(basic ? null : r.Note)">@if (r.ImagePath != null && zoom)
+                            {<img src="@r.ImagePath" alt="" loading="lazy" data-zoom data-caption="@(basic ? r.Code : r.Code + " · " + r.Model)">}
+                            else if (r.ImagePath != null)
+                            {<img src="@r.ImagePath" alt="" loading="lazy">}
+                            else
+                            {@Html.Raw(Ui.PhRing)}</div>
+                        <div class="mb-body">
+                            <div class="mb-l1">
+                                @if (basic)
+                                {<b class="mb-title">@(string.IsNullOrEmpty(r.Code) ? "—" : r.Code)</b>}
+                                else
+                                {<b class="mb-title">@(string.IsNullOrEmpty(r.Model) ? "—" : r.Model)</b>@if (!string.IsNullOrWhiteSpace(r.Note))
+                                    {<button type="button" class="note-info" data-note="@r.Note" aria-label="Notu göster" title="Not">i</button>}}
+                                @if (prices)
+                                {<span class="mb-amt">@Fmt.Usd(r.Price)</span>}
+                            </div>
+                            <div class="mb-l2"><span class="mb-date">@Fmt.Date(r.Date)</span>@if (gc != null)
+                                {<span class="mb-amt-sub" title="Altın gr × milyem = altın çıkış">@gc</span>}</div>
+                            @if (!basic)
+                            {
+                                <div class="mb-tags">@if (!string.IsNullOrEmpty(r.Code))
+                                    {<span class="mcode">@r.Code</span>}@if (kind != "")
+                                    {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}</div>
+                            }
+                            @* Dosyalar: indir (izin + bakiye limiti), 3B önizle (izin), harici link. Yönetici önizlemesinde (pv) kayıt yazılmaz. *@
+                            @if (rf.Count > 0 || ext)
+                            {
+                                <div class="mb-files">
+                                    @foreach (var f in rf)
+                                    {
+                                        var tag = f.Is3D ? "<span class=\"of-3d\">3B</span>" : "⬇";
+                                        var isNew = f.CustomerSeenAt == null;
+                                        <div class="mb-file">@if (canDl && locked)
+                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">🔒 <span class="pt-fnm">@f.FileName</span></button>}
+                                            else if (canDl)
+                                            {<a class="btn sm pt-dl-btn" href="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id }) : Url.Action("File", "Portal", new { id = f.Id }))" download title="@f.FileName · @MusteriTakip.Services.OrderFileService.FmtSize(f.Size) — indir">@Html.Raw(tag) <span class="pt-fnm">@f.FileName</span>@if (isNew)
+                                                {<span class="pt-new">Yeni</span>}</a>}
+                                            else
+                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">🔒 @Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span>@if (isNew)
+                                                {<span class="pt-new">Yeni</span>}</button>}@if (MusteriTakip.Services.OrderFileService.CanPreview(f.FileName))
+                                            {if (canPrev)
+                                                {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
+                                                else
+                                                {<button type="button" class="btn secondary sm" disabled title="3B önizleme izni kapalı">🔒 Önizle</button>}}</div>
+                                    }
+                                    @if (ext)
+                                    {
+                                        <div class="mb-file">@if (canDl && locked)
+                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">🔒 Harici link</button>}
+                                            else if (canDl && pv != null)
+                                            {<a class="btn sm" href="@(Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">🔗 Harici link</a>}
+                                            else if (canDl)
+                                            {<a class="btn sm" asp-controller="Portal" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">🔗 Harici link</a>}
+                                            else
+                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">🔒 Harici link</button>}</div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="mb-empty" id="mbRecEmpty" data-none="@(Model.KindFilter != null ? "Seçilen işlem türünde sipariş kaydı bulunmuyor." : "Henüz sipariş yok. Siparişleriniz kaydedildikçe burada listelenir.")" hidden="@(records.Count > 0)">@(Model.KindFilter != null ? "Seçilen işlem türünde sipariş kaydı bulunmuyor." : "Henüz sipariş yok. Siparişleriniz kaydedildikçe burada listelenir.")</div>
+        </div>
+    }
+
+    @if (c.PortalMovements)
+    {
+        <div class="mb-tab" data-tab-panel="cari" hidden="@(c.PortalOrders && !cari)">
+            @if (!both)
+            {<h2 class="mb-h2">Ödemelerim</h2>}
+            @if (hist.Count > 0 || Model.Period.ClosedYear != null)
+            {
+                <div class="mb-filter">
+                    <input type="search" id="mbHistSearch" placeholder="Ödeme, açıklama, tarih…" aria-label="Ara" autocomplete="off"
+                           data-mb-search data-list="mbHistList" data-per="histPeriod" data-empty="mbHistEmpty">
+                    <partial name="_PeriodSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "histPeriod" }' />
+                </div>
+            }
+            <div class="mb-list" id="mbHistList">
+                @foreach (var m in hist)
+                {
+                    <partial name="_MbMove" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "cust", ["ReadOnly"] = true, ["Portal"] = true }' />
+                }
+            </div>
+            <div class="mb-empty" id="mbHistEmpty" data-none="Henüz ödeme yok. Yaptığınız ödemeler kaydedildikçe burada listelenir." hidden="@(hist.Count > 0)">Henüz ödeme yok. Yaptığınız ödemeler kaydedildikçe burada listelenir.</div>
+        </div>
+    }
+</section>

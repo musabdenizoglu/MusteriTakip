@@ -1,0 +1,164 @@
+@inject SettingsService SettingsSvc
+@{
+    // Telefon sürümü iskeleti (X.Mobile.cshtml sayfaları). Sol menü, genel arama, kur çubuğu ve yedek düğmesi yoktur:
+    // üstte ince başlık, altta sekme çubuğu. Yönetici sayfalarında site.js yüklenir (pencereler, sayfa yenilenmeden kaydetme /
+    // silme / geri alma, onay, resim büyütme, not, kilit). Müşteri girişinde (ViewData["MbPortal"]) site.js yüklenmez,
+    // masaüstü müşteri iskeletindeki küçük betik (_PortalScript) kullanılır.
+    var portal = ViewData["MbPortal"] is true;
+    var preview = ViewData["PreviewId"] is int;
+    var anon = !(User.Identity?.IsAuthenticated ?? false);
+    string shop;
+    if (portal) shop = ViewData["Shop"] as string ?? "Müşteri Takip";
+    else
+    {
+        var st = await SettingsSvc.GetAsync();
+        shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName;
+    }
+    var userName = portal
+        ? Ui.Cap(preview ? (ViewData["PreviewName"] as string ?? "") : (User.Identity?.Name ?? ""))
+        : Ui.Cap(User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "");
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var nav = ctrl switch { "Home" => "home", "Customers" or "Payments" => "cust", "Kasa" => "kasa", "Expenses" => "gider", _ => "" };
+    string On(string k) => nav == k ? " on" : "";
+    var back = ViewData["MbBack"] as string;   // sol üstteki geri oku (sayfa verirse)
+}
+<!DOCTYPE html>
+<html lang="tr" data-skin="kurumsal" data-theme="light" class="mb@(portal ? " mb-pt" : "")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0072BC" />
+    <meta name="format-detection" content="telephone=no" />
+    @if (portal)
+    {<meta name="robots" content="noindex" />}
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " · " : "")@shop</title>
+    <script>try { if (localStorage.getItem("mt_mode") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { }</script>
+    @* Pencereler (sipariş, ödeme, gider formları) masaüstündeki stilleriyle açılır; sayfanın kendisi mobile-pages.css ile çizilir *@
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mvc.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mobile.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mobile-pages.css" asp-append-version="true" />
+</head>
+<body class="mb-body" data-edited-rec="@(TempData["EditedRec"] as string)">
+    <div id="mainScreen" class="mb-screen">
+        <header class="mb-top">
+            @if (back != null)
+            {<a class="mb-back" href="@back" aria-label="Geri" title="Geri"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></a>}
+            @if (portal)
+            {<span class="mb-brand"><i>@shop[..1]</i><b>@shop</b></span>}
+            else
+            {<a class="mb-brand" asp-controller="Home" asp-action="Index"><i>@shop[..1]</i><b>@shop</b></a>}
+            <button type="button" class="mb-ib" id="fmMode" title="Koyu görünüme geç" aria-label="Koyu / açık görünüm"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+            @if (!anon || preview)
+            {
+                <div class="fm-user mb-user" id="fmUser">
+                    <span class="av">@(userName.Length > 0 ? userName[..1] : "?")</span>
+                    <div class="fm-umenu">
+                        <b>@userName</b><small>@(portal ? "Müşteri" : "Yönetici")</small>
+                        @if (portal)
+                        {
+                            if (preview)
+                            {<button type="button" data-a="out" onclick="window.close()">Önizlemeyi kapat</button>}
+                            else
+                            {<form method="post" asp-controller="Account" asp-action="Logout"><button type="submit" data-a="out">Çıkış yap</button></form>}
+                        }
+                        else
+                        {
+                            <button type="button" data-a="lock" id="lockBtn" title="Programı kilitle (şifreyle açılır)">🔒 Kilitle</button>
+                            <form method="post" asp-controller="Account" asp-action="Logout" id="logoutForm"><button type="submit" data-a="out">Çıkış yap</button></form>
+                        }
+                    </div>
+                </div>
+            }
+        </header>
+
+        <main class="home-content mb-main">
+            @if (!portal && TempData["Ok"] is string ok && TempData["Undo"] is string undo)
+            {
+                @* Silme sonrası hızlı geri alma — 10 sn görünür *@
+                <div id="undoBar" role="status"><span id="undoText">@ok</span><form method="post" asp-controller="Trash" asp-action="Undo" class="inline"><input type="hidden" name="items" value="@undo"><input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)"><button type="submit" id="undoBtn">Geri al</button></form></div>
+                <script>setTimeout(function () { var u = document.getElementById('undoBar'); if (!u) return; u.classList.add('out'); setTimeout(function () { u.hidden = true; }, 400); }, 10000);</script>
+            }
+            else if (TempData["Ok"] is string ok2)
+            {
+                <div class="flash ok" role="status">@ok2</div>
+            }
+            @if (TempData["Error"] is string er)
+            {
+                <div class="flash err" role="alert">@er</div>
+            }
+            @RenderBody()
+            <partial name="_ViewSwitch" model="ViewContext.View.Path" />
+        </main>
+    </div>
+
+    @if (!portal)
+    {
+        <nav class="mb-tabbar" id="mbTabbar" aria-label="Alt menü">
+            <a class="@On("home")" asp-controller="Home" asp-action="Index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></svg><span>Ana Sayfa</span></a>
+            <a class="@On("cust")" asp-controller="Customers" asp-action="Index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="9" r="3.5" /><path d="M3.5 21c.8-3.8 3.3-6 6.5-6s5.7 2.2 6.5 6" /><path d="M19 2.5v6M16 5.5h6" /></svg><span>Müşteriler</span></a>
+            <a class="mb-order" data-modal asp-controller="Orders" asp-action="New"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l2 3-5 4-5-4zm3 8a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z" /></svg><span>Sipariş</span></a>
+            <a class="@On("kasa")" asp-controller="Kasa" asp-action="Index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /></svg><span>Kasa</span></a>
+            <a class="@On("gider")" asp-controller="Expenses" asp-action="Index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8" /><path d="M15 17h6v-6" /></svg><span>Giderler</span></a>
+        </nav>
+    }
+
+    <div class="img-modal" id="imgModal">
+        <button type="button" class="modal-close" aria-label="Kapat">✕</button>
+        <div class="modal-inner">
+            <div class="img-stage" id="imgStage"><img id="imgModalImg" alt="Sipariş resmi önizleme" draggable="false" /></div>
+            <div class="modal-caption" id="imgModalCap"></div>
+            <div class="zoom-hint">Dokun: yakınlaştır · tekrar dokun: sıfırla</div>
+        </div>
+    </div>
+    @if (!portal)
+    {
+        <div class="note-pop follow" id="noteFollow" hidden aria-hidden="true"></div>
+        <div class="note-pop follow note2" id="noteFollow2" hidden aria-hidden="true"></div>
+        <div class="note-pop note2" id="notePop2" hidden role="tooltip"></div>
+    }
+    <div class="note-pop" id="notePop" hidden role="tooltip"><button type="button" class="np-x" id="notePopX" aria-label="Kapat">✕</button><div id="notePopText"></div></div>
+
+    @if (portal)
+    {
+        if (preview)
+        {
+            <div id="ptPreviewBar" role="status">
+                <span><b>👁 Önizleme</b> · Müşterinin gördüğü sayfa.@if (ViewData["PreviewOff"] is true)
+                    {<span class="pv-off"> Müşteri girişi şu an kapalı.</span>}</span>
+                <button type="button" onclick="window.close()">Kapat</button>
+            </div>
+        }
+        <partial name="_PortalScript" />
+        @* Sipariş dosyalarının 3B önizlemesi (data-v3 düğmeleri) *@
+        <script src="~/js/viewer3d.js" asp-append-version="true"></script>
+    }
+    else
+    {
+        @* Otomatik kilit — Ayarlar → Güvenlik'teki süre boyunca kullanılmazsa açılır *@
+        <div class="lock-screen" id="lockScreen" aria-hidden="true" data-unlock="@Url.Action("Unlock", "Settings")">
+            <form class="login-card lock-card-box" id="lockForm" autocomplete="off">
+                <div class="lock-ico" aria-hidden="true">🔒</div>
+                <h1>Program kilitlendi</h1>
+                <p class="sub" id="lockUser">Kullanıcı: @userName</p>
+                <label for="lockPass">Şifre</label>
+                <input type="password" id="lockPass" autocomplete="current-password">
+                <div class="error" id="lockError"></div>
+                <button type="submit" class="btn block">Kilidi aç</button>
+                <div class="switch-mode"><button type="button" id="lockLogout">Başka kullanıcıyla giriş yap</button></div>
+            </form>
+        </div>
+        <script>
+            try { if (localStorage.getItem("mt_locked") === "1") { var ls = document.getElementById("lockScreen"); ls.classList.add("open"); ls.setAttribute("aria-hidden", "false"); } } catch (e) { }
+        </script>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @* Formlardaki yardımcılar (zorunlu alan uyarısı, müşteri seçme listesi, resim bırakma) pencerelerde de gerekir *@
+        <script src="~/js/ui-polish.js" asp-append-version="true"></script>
+        <script src="~/js/viewer3d.js" asp-append-version="true"></script>
+        <script src="~/js/files.js" asp-append-version="true"></script>
+    }
+    <script src="~/js/mobile.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
