@@ -1370,6 +1370,15 @@ window.mtPerRange = function (p) {
         if (m.__wired) return; m.__wired = true;
         function close() {
             window.__dropImg = null;   // vazgeçildi: butona bırakılan resim bir sonraki siparişe taşınmasın
+            // data-next: kapatınca başka bir kart açılsın (ör. müşteri yokken Yeni Sipariş uyarısı → Yeni Müşteri kartı)
+            var next = m.dataset.next;
+            if (next) {
+                if (!injected) { location.href = next; return; }
+                m.classList.remove('open'); setTimeout(function () { m.remove(); }, 200);
+                var a = document.createElement('a'); a.href = next; a.setAttribute('data-modal', ''); a.hidden = true;
+                document.body.appendChild(a); a.click(); a.remove();
+                return;
+            }
             if (injected) { m.classList.remove('open'); setTimeout(function () { m.remove(); }, 200); }
             // Pencere ayrı bir sayfa sayılmaz: kapatınca altında kalan (gelinen) sayfaya dönülür
             else if (window.mtHasPrev && window.mtHasPrev()) window.mtBack();

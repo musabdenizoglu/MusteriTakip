@@ -4,6 +4,23 @@
     var customers = (List<Customer>)ViewBag.Customers;
     var back = Url.Action("Index", "Home");
 }
+@if (customers.Count == 0)
+{
+    @* Hiç müşteri yoksa sipariş girilemez: uyarı kartı çıkar; kapatınca (Tamam / ✕ / Esc / boş alan) Yeni Müşteri kartı açılır. *@
+    <div class="confirm-modal open" id="noCustModal" data-standalone data-back="@back" data-next="@Url.Action("Create", "Customers")">
+        <div class="confirm-card pay-card" role="dialog" aria-modal="true" aria-labelledby="noCustTitle">
+            <div class="pay-head">
+                <h2 id="noCustTitle">Yeni Sipariş</h2>
+                <button type="button" class="x-close" aria-label="Kapat">✕</button>
+            </div>
+            <p>Henüz kayıtlı müşteri yok. Sipariş girebilmek için önce müşteri kaydedin.</p>
+            <div class="confirm-actions">
+                <button type="button" class="btn" data-close autofocus>Tamam</button>
+            </div>
+        </div>
+    </div>
+    return;
+}
 @* Görünüm referans musteritakip.html → #orderModal. Ana sayfadan data-modal ile pencere olarak açılır;
    doğrudan açılırsa da pencere açık gelir, kapatınca ana sayfaya döner. *@
 <div class="confirm-modal open" id="pickCustModal" data-standalone data-back="@back">
