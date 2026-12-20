@@ -260,7 +260,7 @@ public partial class OrdersController : Controller
     {
         if ((vm.AltinGram != null) != (vm.AltinMilyem != null))
             ModelState.AddModelError(vm.AltinGram != null ? nameof(vm.AltinMilyem) : nameof(vm.AltinGram),
-                vm.AltinGram != null ? "Altın (gr) girildi; lütfen gerçek milyemi de girin." : "Gerçek milyem girildi; lütfen Altın (gr) de girin.");
+                vm.AltinGram != null ? "Altın (gr) girildi; lütfen milyemi de girin." : "Milyem girildi; lütfen Altın (gr) de girin.");
         if (vm.Price < 0) ModelState.AddModelError(nameof(vm.Price), "Fiyat negatif olamaz.");
 
         var cc = CodeService.LettersOnly(vm.CustCode);

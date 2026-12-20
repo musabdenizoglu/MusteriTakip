@@ -1198,7 +1198,7 @@ window.mtPerRange = function (p) {
                     F.cikis.value = (g === null || m === null) ? '' : (Math.floor(g * m + 1e-9) / 1000).toFixed(3);
                 }
                 var hint = $('#kindHint');
-                if (hint) hint.innerHTML = (num(F.altinGr) !== null && num(F.milyem) !== null) ? 'Bu sipariş <b>Altın</b> olarak kaydedilecek.' : 'Altın gr ve gerçek milyem girilmediği için <b>Kalıp</b> olarak kaydedilecek.';
+                if (hint) hint.innerHTML = (num(F.altinGr) !== null && num(F.milyem) !== null) ? 'Bu sipariş <b>Altın</b> olarak kaydedilecek.' : 'Altın gr ve milyem girilmediği için <b>Kalıp</b> olarak kaydedilecek.';
                 if (changed === 'price') return;
                 // Altın gr / milyem / çıkış fiyata girmez: elle yazılmış fiyatı ezmesin
                 if (['altinGr', 'milyem', 'iscilikMilyem', 'satisMilyem', 'cikis'].indexOf(changed) >= 0) return;
