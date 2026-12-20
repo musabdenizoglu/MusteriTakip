@@ -10,3 +10,9 @@ MusteriTakip/wwwroot/uploads/*
 MusteriTakip/App_Data/
 
 .claude/settings.local.json
+
+# Mobil test aracı: paketler, oturum çerezleri, ham çıktılar
+mobil-test/node_modules/
+mobil-test/state-*.json
+mobil-test/results*.json
+mobil-test/*.log
