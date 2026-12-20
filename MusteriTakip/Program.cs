@@ -188,7 +188,10 @@ END
 IF COL_LENGTH('OrderRecords', 'AltinSatisMilyem') IS NULL
     ALTER TABLE OrderRecords ADD AltinSatisMilyem decimal(18,0) NULL;
 IF COL_LENGTH('Settings', 'AltinFirePayi') IS NULL
-    ALTER TABLE Settings ADD AltinFirePayi decimal(18,0) NULL;");
+    ALTER TABLE Settings ADD AltinFirePayi decimal(18,0) NULL;
+-- Altın kârı: siparişte işçilik payı (milyem)
+IF COL_LENGTH('OrderRecords', 'AltinIscilikMilyem') IS NULL
+    ALTER TABLE OrderRecords ADD AltinIscilikMilyem decimal(18,0) NULL;");
     }
 }
 

@@ -93,7 +93,7 @@ public partial class OrdersController : Controller
             Date = Fmt.InputDate(r.Date),
             MumGram = r.MumGram, MumIscilik = r.MumIscilik,
             GumusGram = r.GumusGram, GumusUsd = r.GumusUsd,
-            AltinGram = r.AltinGram, AltinMilyem = r.AltinMilyem, AltinSatisMilyem = r.AltinSatisMilyem, AltinCikis = r.AltinCikis, AltinIscilik = r.AltinIscilik,
+            AltinGram = r.AltinGram, AltinMilyem = r.AltinMilyem, AltinSatisMilyem = r.AltinSatisMilyem, AltinIscilikMilyem = r.AltinIscilikMilyem, AltinCikis = r.AltinCikis, AltinIscilik = r.AltinIscilik,
             Cizim = r.Cizim,
             Price = r.Price,
             Note = r.Note,
@@ -144,7 +144,7 @@ public partial class OrdersController : Controller
             Date = Fmt.InputDate(Dates.Today),
             MumGram = r.MumGram, MumIscilik = r.MumIscilik,
             GumusGram = r.GumusGram, GumusUsd = r.GumusUsd,
-            AltinGram = r.AltinGram, AltinMilyem = r.AltinMilyem, AltinSatisMilyem = r.AltinSatisMilyem, AltinCikis = r.AltinCikis, AltinIscilik = r.AltinIscilik,
+            AltinGram = r.AltinGram, AltinMilyem = r.AltinMilyem, AltinSatisMilyem = r.AltinSatisMilyem, AltinIscilikMilyem = r.AltinIscilikMilyem, AltinCikis = r.AltinCikis, AltinIscilik = r.AltinIscilik,
             Cizim = r.Cizim,
             Price = r.Price,
             Note = r.Note,
@@ -299,6 +299,8 @@ public partial class OrdersController : Controller
         r.AltinMilyem = vm.AltinMilyem;
         // Satış milyemi yalnız gerçek milyemle birlikte anlamlı; boşsa gerçek milyem kullanılır
         r.AltinSatisMilyem = vm.AltinMilyem != null ? vm.AltinSatisMilyem : null;
+        // İşçilik payı da yalnız gerçek milyemle birlikte anlamlı; 0 ya da boşsa altın kârı yok
+        r.AltinIscilikMilyem = vm.AltinMilyem != null && vm.AltinIscilikMilyem > 0 ? Math.Round(vm.AltinIscilikMilyem.Value) : null;
         // Altın çıkış (müşterinin altın hesabına yazılan) satış milyemiyle hesaplanır; elle girildiyse o kalır
         var saleMil = r.AltinSatisMilyem ?? r.AltinMilyem;
         r.AltinCikis = vm.AltinCikis ?? (vm.AltinGram > 0 && saleMil > 0 ? (decimal?)LedgerService.CalcHas(vm.AltinGram.Value, saleMil.Value) : null);

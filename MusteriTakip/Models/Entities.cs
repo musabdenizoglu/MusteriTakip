@@ -165,8 +165,11 @@ public class OrderRecord : ISoftDelete
     [Precision(18, 2)] public decimal? AltinGram { get; set; }
     /// <summary>Gerçek milyem (ürünün gerçek ayarı). İşletmenin iç bilgisi: müşteriye gösterilmez.</summary>
     [Precision(18, 0)] public decimal? AltinMilyem { get; set; }
-    /// <summary>Satış milyemi: müşteriye yazılan milyem (gerçek milyem + fire payı). Boşsa gerçek milyem kullanılır.</summary>
+    /// <summary>Satış milyemi: müşteriye yazılan milyem (gerçek milyem + fire payı + işçilik payı). Boşsa gerçek milyem kullanılır.</summary>
     [Precision(18, 0)] public decimal? AltinSatisMilyem { get; set; }
+    /// <summary>İşçilik payı (milyem): satış milyeminin içindeki, işletmenin kazancı olan kısım. Altın kârı bundan doğar.
+    /// İşletmenin iç bilgisi: müşteriye gösterilmez.</summary>
+    [Precision(18, 0)] public decimal? AltinIscilikMilyem { get; set; }
     /// <summary>Altın çıkış (gr) = altın gr × satış milyemi / 1000 (aşağı yuvarlanır) — müşterinin altın hesabına borç.</summary>
     [Precision(18, 3)] public decimal? AltinCikis { get; set; }
     [Precision(18, 2)] public decimal? AltinIscilik { get; set; }

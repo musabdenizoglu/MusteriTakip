@@ -1184,22 +1184,24 @@ window.mtPerRange = function (p) {
             var autoPrice = false;
             var setMoney = function (el, v) { el.value = v === null ? '' : (Math.round(v * 100) / 100).toFixed(2); };
             var expSum = function () { return $$('.rx-a', of).reduce(function (t, i) { return t + (num(i) || 0); }, 0); };
-            // Satış milyemi = gerçek milyem + fire payı (Ayarlar); elle değiştirildiyse otomatik ezilmez (fiyattaki autoPrice gibi).
+            // Satış milyemi = gerçek milyem + fire payı (Ayarlar) + işçilik payı; elle değiştirildiyse otomatik ezilmez (fiyattaki autoPrice gibi).
             // Düzenlemede kayıtlı satış milyemi otomatik değerden farklıysa elle girilmiş sayılır.
-            var saleAuto = function () { var m = num(F.milyem); return m === null ? null : m + setFire; };
+            var saleAuto = function () { var m = num(F.milyem); return m === null ? null : m + setFire + ((F.iscilikMilyem && num(F.iscilikMilyem)) || 0); };
             var manualSale = !!(F.satisMilyem && num(F.satisMilyem) !== null && num(F.satisMilyem) !== saleAuto());
             var recalc = function (changed) {
                 if (changed === 'mumGr' && setMum > 0) setMoney(F.mumUsd, num(F.mumGr) === null ? null : num(F.mumGr) * setMum);
                 if (changed === 'gumusGr' && setGumus > 0) setMoney(F.gumusUsd, num(F.gumusGr) === null ? null : num(F.gumusGr) * setGumus);
-                if (changed === 'milyem' && F.satisMilyem && !manualSale) { var sa = saleAuto(); F.satisMilyem.value = sa === null ? '' : String(sa); }
+                if ((changed === 'milyem' || changed === 'iscilikMilyem') && F.satisMilyem && !manualSale) { var sa = saleAuto(); F.satisMilyem.value = sa === null ? '' : String(sa); }
                 // Altın çıkış satış milyemiyle hesaplanır (boşsa gerçek milyem): ⌊ gr × milyem ⌋ ÷ 1000
-                if (changed === 'altinGr' || changed === 'milyem' || changed === 'satisMilyem') {
+                if (changed === 'altinGr' || changed === 'milyem' || changed === 'iscilikMilyem' || changed === 'satisMilyem') {
                     var g = num(F.altinGr), m = F.satisMilyem && num(F.satisMilyem) !== null ? num(F.satisMilyem) : num(F.milyem);
                     F.cikis.value = (g === null || m === null) ? '' : (Math.floor(g * m + 1e-9) / 1000).toFixed(3);
                 }
                 var hint = $('#kindHint');
                 if (hint) hint.innerHTML = (num(F.altinGr) !== null && num(F.milyem) !== null) ? 'Bu sipariş <b>Altın</b> olarak kaydedilecek.' : 'Altın gr ve gerçek milyem girilmediği için <b>Kalıp</b> olarak kaydedilecek.';
                 if (changed === 'price') return;
+                // Altın gr / milyem / çıkış fiyata girmez: elle yazılmış fiyatı ezmesin
+                if (['altinGr', 'milyem', 'iscilikMilyem', 'satisMilyem', 'cikis'].indexOf(changed) >= 0) return;
                 var parts = [F.cizim, F.altinUsd, F.mumUsd, F.gumusUsd].map(num);
                 var ex = expSum();
                 var any = parts.some(function (v) { return v !== null; }) || ex > 0;

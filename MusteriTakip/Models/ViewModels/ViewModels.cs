@@ -375,6 +375,8 @@ public class OrderFormVm
     public decimal? AltinMilyem { get; set; }
     /// <summary>Satış milyemi (müşteriye yazılan; boşsa gerçek milyem).</summary>
     public decimal? AltinSatisMilyem { get; set; }
+    /// <summary>İşçilik payı (milyem).</summary>
+    public decimal? AltinIscilikMilyem { get; set; }
     public decimal? AltinCikis { get; set; }
     public decimal? AltinIscilik { get; set; }
     public decimal? Cizim { get; set; }

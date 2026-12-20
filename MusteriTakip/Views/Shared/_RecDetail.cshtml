@@ -28,6 +28,7 @@
     else
     {
         if (r.AltinMilyem is { } f) specs.Add(("Gerçek milyem", Nm(f)));
+        if (r.AltinIscilikMilyem is { } f3) specs.Add(("İşçilik payı", Nm(f3)));
         if (r.AltinSatisMilyem is { } f2) specs.Add(("Satış milyemi", Nm(f2)));
     }
     if (r.AltinCikis is { } g && !noGold) specs.Add(("Altın Çıkış (gr)", G3(g)));

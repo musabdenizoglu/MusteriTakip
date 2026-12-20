@@ -482,11 +482,11 @@ public class SettingsController : Controller
         var recRows = cs.SelectMany(c => c.Records.Select(r => (c, r))).OrderByDescending(x => x.r.Date).Select(x => new object?[]
         {
             x.c.Name, x.r.Code ?? "", Fmt.KindText(x.r.Kind), x.r.Model, x.r.Date, x.r.MumGram, x.r.MumIscilik, x.r.GumusGram, x.r.GumusUsd,
-            x.r.AltinGram, x.r.AltinMilyem, x.r.AltinSatisMilyem, LedgerService.RecGoldOut(x.r) is var g && g > 0 ? (decimal?)g : null, x.r.AltinIscilik, x.r.Cizim,
+            x.r.AltinGram, x.r.AltinMilyem, x.r.AltinIscilikMilyem, x.r.AltinSatisMilyem, LedgerService.RecGoldOut(x.r) is var g && g > 0 ? (decimal?)g : null, x.r.AltinIscilik, x.r.Cizim,
             x.r.Price, LedgerService.RecordCost(x.r), LedgerService.RecordProfit(x.r),
             LedgerService.GoldProfit(x.r) is var gp && gp != 0 ? (decimal?)gp : null
         }).ToList();
-        Sheet(wb, "Girdiler", new[] { new Col("Müşteri", 's', 22), new Col("Kod", 's', 11), new Col("İşlem türü", 's', 10), new Col("Model", 's', 20), new Col("Tarih", 'd', 12), new Col("Mum gr", 'g', 10), new Col("Mum $", 'u', 10, true), new Col("Gümüş gr", 'g', 10), new Col("Gümüş $", 'u', 10, true), new Col("Altın gr", 'u', 10), new Col("Gerçek milyem", 'n', 9), new Col("Satış milyemi", 'n', 9), new Col("Altın çıkış gr", 'g', 13, true), new Col("Altın $", 'u', 10, true), new Col("Çizim $", 'u', 10, true), new Col("Fiyat $", 'u', 11, true), new Col("Maliyet $", 'u', 11, true), new Col("Kâr $", 'u', 11, true), new Col("Altın kârı gr", 'g', 12, true) }, recRows);
+        Sheet(wb, "Girdiler", new[] { new Col("Müşteri", 's', 22), new Col("Kod", 's', 11), new Col("İşlem türü", 's', 10), new Col("Model", 's', 20), new Col("Tarih", 'd', 12), new Col("Mum gr", 'g', 10), new Col("Mum $", 'u', 10, true), new Col("Gümüş gr", 'g', 10), new Col("Gümüş $", 'u', 10, true), new Col("Altın gr", 'u', 10), new Col("Gerçek milyem", 'n', 9), new Col("İşçilik payı", 'n', 9), new Col("Satış milyemi", 'n', 9), new Col("Altın çıkış gr", 'g', 13, true), new Col("Altın $", 'u', 10, true), new Col("Çizim $", 'u', 10, true), new Col("Fiyat $", 'u', 11, true), new Col("Maliyet $", 'u', 11, true), new Col("Kâr $", 'u', 11, true), new Col("Altın kârı gr", 'g', 12, true) }, recRows);
 
         // 3) Ödemeler
         var payRows = cs.SelectMany(c => c.Payments.Select(p => (c, p))).OrderByDescending(x => x.p.Date).Select(x => new object?[]

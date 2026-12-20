@@ -143,17 +143,26 @@ public class LedgerService
     /// <summary>gr × milyem / 1000, binde bire aşağı yuvarlanır.</summary>
     public static decimal CalcHas(decimal gram, decimal milyem) => Math.Floor(gram * milyem) / 1000m;
 
-    /// <summary>Kullanılan has (gr) = ⌊ altın gr × gerçek milyem ⌋ ÷ 1000. Altın gr ya da gerçek milyem yoksa 0.</summary>
-    public static decimal UsedHas(OrderRecord r) =>
-        r.AltinGram > 0 && r.AltinMilyem > 0 ? CalcHas(r.AltinGram.Value, r.AltinMilyem.Value) : 0m;
+    /// <summary>
+    /// Kullanılan has (gr) = ⌊ altın gr × (satış milyemi − işçilik payı) ⌋ ÷ 1000.
+    /// Satış milyemi otomatikse (satış − işçilik) = gerçek milyem + fire payı: fire dökümde kaybolan altındır, kâr sayılmaz.
+    /// Fire o günkü Ayarlar'dan değil siparişin kendi milyemlerinden çıkar; Ayarlar sonradan değişse de eski kayıt değişmez.
+    /// Altın gr ya da milyem yoksa 0.
+    /// </summary>
+    public static decimal UsedHas(OrderRecord r)
+    {
+        if (!(r.AltinGram > 0) || SaleMilyem(r) is not { } sale) return 0m;
+        var used = sale - (r.AltinIscilikMilyem ?? 0m);
+        return used > 0 ? CalcHas(r.AltinGram.Value, used) : 0m;
+    }
 
     /// <summary>
-    /// Altın kârı (gr) = altın çıkış − kullanılan has: müşteriye gerçek ayardan yüksek milyem yazılmasından kalan altın.
+    /// Altın kârı (gr) = altın çıkış − kullanılan has: yalnız işçilik payından (milyem) doğar; işçilik payı girilmemişse 0.
     /// Yalnız siparişlerde (eski borç / devir kayıtlarında 0). Dolar kârından ayrı tutulur, dolara çevrilmez.
     /// Hurda alımları ve nakitle altın borcu kapatma bu hesaba girmez. Müşteriye ASLA gösterilmez.
     /// </summary>
     public static decimal GoldProfit(OrderRecord r) =>
-        r.IsDebt || r.Kind != IslemTuru.Altin || UsedHas(r) == 0m ? 0m : RecGoldOut(r) - UsedHas(r);
+        r.IsDebt || r.Kind != IslemTuru.Altin || !(r.AltinIscilikMilyem > 0) || UsedHas(r) == 0m ? 0m : RecGoldOut(r) - UsedHas(r);
 
     /// <summary>Ödemenin altın hesabından düşen gramı.</summary>
     public static decimal GoldPaid(Payment p) => p.PayType == OdemeTuru.Gram ? (p.Gram ?? 0m) : (p.GoldEq ?? 0m);
