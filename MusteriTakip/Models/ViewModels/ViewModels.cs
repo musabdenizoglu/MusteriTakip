@@ -371,7 +371,10 @@ public class OrderFormVm
     public decimal? GumusGram { get; set; }
     public decimal? GumusUsd { get; set; }
     public decimal? AltinGram { get; set; }
+    /// <summary>Gerçek milyem.</summary>
     public decimal? AltinMilyem { get; set; }
+    /// <summary>Satış milyemi (müşteriye yazılan; boşsa gerçek milyem).</summary>
+    public decimal? AltinSatisMilyem { get; set; }
     public decimal? AltinCikis { get; set; }
     public decimal? AltinIscilik { get; set; }
     public decimal? Cizim { get; set; }
@@ -398,7 +401,8 @@ public class OrderFormVm
     // Ekrandaki otomatik hesap için ayarlar
     public decimal? SetMum { get; set; }
     public decimal? SetGumus { get; set; }
-    public decimal? SetAltin { get; set; }
+    /// <summary>Fire / kâr payı (milyem): satış milyemi = gerçek milyem + bu pay.</summary>
+    public decimal? SetFire { get; set; }
     public string Brand { get; set; } = "ARTE DESIGN";
 }
 
@@ -510,6 +514,8 @@ public class MonthRow
     public decimal Net => Tahsilat - GiderUsd;
     public decimal GoldOut { get; set; }
     public decimal GoldIn { get; set; }
+    /// <summary>Altın kârı (gr): siparişlerdeki milyem farkı. Dolar kârından ayrı.</summary>
+    public decimal GoldProfit { get; set; }
 }
 
 public class NameValue
@@ -519,6 +525,8 @@ public class NameValue
     public int Count { get; set; }
     public int? Id { get; set; }
     public decimal Extra { get; set; }
+    /// <summary>Altın kârı (gr) — kâr gösterilen listelerde.</summary>
+    public decimal GoldProfit { get; set; }
 }
 
 // Raporlar sayfasının kart modelleri: ReportVms.cs
@@ -528,7 +536,8 @@ public class SettingsVm
 {
     public decimal? MumGrFiyat { get; set; }
     public decimal? GumusGrFiyat { get; set; }
-    public decimal? AltinGrFiyat { get; set; }
+    /// <summary>Fire / kâr payı (milyem).</summary>
+    public decimal? AltinFirePayi { get; set; }
     [MaxLength(60)] public string? ShopName { get; set; }
     [MaxLength(40)] public string? WatermarkBrand { get; set; }
     public List<ExpenseTag> Tags { get; set; } = new();

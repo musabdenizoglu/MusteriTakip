@@ -183,7 +183,12 @@ BEGIN
         ShareViews int NOT NULL CONSTRAINT DF_OrderRecords_ShareViews DEFAULT 0,
         ShareLastView datetime2 NULL;
     EXEC('CREATE UNIQUE INDEX IX_OrderRecords_ShareToken ON OrderRecords(ShareToken) WHERE ShareToken IS NOT NULL');
-END");
+END
+-- Altın kârı: siparişte satış milyemi (gerçek milyem + fire payı), Ayarlar'da fire payı
+IF COL_LENGTH('OrderRecords', 'AltinSatisMilyem') IS NULL
+    ALTER TABLE OrderRecords ADD AltinSatisMilyem decimal(18,0) NULL;
+IF COL_LENGTH('Settings', 'AltinFirePayi') IS NULL
+    ALTER TABLE Settings ADD AltinFirePayi decimal(18,0) NULL;");
     }
 }
 

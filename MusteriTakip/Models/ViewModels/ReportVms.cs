@@ -164,6 +164,8 @@ public class CustProfitRow
     public decimal Cost { get; set; }
     public decimal Profit => Ciro - Cost;
     public decimal? Ratio => Ciro != 0 ? Profit / Ciro * 100m : null;
+    /// <summary>Altın kârı (gr) — dolar kârından ayrı.</summary>
+    public decimal GoldProfit { get; set; }
 }
 
 public class CustProfitCardVm : RepCardVm
@@ -175,7 +177,8 @@ public class CustProfitCardVm : RepCardVm
         Name = "Toplam",
         Orders = Rows.Sum(r => r.Orders),
         Ciro = Rows.Sum(r => r.Ciro),
-        Cost = Rows.Sum(r => r.Cost)
+        Cost = Rows.Sum(r => r.Cost),
+        GoldProfit = Rows.Sum(r => r.GoldProfit)
     };
 }
 
@@ -227,6 +230,8 @@ public class YearRow
     public decimal Ciro { get; set; }
     public decimal Cost { get; set; }
     public decimal Profit => Ciro - Cost;
+    /// <summary>Altın kârı (gr) — dolar kârından ayrı.</summary>
+    public decimal GoldProfit { get; set; }
 }
 
 public class YearsCardVm : RepCardVm

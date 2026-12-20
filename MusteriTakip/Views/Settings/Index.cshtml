@@ -19,7 +19,7 @@
                 <form method="post" asp-action="SavePrices" class="settings-row" id="pricesForm">
                     <div class="wcell set-cell"><label for="setMumGrFiyat">Mum gr fiyatı ($)</label><input type="number" id="setMumGrFiyat" name="mumGrFiyat" value="@Fmt.Input(Model.MumGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
                     <div class="wcell set-cell"><label for="setGumusGrFiyat">Gümüş gr fiyatı ($)</label><input type="number" id="setGumusGrFiyat" name="gumusGrFiyat" value="@Fmt.Input(Model.GumusGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
-                    <div class="wcell set-cell"><label for="setAltinGrFiyat">Altın işçilik ($)</label><input type="number" id="setAltinGrFiyat" name="altinGrFiyat" value="@Fmt.Input(Model.AltinGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
+                    <div class="wcell set-cell"><label for="setAltinFirePayi">Fire / kâr payı (milyem)</label><input type="text" id="setAltinFirePayi" name="altinFirePayi" value="@Fmt.Input(Model.AltinFirePayi)" inputmode="numeric" maxlength="4" placeholder="15" title="Siparişte satış milyemi = gerçek milyem + bu pay"></div>
                     <button type="submit" class="btn save-record settings-save" id="settingsSaveBtn">Kaydet</button>
                 </form>
                 <p class="field-hint" id="settingsSaved">@(pricesSaved ? "✓ Kaydedildi" : "")</p>
@@ -296,7 +296,7 @@
     }
 
     // ---------- FİYATLAR: kaydedilmemiş değişiklik uyarısı ----------
-    ['setMumGrFiyat', 'setGumusGrFiyat', 'setAltinGrFiyat'].forEach(function (id) {
+    ['setMumGrFiyat', 'setGumusGrFiyat', 'setAltinFirePayi'].forEach(function (id) {
         $id(id).addEventListener('input', function () {
             var s = $id('settingsSaved'); s.textContent = 'Değişiklikler henüz kaydedilmedi.'; s.classList.add('dirty');
         });

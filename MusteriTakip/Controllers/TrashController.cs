@@ -50,7 +50,7 @@ public class TrashController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Empty(string? returnUrl)
+    public new async Task<IActionResult> Empty(string? returnUrl)
     {
         await _trash.PurgeOldAsync(TimeSpan.Zero);
         TempData["Ok"] = "Çöp kutusu boşaltıldı.";

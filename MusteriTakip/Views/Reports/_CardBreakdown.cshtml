@@ -4,6 +4,8 @@
     var valLabel = BreakdownCardVm.Values.First(v => v.Key == Model.Value).Label;
     var isExp = Model.Value == "gider";
     var isPay = Model.Value == "odeme";
+    var isKar = Model.Value == "kar";
+    var goldKar = isKar ? Model.Items.Sum(s => s.Extra ?? 0m) : 0m;
     string empty = Model.Value switch
     {
         "odeme" => $"{Model.PeriodLabel} döneminde ödeme yok.",
@@ -63,11 +65,15 @@
                                 <b class="@(s.Value < 0 ? "neg" : "")">@Fmt.Usd(s.Value)@if (isExp && s.Extra is { } tl)
                                     {<small> (@Fmt.Tl(tl))</small>}
                                     else if (isPay && s.Extra is > 0)
-                                    {<small> + @Fmt.Gr(s.Extra)</small>}</b>
+                                    {<small> + @Fmt.Gr(s.Extra)</small>}
+                                    else if (isKar && s.Extra is { } gk && gk != 0)
+                                    {<small title="Altın kârı (gr)"> · altın @Fmt.Gr(gk)</small>}</b>
                             </li>
                         }
                     </ol>
                     <div class="bd-total"><span>Toplam</span><b class="@(Model.Total < 0 ? "neg" : "")">@Fmt.Usd(Model.Total)</b></div>
+                    @if (isKar)
+                    {<div class="bd-total"><span>Altın kârı</span><b class="@(goldKar < 0 ? "neg" : "")">@Fmt.Gr(goldKar)</b></div>}
                 </div>
             </div>
             @if (isExp)

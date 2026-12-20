@@ -1180,34 +1180,42 @@ window.mtPerRange = function (p) {
         var of = $('[data-order-form]', root);
         if (of) {
             var F = {}; $$('[data-calc]', of).forEach(function (el) { if (el.dataset.calc !== 'exp') F[el.dataset.calc] = el; });
-            var setMum = parseFloat(of.dataset.setMum) || 0, setGumus = parseFloat(of.dataset.setGumus) || 0, setAltin = parseFloat(of.dataset.setAltin) || 0;
+            var setMum = parseFloat(of.dataset.setMum) || 0, setGumus = parseFloat(of.dataset.setGumus) || 0, setFire = parseFloat(of.dataset.setFire) || 0;
             var autoPrice = false;
             var setMoney = function (el, v) { el.value = v === null ? '' : (Math.round(v * 100) / 100).toFixed(2); };
             var expSum = function () { return $$('.rx-a', of).reduce(function (t, i) { return t + (num(i) || 0); }, 0); };
+            // Satış milyemi = gerçek milyem + fire payı (Ayarlar); elle değiştirildiyse otomatik ezilmez (fiyattaki autoPrice gibi).
+            // Düzenlemede kayıtlı satış milyemi otomatik değerden farklıysa elle girilmiş sayılır.
+            var saleAuto = function () { var m = num(F.milyem); return m === null ? null : m + setFire; };
+            var manualSale = !!(F.satisMilyem && num(F.satisMilyem) !== null && num(F.satisMilyem) !== saleAuto());
             var recalc = function (changed) {
                 if (changed === 'mumGr' && setMum > 0) setMoney(F.mumUsd, num(F.mumGr) === null ? null : num(F.mumGr) * setMum);
                 if (changed === 'gumusGr' && setGumus > 0) setMoney(F.gumusUsd, num(F.gumusGr) === null ? null : num(F.gumusGr) * setGumus);
-                if (changed === 'altinGr' && setAltin > 0) setMoney(F.altinUsd, num(F.altinGr) === null ? null : num(F.altinGr) * setAltin);
-                if (changed === 'altinGr' || changed === 'milyem') {
-                    var g = num(F.altinGr), m = num(F.milyem);
+                if (changed === 'milyem' && F.satisMilyem && !manualSale) { var sa = saleAuto(); F.satisMilyem.value = sa === null ? '' : String(sa); }
+                // Altın çıkış satış milyemiyle hesaplanır (boşsa gerçek milyem): ⌊ gr × milyem ⌋ ÷ 1000
+                if (changed === 'altinGr' || changed === 'milyem' || changed === 'satisMilyem') {
+                    var g = num(F.altinGr), m = F.satisMilyem && num(F.satisMilyem) !== null ? num(F.satisMilyem) : num(F.milyem);
                     F.cikis.value = (g === null || m === null) ? '' : (Math.floor(g * m + 1e-9) / 1000).toFixed(3);
                 }
                 var hint = $('#kindHint');
-                if (hint) hint.innerHTML = (num(F.altinGr) !== null && num(F.milyem) !== null) ? 'Bu sipariş <b>Altın</b> olarak kaydedilecek.' : 'Altın gr ve milyem girilmediği için <b>Kalıp</b> olarak kaydedilecek.';
+                if (hint) hint.innerHTML = (num(F.altinGr) !== null && num(F.milyem) !== null) ? 'Bu sipariş <b>Altın</b> olarak kaydedilecek.' : 'Altın gr ve gerçek milyem girilmediği için <b>Kalıp</b> olarak kaydedilecek.';
                 if (changed === 'price') return;
                 var parts = [F.cizim, F.altinUsd, F.mumUsd, F.gumusUsd].map(num);
                 var ex = expSum();
                 var any = parts.some(function (v) { return v !== null; }) || ex > 0;
-                var sum = parts.reduce(function (t, v) { return t + (v || 0); }, 0) + ex;
+                var sum = Math.round((parts.reduce(function (t, v) { return t + (v || 0); }, 0) + ex) * 100) / 100;
                 var note = $('#calcNote');
-                // Fiyat bir üst tam dolara yuvarlanır (örn. 271,62 → 272)
-                if (any) { F.price.value = String(Math.ceil(sum - 1e-9)); autoPrice = true; if (note) note.textContent = 'Parçalar + masraflar = ' + money(sum) + ' → ' + money(Math.ceil(sum - 1e-9)); }
+                // Açılışta kayıtlı (elle girilmiş olabilecek) fiyat korunur; hesap yalnız alanlar değişince yazılır
+                if (changed === 'init' && num(F.price) !== null) { autoPrice = num(F.price) === sum; return; }
+                // Fiyat = parçalar + masraflar, 2 ondalık (yuvarlama yok: 146,25 → 146,25)
+                if (any) { F.price.value = sum.toFixed(2); autoPrice = true; if (note) note.textContent = 'Parçalar + masraflar = ' + money(sum); }
                 else if (autoPrice) { F.price.value = ''; autoPrice = false; if (note) note.textContent = ''; }
             };
             of.addEventListener('input', function (e) {
                 var k = e.target.dataset ? e.target.dataset.calc : null;
                 if (!k) return;
                 if (k === 'price') { autoPrice = false; return; }
+                if (k === 'satisMilyem') manualSale = num(F.satisMilyem) !== null;   // silinirse yeniden otomatik
                 recalc(k === 'exp' ? 'exp' : k);
             });
             ['mumGr', 'gumusGr'].forEach(function (k) {

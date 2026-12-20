@@ -36,14 +36,14 @@
                 <summary>Tablo olarak göster</summary>
                 <div class="tbl-scroll">
                     <table>
-                        <thead><tr><th>Yıl</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th></tr></thead>
+                        <thead><tr><th>Yıl</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Altın kârı</th></tr></thead>
                         <tbody>
                             @foreach (var r in rows)
                             {
-                                <tr><td>@r.Year</td><td>@r.Orders</td><td>@Fmt.Usd(r.Ciro)</td><td>@Fmt.Usd(r.Cost)</td><td class="@(r.Profit < 0 ? "neg" : "")">@Fmt.Usd(r.Profit)</td></tr>
+                                <tr><td>@r.Year</td><td>@r.Orders</td><td>@Fmt.Usd(r.Ciro)</td><td>@Fmt.Usd(r.Cost)</td><td class="@(r.Profit < 0 ? "neg" : "")">@Fmt.Usd(r.Profit)</td><td class="@(r.GoldProfit < 0 ? "neg" : "")">@Fmt.Gr(r.GoldProfit)</td></tr>
                             }
                         </tbody>
-                        <tfoot><tr><td>Toplam</td><td>@rows.Sum(r => r.Orders)</td><td>@Fmt.Usd(rows.Sum(r => r.Ciro))</td><td>@Fmt.Usd(rows.Sum(r => r.Cost))</td><td>@Fmt.Usd(rows.Sum(r => r.Profit))</td></tr></tfoot>
+                        <tfoot><tr><td>Toplam</td><td>@rows.Sum(r => r.Orders)</td><td>@Fmt.Usd(rows.Sum(r => r.Ciro))</td><td>@Fmt.Usd(rows.Sum(r => r.Cost))</td><td>@Fmt.Usd(rows.Sum(r => r.Profit))</td><td>@Fmt.Gr(rows.Sum(r => r.GoldProfit))</td></tr></tfoot>
                     </table>
                 </div>
             </details>

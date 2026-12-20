@@ -93,7 +93,7 @@ public partial class OrdersController : Controller
             Date = Fmt.InputDate(r.Date),
             MumGram = r.MumGram, MumIscilik = r.MumIscilik,
             GumusGram = r.GumusGram, GumusUsd = r.GumusUsd,
-            AltinGram = r.AltinGram, AltinMilyem = r.AltinMilyem, AltinCikis = r.AltinCikis, AltinIscilik = r.AltinIscilik,
+            AltinGram = r.AltinGram, AltinMilyem = r.AltinMilyem, AltinSatisMilyem = r.AltinSatisMilyem, AltinCikis = r.AltinCikis, AltinIscilik = r.AltinIscilik,
             Cizim = r.Cizim,
             Price = r.Price,
             Note = r.Note,
@@ -144,7 +144,7 @@ public partial class OrdersController : Controller
             Date = Fmt.InputDate(Dates.Today),
             MumGram = r.MumGram, MumIscilik = r.MumIscilik,
             GumusGram = r.GumusGram, GumusUsd = r.GumusUsd,
-            AltinGram = r.AltinGram, AltinMilyem = r.AltinMilyem, AltinCikis = r.AltinCikis, AltinIscilik = r.AltinIscilik,
+            AltinGram = r.AltinGram, AltinMilyem = r.AltinMilyem, AltinSatisMilyem = r.AltinSatisMilyem, AltinCikis = r.AltinCikis, AltinIscilik = r.AltinIscilik,
             Cizim = r.Cizim,
             Price = r.Price,
             Note = r.Note,
@@ -251,7 +251,7 @@ public partial class OrdersController : Controller
         var s = await _settings.GetAsync();
         vm.SetMum = s.MumGrFiyat;
         vm.SetGumus = s.GumusGrFiyat;
-        vm.SetAltin = s.AltinGrFiyat;
+        vm.SetFire = s.AltinFirePayi;
         vm.Brand = string.IsNullOrWhiteSpace(s.WatermarkBrand) ? "ARTE DESIGN" : s.WatermarkBrand!;
     }
 
@@ -260,7 +260,7 @@ public partial class OrdersController : Controller
     {
         if ((vm.AltinGram != null) != (vm.AltinMilyem != null))
             ModelState.AddModelError(vm.AltinGram != null ? nameof(vm.AltinMilyem) : nameof(vm.AltinGram),
-                vm.AltinGram != null ? "Altın (gr) girildi; lütfen Altın Milyem de girin." : "Altın Milyem girildi; lütfen Altın (gr) de girin.");
+                vm.AltinGram != null ? "Altın (gr) girildi; lütfen gerçek milyemi de girin." : "Gerçek milyem girildi; lütfen Altın (gr) de girin.");
         if (vm.Price < 0) ModelState.AddModelError(nameof(vm.Price), "Fiyat negatif olamaz.");
 
         var cc = CodeService.LettersOnly(vm.CustCode);
@@ -297,7 +297,11 @@ public partial class OrdersController : Controller
         r.GumusUsd = vm.GumusUsd;
         r.AltinGram = vm.AltinGram;
         r.AltinMilyem = vm.AltinMilyem;
-        r.AltinCikis = vm.AltinCikis ?? (vm.AltinGram > 0 && vm.AltinMilyem > 0 ? (decimal?)LedgerService.CalcHas(vm.AltinGram.Value, vm.AltinMilyem.Value) : null);
+        // Satış milyemi yalnız gerçek milyemle birlikte anlamlı; boşsa gerçek milyem kullanılır
+        r.AltinSatisMilyem = vm.AltinMilyem != null ? vm.AltinSatisMilyem : null;
+        // Altın çıkış (müşterinin altın hesabına yazılan) satış milyemiyle hesaplanır; elle girildiyse o kalır
+        var saleMil = r.AltinSatisMilyem ?? r.AltinMilyem;
+        r.AltinCikis = vm.AltinCikis ?? (vm.AltinGram > 0 && saleMil > 0 ? (decimal?)LedgerService.CalcHas(vm.AltinGram.Value, saleMil.Value) : null);
         r.AltinIscilik = vm.AltinIscilik;
         r.Cizim = vm.Cizim;
         // HTML'deki kural: altın gr ve milyem girildiyse "Altın", değilse "Kalıp"
@@ -319,7 +323,6 @@ public partial class OrdersController : Controller
             var s = await _settings.GetAsync();
             r.SnapMumGrFiyat = s.MumGrFiyat;
             r.SnapGumusGrFiyat = s.GumusGrFiyat;
-            r.SnapAltinGrFiyat = s.AltinGrFiyat;
             r.SnapUsdTry = vm.LiveUsdTry > 0 ? vm.LiveUsdTry : null;
             r.SnapGramAltinTl = vm.LiveGramAltinTl > 0 ? vm.LiveGramAltinTl : null;
             r.SnapDate = Dates.Today;

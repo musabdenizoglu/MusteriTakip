@@ -1,6 +1,6 @@
 @model ProfitCardVm
 @{
-    var tot = new MonthRow { Jobs = Model.Months.Sum(m => m.Jobs), Ciro = Model.Months.Sum(m => m.Ciro), Cost = Model.Months.Sum(m => m.Cost) };
+    var tot = new MonthRow { Jobs = Model.Months.Sum(m => m.Jobs), Ciro = Model.Months.Sum(m => m.Ciro), Cost = Model.Months.Sum(m => m.Cost), GoldProfit = Model.Months.Sum(m => m.GoldProfit) };
     var chart = new
     {
         type = "bar",
@@ -38,6 +38,7 @@
                 <span><i style="background:var(--cat-1)"></i>Ciro <b>@Fmt.Usd(tot.Ciro)</b></span>
                 <span><i style="background:var(--cat-2)"></i>Maliyet <b>@Fmt.Usd(tot.Cost)</b></span>
                 <span><i style="background:var(--cat-3)"></i>Kâr <b class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</b></span>
+                <span title="Satış ile gerçek milyem farkı; dolar kârından ayrı">Altın kârı <b class="@(tot.GoldProfit < 0 ? "neg" : "")">@Fmt.Gr(tot.GoldProfit)</b></span>
             </div>
             <div class="rep-chart" role="img" aria-label="@Model.Year aylık ciro, maliyet ve kâr grafiği">
                 <canvas></canvas>
@@ -47,14 +48,14 @@
                 <summary>Tablo olarak göster</summary>
                 <div class="tbl-scroll">
                     <table>
-                        <thead><tr><th>Ay</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th></tr></thead>
+                        <thead><tr><th>Ay</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Altın kârı</th></tr></thead>
                         <tbody>
                             @foreach (var m in Model.Months)
                             {
-                                <tr><td>@Fmt.Month(Model.Year, m.Month)</td><td>@m.Jobs</td><td>@Fmt.Usd(m.Ciro)</td><td>@Fmt.Usd(m.Cost)</td><td class="@(m.Profit < 0 ? "neg" : "")">@Fmt.Usd(m.Profit)</td></tr>
+                                <tr><td>@Fmt.Month(Model.Year, m.Month)</td><td>@m.Jobs</td><td>@Fmt.Usd(m.Ciro)</td><td>@Fmt.Usd(m.Cost)</td><td class="@(m.Profit < 0 ? "neg" : "")">@Fmt.Usd(m.Profit)</td><td class="@(m.GoldProfit < 0 ? "neg" : "")">@Fmt.Gr(m.GoldProfit)</td></tr>
                             }
                         </tbody>
-                        <tfoot><tr><td>Toplam</td><td>@tot.Jobs</td><td>@Fmt.Usd(tot.Ciro)</td><td>@Fmt.Usd(tot.Cost)</td><td class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</td></tr></tfoot>
+                        <tfoot><tr><td>Toplam</td><td>@tot.Jobs</td><td>@Fmt.Usd(tot.Ciro)</td><td>@Fmt.Usd(tot.Cost)</td><td class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</td><td class="@(tot.GoldProfit < 0 ? "neg" : "")">@Fmt.Gr(tot.GoldProfit)</td></tr></tfoot>
                     </table>
                 </div>
             </details>
@@ -68,7 +69,8 @@
                         <li>
                             <span class="nm">@x.Name <small>(@x.Count sipariş)</small></span>
                             <span class="hbar"><i style="width:@(Math.Round(Math.Max(0, x.Value) / kmax * 100m, 1).ToString(System.Globalization.CultureInfo.InvariantCulture))%;background:var(--cat-4)"></i></span>
-                            <span class="vl">@Fmt.Usd(x.Value) <small>kâr @Fmt.Usd(x.Extra)</small></span>
+                            <span class="vl">@Fmt.Usd(x.Value) <small>kâr @Fmt.Usd(x.Extra)@if (x.GoldProfit != 0)
+                                {<text> · altın kârı @Fmt.Gr(x.GoldProfit)</text>}</small></span>
                         </li>
                     }
                 </ul>

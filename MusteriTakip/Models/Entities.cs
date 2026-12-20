@@ -163,8 +163,11 @@ public class OrderRecord : ISoftDelete
     [Precision(18, 3)] public decimal? GumusGram { get; set; }
     [Precision(18, 2)] public decimal? GumusUsd { get; set; }
     [Precision(18, 2)] public decimal? AltinGram { get; set; }
+    /// <summary>Gerçek milyem (ürünün gerçek ayarı). İşletmenin iç bilgisi: müşteriye gösterilmez.</summary>
     [Precision(18, 0)] public decimal? AltinMilyem { get; set; }
-    /// <summary>Altın çıkış (gr) = altın gr × milyem / 1000 (aşağı yuvarlanır) — müşterinin altın hesabına borç.</summary>
+    /// <summary>Satış milyemi: müşteriye yazılan milyem (gerçek milyem + fire payı). Boşsa gerçek milyem kullanılır.</summary>
+    [Precision(18, 0)] public decimal? AltinSatisMilyem { get; set; }
+    /// <summary>Altın çıkış (gr) = altın gr × satış milyemi / 1000 (aşağı yuvarlanır) — müşterinin altın hesabına borç.</summary>
     [Precision(18, 3)] public decimal? AltinCikis { get; set; }
     [Precision(18, 2)] public decimal? AltinIscilik { get; set; }
     [Precision(18, 2)] public decimal? Cizim { get; set; }
@@ -431,8 +434,10 @@ public class AppSetting
     [Precision(18, 4)] public decimal? MumGrFiyat { get; set; }
     /// <summary>Gümüş gr fiyatı ($).</summary>
     [Precision(18, 4)] public decimal? GumusGrFiyat { get; set; }
-    /// <summary>Altın işçilik ($/gr).</summary>
+    /// <summary>Eski "Altın işçilik ($/gr)" ayarı. Artık kullanılmıyor (Altın $ siparişte elle girilir); sütun veritabanında duruyor.</summary>
     [Precision(18, 4)] public decimal? AltinGrFiyat { get; set; }
+    /// <summary>Fire / kâr payı (milyem): satış milyemi = gerçek milyem + bu pay (sipariş formunda otomatik).</summary>
+    [Precision(18, 0)] public decimal? AltinFirePayi { get; set; }
 
     /// <summary>Üst başlıkta ve ekstrelerde görünen işyeri adı.</summary>
     [MaxLength(60)]

@@ -128,16 +128,32 @@ public class LedgerService
 
     // ---------------- Tek kayıt hesapları ----------------
 
-    /// <summary>Altın çıkış (gr): girilmişse o, yoksa gr × milyem / 1000 (aşağı yuvarlanır).</summary>
+    /// <summary>Satış milyemi: müşteriye yazılan milyem; girilmemişse gerçek milyem.
+    /// Müşteriye görünen her yerde yalnız bu milyem gösterilir (gerçek milyem işletmenin iç bilgisidir).</summary>
+    public static decimal? SaleMilyem(OrderRecord r) => r.AltinSatisMilyem ?? r.AltinMilyem;
+
+    /// <summary>Altın çıkış (gr): girilmişse o, yoksa gr × satış milyemi / 1000 (aşağı yuvarlanır).</summary>
     public static decimal RecGoldOut(OrderRecord r)
     {
         if (r.AltinCikis.HasValue) return r.AltinCikis.Value;
-        if (r.AltinGram > 0 && r.AltinMilyem > 0) return CalcHas(r.AltinGram.Value, r.AltinMilyem.Value);
+        if (r.AltinGram > 0 && SaleMilyem(r) > 0) return CalcHas(r.AltinGram.Value, SaleMilyem(r)!.Value);
         return 0m;
     }
 
     /// <summary>gr × milyem / 1000, binde bire aşağı yuvarlanır.</summary>
     public static decimal CalcHas(decimal gram, decimal milyem) => Math.Floor(gram * milyem) / 1000m;
+
+    /// <summary>Kullanılan has (gr) = ⌊ altın gr × gerçek milyem ⌋ ÷ 1000. Altın gr ya da gerçek milyem yoksa 0.</summary>
+    public static decimal UsedHas(OrderRecord r) =>
+        r.AltinGram > 0 && r.AltinMilyem > 0 ? CalcHas(r.AltinGram.Value, r.AltinMilyem.Value) : 0m;
+
+    /// <summary>
+    /// Altın kârı (gr) = altın çıkış − kullanılan has: müşteriye gerçek ayardan yüksek milyem yazılmasından kalan altın.
+    /// Yalnız siparişlerde (eski borç / devir kayıtlarında 0). Dolar kârından ayrı tutulur, dolara çevrilmez.
+    /// Hurda alımları ve nakitle altın borcu kapatma bu hesaba girmez. Müşteriye ASLA gösterilmez.
+    /// </summary>
+    public static decimal GoldProfit(OrderRecord r) =>
+        r.IsDebt || r.Kind != IslemTuru.Altin || UsedHas(r) == 0m ? 0m : RecGoldOut(r) - UsedHas(r);
 
     /// <summary>Ödemenin altın hesabından düşen gramı.</summary>
     public static decimal GoldPaid(Payment p) => p.PayType == OdemeTuru.Gram ? (p.Gram ?? 0m) : (p.GoldEq ?? 0m);
@@ -160,13 +176,20 @@ public class LedgerService
 
     public static decimal ExpenseTotal(OrderRecord r) => r.Expenses.Sum(e => e.Amount);
 
-    /// <summary>Sipariş maliyeti: mum + gümüş + altın işçilik + çizim + masraflar (Kalıp'ta sadece masraflar).</summary>
+    /// <summary>
+    /// Sipariş maliyeti ($):
+    ///   Altın: mum $ + gümüş $ + altın $ + masraflar
+    ///   Kalıp: mum $ + gümüş $ + masraflar
+    /// Çizim ücreti maliyet değildir (çizimi işletme sahibi yapar, para kasada kalır): fiyat otomatik kalırsa kâr = çizim $,
+    /// fiyat elle artırıldıysa fark da kâra eklenir. Hiçbir parça ve masraf yoksa null. Eski borç / açılış kayıtları maliyetsizdir (null).
+    /// </summary>
     public static decimal? RecordCost(OrderRecord r)
     {
         if (r.IsDebt) return null;
         var ex = ExpenseTotal(r);
-        if (r.Kind == IslemTuru.Kalip) return ex;
-        var parts = new[] { r.MumIscilik, r.GumusUsd, r.AltinIscilik, r.Cizim };
+        var parts = r.Kind == IslemTuru.Kalip
+            ? new[] { r.MumIscilik, r.GumusUsd }
+            : new[] { r.MumIscilik, r.GumusUsd, r.AltinIscilik };
         if (parts.All(x => x == null)) return ex > 0 ? ex : null;
         return parts.Sum(x => x ?? 0m) + ex;
     }
@@ -390,7 +413,8 @@ public class LedgerService
                     Code = r.Code,
                     Kind = r.Kind,
                     Description = RecDesc(r),
-                    SubText = g > 0 ? $"{Fmt.Num(r.AltinGram)} gr × {Fmt.Num(r.AltinMilyem, 0)} = {Fmt.Gr(g)}" : null,
+                    // Satış milyemi (müşteriye yazılan) gösterilir; gerçek milyem burada yer almaz
+                    SubText = g > 0 ? $"{Fmt.Num(r.AltinGram)} gr × {Fmt.Num(SaleMilyem(r), 0)} = {Fmt.Gr(g)}" : null,
                     AmountUsd = r.Price ?? 0m,
                     Gold = g,
                     ImagePath = r.ImagePath,

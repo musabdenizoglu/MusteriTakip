@@ -90,6 +90,7 @@ public class BackupService
             settings.MumGrFiyat = Dec(st, "mumGrFiyat") ?? settings.MumGrFiyat;
             settings.GumusGrFiyat = Dec(st, "gumusGrFiyat") ?? settings.GumusGrFiyat;
             settings.AltinGrFiyat = Dec(st, "altinGrFiyat") ?? settings.AltinGrFiyat;
+            settings.AltinFirePayi = Dec(st, "altinFirePayi") ?? settings.AltinFirePayi;
             var shop = Str(st, "shopName");
             if (!string.IsNullOrWhiteSpace(shop)) settings.ShopName = Cut(shop, 60);
             // Sene sonu devri: tümüyle geri yüklemede yedekteki kapanmış yıl da geri gelir (eski yedeklerde yoksa değişmez)
@@ -215,6 +216,7 @@ public class BackupService
             GumusUsd = Dec(r, "gumusUsd"),
             AltinGram = Dec(r, "altinGram"),
             AltinMilyem = Dec(r, "altinMilyem"),
+            AltinSatisMilyem = Dec(r, "altinSatisMilyem"),
             AltinCikis = Dec(r, "altinCikis"),
             AltinIscilik = Dec(r, "altinIscilik"),
             Cizim = Dec(r, "cizim"),
@@ -550,6 +552,7 @@ public class BackupService
                 mumGrFiyat = settings.MumGrFiyat,
                 gumusGrFiyat = settings.GumusGrFiyat,
                 altinGrFiyat = settings.AltinGrFiyat,
+                altinFirePayi = settings.AltinFirePayi,
                 shopName = settings.ShopName,
                 expTags = tags,
                 closedYear = settings.ClosedYear
@@ -575,6 +578,7 @@ public class BackupService
         ["gumusUsd"] = r.GumusUsd,
         ["altinGram"] = r.AltinGram,
         ["altinMilyem"] = r.AltinMilyem,
+        ["altinSatisMilyem"] = r.AltinSatisMilyem,
         ["altinCikis"] = r.AltinCikis,
         ["altinIscilik"] = r.AltinIscilik,
         ["cizim"] = r.Cizim,
@@ -708,5 +712,6 @@ public class BackupService
         return DateTimeOffset.FromUnixTimeMilliseconds((long)ms.Value).UtcDateTime;
     }
 
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(s))]
     static string? Cut(string? s, int max) => s == null ? null : (s.Length > max ? s[..max] : s);
 }

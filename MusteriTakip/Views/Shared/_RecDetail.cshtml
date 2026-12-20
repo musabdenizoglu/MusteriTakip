@@ -20,8 +20,18 @@
     if (r.GumusGram is { } c2) specs.Add(("Gümüş (gr)", G3(c2)));
     if (r.GumusUsd is { } d && !noUsd) specs.Add(("Gümüş ($)", Fmt.Usd(d)));
     if (r.AltinGram is { } e && !noGold) specs.Add(("Altın (gr)", Nm(e) + " gr"));
-    if (r.AltinMilyem is { } f && !noGold) specs.Add(("Altın Milyem", Nm(f)));
+    // Müşteri girişinde yalnız satış milyemi görünür; gerçek milyem ve altın kârı işletmenin iç bilgisidir
+    if (portal)
+    {
+        if (LedgerService.SaleMilyem(r) is { } f && !noGold) specs.Add(("Milyem", Nm(f)));
+    }
+    else
+    {
+        if (r.AltinMilyem is { } f) specs.Add(("Gerçek milyem", Nm(f)));
+        if (r.AltinSatisMilyem is { } f2) specs.Add(("Satış milyemi", Nm(f2)));
+    }
     if (r.AltinCikis is { } g && !noGold) specs.Add(("Altın Çıkış (gr)", G3(g)));
+    if (!portal && LedgerService.GoldProfit(r) is var gp && gp != 0) specs.Add(("Altın kârı (gr)", G3(gp)));
     if (r.AltinIscilik is { } h && !noUsd) specs.Add(("Altın ($)", Fmt.Usd(h)));
     if (r.Cizim is { } i && !noUsd) specs.Add(("Çizim ($)", Fmt.Usd(i)));
     var exps = r.Expenses.Where(x => x.Amount != 0 || !string.IsNullOrWhiteSpace(x.Description)).ToList();
@@ -34,7 +44,6 @@
     var calc = new List<string>();
     if (r.SnapMumGrFiyat is { } m1) calc.Add("Mum gr " + F4(m1) + " $");
     if (r.SnapGumusGrFiyat is { } m2) calc.Add("Gümüş gr " + F4(m2) + " $");
-    if (r.SnapAltinGrFiyat is { } m3) calc.Add("Altın işçilik " + F4(m3) + " $");
 }
 <div class="rd-head">
     <h2 class="rd-title">@(basic ? (string.IsNullOrEmpty(r.Code) ? "Sipariş" : r.Code) : (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + r.Model)</h2>

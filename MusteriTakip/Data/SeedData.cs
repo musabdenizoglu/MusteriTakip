@@ -29,7 +29,7 @@ public static class SeedData
             Id = 1,
             MumGrFiyat = 1.50m,
             GumusGrFiyat = 1.20m,
-            AltinGrFiyat = 2.50m,
+            AltinFirePayi = 15m,
             ShopName = "Müşteri Takip",
             WatermarkBrand = "ARTE DESIGN"
         });
@@ -52,7 +52,7 @@ public static class SeedData
         );
 
         // ---- Siparişler ----
-        // Altın çıkış = altın gr × milyem / 1000 (aşağı yuvarlanır); fiyat = parçalar + masraflar (üst tam dolar)
+        // Altın çıkış = altın gr × milyem / 1000 (aşağı yuvarlanır); örnek kayıtlarda satış milyemi yok (gerçek milyem kullanılır)
         b.Entity<OrderRecord>().HasData(
             Rec(1, 1, "MY-0001", "YÜZÜK A12", IslemTuru.Altin, new DateOnly(2026, 9, 5), 35m,
                 mumGr: 2.100m, mumUsd: 3.15m, altinGr: 6.40m, milyem: 585m, cikis: 3.744m, altinUsd: 16.00m, cizim: 15.00m, usdTry: 41.80m),
@@ -125,7 +125,6 @@ public static class SeedData
         Note = note,
         SnapMumGrFiyat = 1.50m,
         SnapGumusGrFiyat = 1.20m,
-        SnapAltinGrFiyat = 2.50m,
         SnapUsdTry = usdTry,
         SnapDate = date,
         CreatedAt = date.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc)

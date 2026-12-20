@@ -127,10 +127,10 @@ public static class Ui
         return null;
     }
 
-    /// <summary>HTML: goldCalcLine() — "4,20 gr × 750 = 3,150 gr".</summary>
+    /// <summary>HTML: goldCalcLine() — "4,20 gr × 750 = 3,150 gr". Satış milyemiyle (müşteri girişinde de görünür; gerçek milyem gösterilmez).</summary>
     public static string? GoldCalc(OrderRecord r)
     {
-        var g = r.AltinGram ?? 0; var m = r.AltinMilyem ?? 0;
+        var g = r.AltinGram ?? 0; var m = LedgerService.SaleMilyem(r) ?? 0;
         if (!(g > 0) || !(m > 0)) return null;
         return $"{g.ToString("N2", Fmt.Tr)} gr × {m.ToString("0", Fmt.Tr)} = {Fmt.Gr(LedgerService.RecGoldOut(r))}";
     }

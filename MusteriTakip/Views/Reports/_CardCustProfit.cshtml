@@ -21,7 +21,7 @@
         {
             <div class="tbl-scroll">
                 <table class="month-table rep-table rep-cards">
-                    <thead><tr><th>Müşteri</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Kâr oranı</th></tr></thead>
+                    <thead><tr><th>Müşteri</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Kâr oranı</th><th>Altın kârı</th></tr></thead>
                     <tbody>
                         @foreach (var r in Model.Rows)
                         {
@@ -32,6 +32,7 @@
                                 <td data-l="Maliyet">@Fmt.Usd(r.Cost)</td>
                                 <td data-l="Kâr" class="@(r.Profit < 0 ? "neg" : "")">@Fmt.Usd(r.Profit)</td>
                                 <td data-l="Kâr oranı" class="@(r.Profit < 0 ? "neg" : "")">@Ratio(r.Ratio)</td>
+                                <td data-l="Altın kârı" class="@(r.GoldProfit < 0 ? "neg" : "")">@Fmt.Gr(r.GoldProfit)</td>
                             </tr>
                         }
                     </tbody>
@@ -39,11 +40,12 @@
                         <tr>
                             <td data-l="">Toplam</td><td data-l="Sipariş">@tot.Orders</td><td data-l="Ciro">@Fmt.Usd(tot.Ciro)</td><td data-l="Maliyet">@Fmt.Usd(tot.Cost)</td>
                             <td data-l="Kâr" class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</td><td data-l="Kâr oranı">@Ratio(tot.Ratio)</td>
+                            <td data-l="Altın kârı" class="@(tot.GoldProfit < 0 ? "neg" : "")">@Fmt.Gr(tot.GoldProfit)</td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
-            <p class="field-hint">Maliyet: mum + gümüş + altın işçilik + çizim + sipariş masrafları. Kâr = Ciro − Maliyet. Eski borç kayıtları dahil edilmez.</p>
+            <p class="field-hint">Maliyet: mum + gümüş + altın $ (Altın siparişlerinde) + sipariş masrafları; çizim maliyete girmez. Kâr = Ciro − Maliyet. Altın kârı (gr) satış ile gerçek milyem farkıdır, dolar kârından ayrı tutulur. Eski borç kayıtları dahil edilmez.</p>
         }
     </div>
 </div>

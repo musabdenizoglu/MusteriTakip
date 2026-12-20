@@ -24,7 +24,10 @@ public class ReportData
 
 /// <summary>
 /// Raporlar sayfasının bütün hesapları. Kurallar tek yerde:
-/// Kâr = Ciro − Maliyet (maliyet: LedgerService.RecordCost — mum + gümüş + altın işçilik + çizim + sipariş masrafları);
+/// Kâr = Ciro − Maliyet (maliyet: LedgerService.RecordCost — Altın: mum + gümüş + altın $ + sipariş masrafları;
+/// Kalıp: mum + gümüş + sipariş masrafları; çizim ücreti maliyet değildir, kârda kalır);
+/// altın kârı (gr) dolar kârından ayrı gösterilir (LedgerService.GoldProfit — siparişteki satış/gerçek milyem farkı; dolara çevrilmez,
+/// hurda alımları ve nakitle altın borcu kapatma dahil değildir);
 /// eski borç kayıtları ciroya, sipariş sayısına ve kâra dahil edilmez; tahsilat kasaya giren nakittir (LedgerService.PayCash);
 /// gider dolar karşılığıyla alınır (kuru girilmemiş gider 0 $ sayılır ve uyarı gösterilir).
 /// Veri yalnız okunur. SQLite decimal toplamayı sunucuda yapamadığı ve maliyet C# kodunda hesaplandığı için
@@ -66,6 +69,8 @@ public class ReportService
 
     public static decimal Cost(OrderRecord r) => LedgerService.RecordCost(r) ?? 0m;
     public static decimal Profit(OrderRecord r) => (r.Price ?? 0m) - Cost(r);
+    /// <summary>Altın kârı (gr): eski borç kayıtlarında 0.</summary>
+    public static decimal GoldProfit(OrderRecord r) => LedgerService.GoldProfit(r);
     public static decimal Gider(Expense e) => LedgerService.ExpenseUsd(e) ?? 0m;
     public static string Key(DateOnly d) => d.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
@@ -131,7 +136,8 @@ public class ReportService
                 Tahsilat = pays.Where(p => p.Date.Month == m).Sum(LedgerService.PayCash),
                 GiderUsd = exps.Where(e => e.Date.Month == m).Sum(Gider),
                 GoldOut = recs.Where(x => x.R.Date.Month == m).Sum(x => LedgerService.RecGoldOut(x.R)),
-                GoldIn = pays.Where(p => p.Date.Month == m).Sum(LedgerService.GoldPaid)
+                GoldIn = pays.Where(p => p.Date.Month == m).Sum(LedgerService.GoldPaid),
+                GoldProfit = ord.Sum(GoldProfit)
             };
         }).ToList();
         var vm = Base(new MonthlyCardVm { Months = months }, d, y);
@@ -150,10 +156,10 @@ public class ReportService
         var months = Enumerable.Range(1, 12).Select(m =>
         {
             var o = ord.Where(r => r.Date.Month == m).ToList();
-            return new MonthRow { Month = m, Jobs = o.Count, Ciro = o.Sum(r => r.Price ?? 0m), Cost = o.Sum(Cost) };
+            return new MonthRow { Month = m, Jobs = o.Count, Ciro = o.Sum(r => r.Price ?? 0m), Cost = o.Sum(Cost), GoldProfit = o.Sum(GoldProfit) };
         }).ToList();
         var split = k != "" ? new List<NameValue>() : ord.GroupBy(r => r.Kind)
-            .Select(g => new NameValue { Name = Fmt.KindText(g.Key) is { Length: > 0 } t ? t : "Diğer", Value = g.Sum(r => r.Price ?? 0m), Extra = g.Sum(Profit), Count = g.Count() })
+            .Select(g => new NameValue { Name = Fmt.KindText(g.Key) is { Length: > 0 } t ? t : "Diğer", Value = g.Sum(r => r.Price ?? 0m), Extra = g.Sum(Profit), GoldProfit = g.Sum(GoldProfit), Count = g.Count() })
             .OrderByDescending(x => x.Value).ToList();
         return Base(new ProfitCardVm { Kind = k, Months = months, KindSplit = split }, d, y);
     }
@@ -207,6 +213,7 @@ public class ReportService
                 Name = g.First().C.Name,
                 Value = g.Sum(x => x.R.Price ?? 0m),
                 Extra = g.Sum(x => Profit(x.R)),
+                GoldProfit = g.Sum(x => GoldProfit(x.R)),
                 Count = g.Count()
             })
             .OrderByDescending(x => x.Value).Take(10).ToList();
@@ -226,7 +233,8 @@ public class ReportService
                 Name = g.First().C.Name,
                 Orders = g.Count(),
                 Ciro = g.Sum(x => x.R.Price ?? 0m),
-                Cost = g.Sum(x => Cost(x.R))
+                Cost = g.Sum(x => Cost(x.R)),
+                GoldProfit = g.Sum(x => GoldProfit(x.R))
             })
             .OrderByDescending(r => r.Profit).ThenBy(r => r.Name, StringComparer.Create(Fmt.Tr, false)).ToList();
         return Base(new CustProfitCardVm { Rows = rows }, d, y);
@@ -262,7 +270,7 @@ public class ReportService
         var rows = d.Years.OrderBy(y => y).Select(y =>
         {
             var o = d.Orders.Where(x => x.R.Date.Year == y).Select(x => x.R).ToList();
-            return new YearRow { Year = y, Orders = o.Count, Ciro = o.Sum(r => r.Price ?? 0m), Cost = o.Sum(Cost) };
+            return new YearRow { Year = y, Orders = o.Count, Ciro = o.Sum(r => r.Price ?? 0m), Cost = o.Sum(Cost), GoldProfit = o.Sum(GoldProfit) };
         }).ToList();
         return Base(new YearsCardVm { Rows = rows }, d, Dates.Today.Year);
     }
@@ -443,7 +451,7 @@ public class ReportService
                 break;
             case "kar":
                 items = d.Orders.Where(x => inPer(x.R.Date)).GroupBy(x => x.C.Id)
-                    .Select(g => new RepSlice { Name = g.First().C.Name, CustomerId = g.Key, Value = g.Sum(x => Profit(x.R)), Count = g.Count() }).ToList();
+                    .Select(g => new RepSlice { Name = g.First().C.Name, CustomerId = g.Key, Value = g.Sum(x => Profit(x.R)), Extra = g.Sum(x => GoldProfit(x.R)), Count = g.Count() }).ToList();
                 break;
             case "gider":
                 var exps = d.Expenses.Where(e => inPer(e.Date)).ToList();
@@ -535,16 +543,17 @@ public class ReportService
             {
                 var vm = await CustProfitAsync(year);
                 var ws = wb.AddWorksheet("Müşteri kârlılığı");
-                Head(ws, "Müşteri", "Sipariş", "Ciro ($)", "Maliyet ($)", "Kâr ($)", "Kâr oranı (%)");
+                Head(ws, "Müşteri", "Sipariş", "Ciro ($)", "Maliyet ($)", "Kâr ($)", "Kâr oranı (%)", "Altın kârı (gr)");
                 var i = 2;
                 foreach (var r in vm.Rows.Append(vm.Total))
                 {
                     ws.Cell(i, 1).Value = r.Name; ws.Cell(i, 2).Value = r.Orders;
                     Usd(ws.Cell(i, 3), r.Ciro); Usd(ws.Cell(i, 4), r.Cost); Usd(ws.Cell(i, 5), r.Profit);
                     if (r.Ratio is { } q) { ws.Cell(i, 6).Value = Math.Round(q, 1); ws.Cell(i, 6).Style.NumberFormat.Format = "0.0"; }
+                    Gr(ws.Cell(i, 7), r.GoldProfit);
                     i++;
                 }
-                Foot(ws, i - 1, 6);
+                Foot(ws, i - 1, 7);
                 file = $"Musteri-Karliligi-{vm.Year}.xlsx";
                 break;
             }
@@ -573,24 +582,23 @@ public class ReportService
             {
                 var vm = await MonthlyAsync(year);
                 var ws = wb.AddWorksheet($"{vm.Year} aylık özet");
-                Head(ws, "Ay", "Sipariş", "Ciro ($)", "Maliyet ($)", "Kâr ($)", "Tahsilat ($)", "Gider ($)", "Tahsilat − Gider ($)", "Altın çıkış (gr)", "Altın ödeme (gr)");
+                Head(ws, "Ay", "Sipariş", "Ciro ($)", "Maliyet ($)", "Kâr ($)", "Tahsilat ($)", "Gider ($)", "Tahsilat − Gider ($)", "Altın çıkış (gr)", "Altın ödeme (gr)", "Altın kârı (gr)");
                 var i = 2;
                 foreach (var m in vm.Months)
                 {
                     ws.Cell(i, 1).Value = Fmt.Month(vm.Year, m.Month); ws.Cell(i, 2).Value = m.Jobs;
                     Usd(ws.Cell(i, 3), m.Ciro); Usd(ws.Cell(i, 4), m.Cost); Usd(ws.Cell(i, 5), m.Profit);
                     Usd(ws.Cell(i, 6), m.Tahsilat); Usd(ws.Cell(i, 7), m.GiderUsd); Usd(ws.Cell(i, 8), m.Net);
-                    ws.Cell(i, 9).Value = m.GoldOut; ws.Cell(i, 10).Value = m.GoldIn;
-                    ws.Range(i, 9, i, 10).Style.NumberFormat.Format = "#,##0.000";
+                    Gr(ws.Cell(i, 9), m.GoldOut); Gr(ws.Cell(i, 10), m.GoldIn); Gr(ws.Cell(i, 11), m.GoldProfit);
                     i++;
                 }
                 ws.Cell(i, 1).Value = "Toplam";
-                for (var col = 2; col <= 10; col++)
+                for (var col = 2; col <= 11; col++)
                 {
                     ws.Cell(i, col).FormulaA1 = $"SUM({ws.Cell(2, col).Address}:{ws.Cell(i - 1, col).Address})";
                     ws.Cell(i, col).Style.NumberFormat.Format = col == 2 ? "0" : col >= 9 ? "#,##0.000" : "#,##0.00";
                 }
-                Foot(ws, i, 10);
+                Foot(ws, i, 11);
                 file = $"Aylik-Ozet-{vm.Year}.xlsx";
                 break;
             }
@@ -628,6 +636,7 @@ public class ReportService
             ws.SheetView.FreezeRows(1);
         }
         static void Usd(IXLCell c, decimal v) { c.Value = Math.Round(v, 2); c.Style.NumberFormat.Format = "#,##0.00"; }
+        static void Gr(IXLCell c, decimal v) { c.Value = Math.Round(v, 3); c.Style.NumberFormat.Format = "#,##0.000"; }
         static void Foot(IXLWorksheet ws, int row, int cols)
         {
             var r = ws.Range(row, 1, row, cols);

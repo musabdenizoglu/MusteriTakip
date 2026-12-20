@@ -11,7 +11,8 @@
         Tahsilat = Model.Months.Sum(m => m.Tahsilat),
         GiderUsd = Model.Months.Sum(m => m.GiderUsd),
         GoldOut = Model.Months.Sum(m => m.GoldOut),
-        GoldIn = Model.Months.Sum(m => m.GoldIn)
+        GoldIn = Model.Months.Sum(m => m.GoldIn),
+        GoldProfit = Model.Months.Sum(m => m.GoldProfit)
     };
     var empty = tot.Jobs == 0 && tot.Tahsilat == 0 && tot.GiderUsd == 0 && tot.GoldOut == 0 && tot.GoldIn == 0;
 }
@@ -52,7 +53,7 @@
             <partial name="_RepWarn" model="Model.MissingRate" />
             <div class="tbl-scroll">
                 <table class="month-table">
-                    <thead><tr><th>Ay</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Tahsilat</th><th>Gider</th><th>Tahsilat − Gider</th><th>Altın çıkış</th><th>Altın ödeme</th></tr></thead>
+                    <thead><tr><th>Ay</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Altın kârı</th><th>Tahsilat</th><th>Gider</th><th>Tahsilat − Gider</th><th>Altın çıkış</th><th>Altın ödeme</th></tr></thead>
                     <tbody>
                         @foreach (var m in Model.Months)
                         {
@@ -62,6 +63,7 @@
                                 <td>@Fmt.Usd(m.Ciro)</td>
                                 <td>@Fmt.Usd(m.Cost)</td>
                                 <td class="@(m.Profit < 0 ? "neg" : "")">@Fmt.Usd(m.Profit)</td>
+                                <td class="@(m.GoldProfit < 0 ? "neg" : "")">@Fmt.Gr(m.GoldProfit)</td>
                                 <td>@Fmt.Usd(m.Tahsilat)</td>
                                 <td>@Fmt.Usd(m.GiderUsd)</td>
                                 <td class="@(m.Net < 0 ? "neg" : "")">@Fmt.Usd(m.Net)</td>
@@ -73,13 +75,13 @@
                     <tfoot>
                         <tr>
                             <td>Toplam</td><td>@tot.Jobs</td><td>@Fmt.Usd(tot.Ciro)</td><td>@Fmt.Usd(tot.Cost)</td>
-                            <td class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</td><td>@Fmt.Usd(tot.Tahsilat)</td><td>@Fmt.Usd(tot.GiderUsd)</td>
+                            <td class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</td><td class="@(tot.GoldProfit < 0 ? "neg" : "")">@Fmt.Gr(tot.GoldProfit)</td><td>@Fmt.Usd(tot.Tahsilat)</td><td>@Fmt.Usd(tot.GiderUsd)</td>
                             <td class="@(tot.Net < 0 ? "neg" : "")">@Fmt.Usd(tot.Net)</td><td>@Fmt.Gr(tot.GoldOut)</td><td>@Fmt.Gr(tot.GoldIn)</td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
-            <p class="field-hint">Maliyet: mum + gümüş + altın işçilik + çizim + sipariş masrafları. Kâr = Ciro − Maliyet. Eski borç kayıtları ciroya dahil edilmez. Tahsilat kasaya giren nakittir.</p>
+            <p class="field-hint">Maliyet: mum + gümüş + altın $ (Altın siparişlerinde) + sipariş masrafları; çizim maliyete girmez. Kâr = Ciro − Maliyet. Altın kârı: altın çıkış − kullanılan has (satış ile gerçek milyem farkı), yalnız gram. Eski borç kayıtları ciroya dahil edilmez. Tahsilat kasaya giren nakittir.</p>
         }
     </div>
 </div>

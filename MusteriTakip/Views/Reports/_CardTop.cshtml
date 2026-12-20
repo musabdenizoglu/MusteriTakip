@@ -16,7 +16,7 @@
             <a class="top-cust-row" asp-controller="Customers" asp-action="Details" asp-route-id="@x.Id">
                 <span class="tc-rank">@rank</span>
                 <span class="tc-name">@x.Name</span>
-                <span class="tc-n">@x.Count sipariş · kâr @Fmt.Usd(x.Extra)</span>
+                <span class="tc-n">@x.Count sipariş · kâr @Fmt.Usd(x.Extra)@(x.GoldProfit != 0 ? " · altın kârı " + Fmt.Gr(x.GoldProfit) : "")</span>
                 <span class="tc-v">@Fmt.Usd(x.Value)</span>
             </a>
         }
