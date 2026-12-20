@@ -439,7 +439,7 @@ public class AppSetting
     [Precision(18, 4)] public decimal? GumusGrFiyat { get; set; }
     /// <summary>Eski "Altın işçilik ($/gr)" ayarı. Artık kullanılmıyor (Altın $ siparişte elle girilir); sütun veritabanında duruyor.</summary>
     [Precision(18, 4)] public decimal? AltinGrFiyat { get; set; }
-    /// <summary>Fire / kâr payı (milyem): satış milyemi = gerçek milyem + bu pay (sipariş formunda otomatik).</summary>
+    /// <summary>Fire (milyem): satış milyemi = gerçek milyem + fire + işçilik (sipariş formunda otomatik). Kâr değildir.</summary>
     [Precision(18, 0)] public decimal? AltinFirePayi { get; set; }
 
     /// <summary>Üst başlıkta ve ekstrelerde görünen işyeri adı.</summary>

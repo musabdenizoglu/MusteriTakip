@@ -403,7 +403,7 @@ public class OrderFormVm
     // Ekrandaki otomatik hesap için ayarlar
     public decimal? SetMum { get; set; }
     public decimal? SetGumus { get; set; }
-    /// <summary>Fire / kâr payı (milyem): satış milyemi = gerçek milyem + bu pay.</summary>
+    /// <summary>Fire (milyem): satış milyemi = gerçek milyem + fire + işçilik.</summary>
     public decimal? SetFire { get; set; }
     public string Brand { get; set; } = "ARTE DESIGN";
 }
@@ -538,7 +538,7 @@ public class SettingsVm
 {
     public decimal? MumGrFiyat { get; set; }
     public decimal? GumusGrFiyat { get; set; }
-    /// <summary>Fire / kâr payı (milyem).</summary>
+    /// <summary>Fire (milyem).</summary>
     public decimal? AltinFirePayi { get; set; }
     [MaxLength(60)] public string? ShopName { get; set; }
     [MaxLength(40)] public string? WatermarkBrand { get; set; }
