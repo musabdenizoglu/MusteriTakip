@@ -521,15 +521,7 @@ public class NameValue
     public decimal Extra { get; set; }
 }
 
-public class ReportsVm
-{
-    public int Year { get; set; }
-    public List<int> Years { get; set; } = new();
-    public List<MonthRow> Months { get; set; } = new();
-    public List<NameValue> ExpenseByTag { get; set; } = new();
-    public List<NameValue> TopCustomers { get; set; } = new();
-    public List<NameValue> KindSplit { get; set; } = new();
-}
+// Raporlar sayfasının kart modelleri: ReportVms.cs
 
 // ---------------- Ayarlar / Çöp ----------------
 public class SettingsVm

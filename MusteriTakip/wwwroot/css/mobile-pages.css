@@ -224,3 +224,7 @@ html.mb body .lock-screen { z-index: 1200 !important; }
 /* Koyu görünüm */
 html.mb[data-theme="dark"] body .mb-lock { background: #3a3000; color: #FCD34D; border-color: #8a6d00; }
 html.mb[data-theme="dark"] body .mb-tabbar a.on, html.mb[data-theme="dark"] body .mb-brand { color: #6CB4EE; }
+
+/* Müşteri Özeti (Raporlar ile ortak parça): rakamlar sayfanın yazı tipinde */
+html.mb body .mb-page .cust-insight :is(b, small){font-family:inherit;}
+html.mb body .mb-page .cust-insight{margin:0;}

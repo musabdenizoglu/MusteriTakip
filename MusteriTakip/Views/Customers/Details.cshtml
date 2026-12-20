@@ -11,27 +11,10 @@
     var here = Context.Request.Path + Context.Request.QueryString;
     var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
 
-    // ---- Müşteri özeti (HTML: renderInsight) ----
-    var today = Dates.Today;
-    int? Days(DateOnly? d) => d is { } x ? Math.Max(0, today.DayNumber - x.DayNumber) : null;
-    var priced = full.Records.Where(r => r.Price != null).ToList();
-    var lr = priced.Count > 0 ? priced.Max(r => r.Date) : (DateOnly?)null;
-    var lp = full.Payments.Count > 0 ? full.Payments.Max(p => p.Date) : (DateOnly?)null;
-    int? dr = Days(lr), dp = Days(lp);
-    var ratio = all.Ciro > 0 ? Math.Min(100m, Math.Max(0m, all.Paid / all.Ciro * 100m)) : 0m;
-    decimal Sum(int from, int to) => priced.Where(r => Days(r.Date) is { } d && d >= from && d < to).Sum(r => r.Price ?? 0m);
-    var r90 = Sum(0, 90); var p90 = Sum(90, 180);
-    decimal? trend = p90 != 0 ? (r90 - p90) / p90 * 100m : null;
-    var avg = priced.Count > 0 ? all.Ciro / priced.Count : 0m;
-    string pillCls, pillTxt, ciTxt;
-    string Ago(int d) => d == 0 ? "bugün" : d + " gün önce";
-    if (all.Rest <= 0.005m) { pillCls = "ok"; pillTxt = "Hesap temiz"; ciTxt = all.Rest < -0.005m ? "Ödemesi borcundan fazla; alacaklı görünüyor." : "Tüm siparişlerin ödemesi tamamlanmış."; }
-    else if (dp == null) { pillCls = "bad"; pillTxt = "Takip önerilir"; ciTxt = "Henüz ödeme alınmamış."; }
-    else if (dp > 45) { pillCls = "bad"; pillTxt = "Takip önerilir"; ciTxt = dp + " gündür ödeme gelmedi, kalan " + Fmt.Usd(all.Rest) + "."; }
-    else if (dp > 20) { pillCls = "warn"; pillTxt = "Yakında hatırlat"; ciTxt = "Son ödeme " + Ago(dp.Value) + ", kalan " + Fmt.Usd(all.Rest) + "."; }
-    else { pillCls = "info"; pillTxt = "Düzenli"; ciTxt = "Son ödeme " + Ago(dp.Value) + ", kalan " + Fmt.Usd(all.Rest) + "."; }
-    string F(int? d) => d == null ? "—" : Ago(d.Value);
-    var hasAny = full.Records.Count > 0 || full.Payments.Count > 0;
+    // ---- Müşteri özeti (Raporlar ile ortak hesap: ReportService.Insight) ----
+    var insight = ReportService.Insight(full);
+    var pillCls = insight.PillCls;
+    var hasAny = insight.HasAny;
     // Kur Riski (HTML: fxData) — siparişlerin kayıt günü kurlarının fiyat ağırlıklı ortalaması
     var fxRecs = full.Records.Where(r => (r.SnapUsdTry ?? 0) > 0 && (r.Price ?? 0) > 0).ToList();
     var fxW = fxRecs.Sum(r => r.Price!.Value);
@@ -97,28 +80,6 @@
                 <a class="btn secondary sm" id="stmtBtn" asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap ekstresi / PDF</a>
             </div>
         </div>
-        @* Müşteri raporu: isim yanındaki (i) düğmesiyle açılıp kapanır *@
-        <div class="ci-collapse" id="custInsightWrap"><div class="ci-collapse-in">
-        <button type="button" class="ci-close" id="ciCloseBtn" title="Raporu kapat" aria-label="Raporu kapat">✕</button>
-        @if (hasAny)
-        {
-            <div class="cust-insight on" id="custInsight" data-sync aria-live="polite">
-                <div class="ci-top"><span class="ci-pill @pillCls">@pillTxt</span><span class="ci-txt">@ciTxt</span></div>
-                <div class="ci-grid">
-                    <div class="ci-c"><small>Ödeme oranı</small><b>%@Math.Round(ratio)</b><div class="ci-bar" role="img" aria-label="Ödeme oranı yüzde @Math.Round(ratio)"><i style="width:@Math.Round(ratio)%"></i></div></div>
-                    <div class="ci-c"><small>Son sipariş</small><b>@F(dr)</b></div>
-                    <div class="ci-c"><small>Son ödeme</small><b>@F(dp)</b></div>
-                    <div class="ci-c"><small>Ortalama sipariş</small><b>@Fmt.Usd(avg)</b></div>
-                    <div class="ci-c"><small>Son 3 ay ciro</small><b>@Fmt.Usd(r90)</b>@if (trend != null)
-                        {<small>@(trend >= 0 ? "▲" : "▼") önceki 3 aya göre @Math.Abs(trend.Value).ToString("0")%</small>}</div>
-                </div>
-            </div>
-        }
-        else
-        {
-            <div class="cust-insight" id="custInsight" data-sync aria-live="polite"></div>
-        }
-        </div></div>
         <div id="custBalanceBlock" style="@(Model.Tab == "cari" ? "" : "display:none;")">
             <div class="kasa-stats cust-stats">
                 <div class="kasa-stat"><span class="label">Ciro</span><span class="amount" id="activeCustTotal" data-sync>@Fmt.Usd(t.Ciro)</span></div>
@@ -131,6 +92,11 @@
                 <div class="kasa-stat result"><span class="label">Kalan Altın Bakiye</span><span class="amount" id="activeCustGoldRemaining" data-sync>@Fmt.Gr(t.GoldRest)</span><span class="sub gold-val" id="activeCustGoldValue" data-sync data-gold-value="@Fmt.Input(t.GoldRest)"></span></div>
             </div>
         </div>
+        @* Müşteri Özeti: bakiye kutusunun altında, açık gelir; isim yanındaki (i) ya da ✕ ile gizlenir (tarayıcıda hatırlanır) *@
+        <div class="ci-collapse open" id="custInsightWrap"><div class="ci-collapse-in">
+        <button type="button" class="ci-close" id="ciCloseBtn" title="Müşteri özetini gizle" aria-label="Müşteri özetini gizle">✕</button>
+        <partial name="_CustInsight" model="insight" />
+        </div></div>
         <div class="cust-count" id="activeCustCount" data-sync>@records.Count kayıt</div>
 
         <div class="sub-view-slot">
@@ -402,13 +368,17 @@
             };
             // ---- Müşteri raporu (açılır kart): isim yanındaki yanıp sönen (i) düğmesi ----
             var ib = $('custInfoBtn'), iw = $('custInsightWrap');
-            function setInfo(open) {
+            function setInfo(open, save) {
                 iw.classList.toggle('open', open);
                 ib.setAttribute('aria-expanded', open ? 'true' : 'false');
-                ib.setAttribute('aria-label', open ? 'Müşteri raporunu gizle' : 'Müşteri raporunu göster');
+                ib.setAttribute('aria-label', open ? 'Müşteri özetini gizle' : 'Müşteri özetini göster');
+                if (save) { try { localStorage.setItem('mt_ci_open', open ? '1' : '0'); } catch (e) { } }
             }
-            ib.addEventListener('click', function () { setInfo(!iw.classList.contains('open')); });
-            $('ciCloseBtn').addEventListener('click', function () { setInfo(false); ib.focus(); });
+            // Varsayılan: açık. Kullanıcı gizlediyse kapalı başlar.
+            var ciPref = null; try { ciPref = localStorage.getItem('mt_ci_open'); } catch (e) { }
+            setInfo(ciPref !== '0', false);
+            ib.addEventListener('click', function () { setInfo(!iw.classList.contains('open'), true); });
+            $('ciCloseBtn').addEventListener('click', function () { setInfo(false, true); ib.focus(); });
             iw.addEventListener('transitionend', function (e) { if (e.target === iw && window.mtFit) window.mtFit(); });
             $('openCariBtn').addEventListener('click', function () { show('cari'); });
             $('closeCariBtn').addEventListener('click', function () { show('records'); });

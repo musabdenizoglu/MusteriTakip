@@ -1,0 +1,85 @@
+@model MonthlyCardVm
+@{
+    var max = Model.Months.Select(m => Math.Max(Math.Max(m.Ciro, m.Tahsilat), m.GiderUsd)).DefaultIfEmpty(0m).Max();
+    if (max <= 0) max = 1;
+    string H(decimal v) => Math.Round(Math.Max(0, v) / max * 100m, 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+    var tot = new MonthRow
+    {
+        Jobs = Model.Months.Sum(m => m.Jobs),
+        Ciro = Model.Months.Sum(m => m.Ciro),
+        Cost = Model.Months.Sum(m => m.Cost),
+        Tahsilat = Model.Months.Sum(m => m.Tahsilat),
+        GiderUsd = Model.Months.Sum(m => m.GiderUsd),
+        GoldOut = Model.Months.Sum(m => m.GoldOut),
+        GoldIn = Model.Months.Sum(m => m.GoldIn)
+    };
+    var empty = tot.Jobs == 0 && tot.Tahsilat == 0 && tot.GiderUsd == 0 && tot.GoldOut == 0 && tot.GoldIn == 0;
+}
+<div class="card report-card" id="rep-monthly" data-rep="monthly">
+    <div class="report-head">
+        <h2>@Model.Year yılı — aylık özet</h2>
+        <form class="rep-ctrls" method="get" data-rep-form>
+            @if (!empty)
+            {<a class="btn secondary sm rep-xl" asp-action="Excel" asp-route-name="monthly" asp-route-year="@Model.Year" title="Tabloyu Excel dosyası olarak indir">Excel'e aktar</a>}
+            <partial name="_RepYear" model="Model" />
+        </form>
+    </div>
+    <div class="rep-body">
+        @if (empty)
+        {
+            <p class="report-empty">@Model.Year yılında kayıt yok.</p>
+        }
+        else
+        {
+            <div class="chart-legend">
+                <span><i style="background:var(--cat-1)"></i>Ciro <b>@Fmt.Usd(tot.Ciro)</b></span>
+                <span><i style="background:var(--cat-3)"></i>Tahsilat <b>@Fmt.Usd(tot.Tahsilat)</b></span>
+                <span><i style="background:var(--cat-2)"></i>Gider <b>@Fmt.Usd(tot.GiderUsd)</b></span>
+            </div>
+            <div class="bars" role="img" aria-label="@Model.Year aylık ciro, tahsilat ve gider çubuk grafiği">
+                @foreach (var m in Model.Months)
+                {
+                    <div class="bar-col" title="@Fmt.Month(Model.Year, m.Month): ciro @Fmt.Usd(m.Ciro), tahsilat @Fmt.Usd(m.Tahsilat), gider @Fmt.Usd(m.GiderUsd)">
+                        <div class="bar-stack">
+                            <i style="height:@H(m.Ciro);background:var(--cat-1)"></i>
+                            <i style="height:@H(m.Tahsilat);background:var(--cat-3)"></i>
+                            <i style="height:@H(m.GiderUsd);background:var(--cat-2)"></i>
+                        </div>
+                        <span>@Fmt.MonthShort(m.Month)</span>
+                    </div>
+                }
+            </div>
+            <partial name="_RepWarn" model="Model.MissingRate" />
+            <div class="tbl-scroll">
+                <table class="month-table">
+                    <thead><tr><th>Ay</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Tahsilat</th><th>Gider</th><th>Tahsilat − Gider</th><th>Altın çıkış</th><th>Altın ödeme</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in Model.Months)
+                        {
+                            <tr>
+                                <td>@Fmt.Month(Model.Year, m.Month)</td>
+                                <td>@m.Jobs</td>
+                                <td>@Fmt.Usd(m.Ciro)</td>
+                                <td>@Fmt.Usd(m.Cost)</td>
+                                <td class="@(m.Profit < 0 ? "neg" : "")">@Fmt.Usd(m.Profit)</td>
+                                <td>@Fmt.Usd(m.Tahsilat)</td>
+                                <td>@Fmt.Usd(m.GiderUsd)</td>
+                                <td class="@(m.Net < 0 ? "neg" : "")">@Fmt.Usd(m.Net)</td>
+                                <td>@Fmt.Gr(m.GoldOut)</td>
+                                <td>@Fmt.Gr(m.GoldIn)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>Toplam</td><td>@tot.Jobs</td><td>@Fmt.Usd(tot.Ciro)</td><td>@Fmt.Usd(tot.Cost)</td>
+                            <td class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</td><td>@Fmt.Usd(tot.Tahsilat)</td><td>@Fmt.Usd(tot.GiderUsd)</td>
+                            <td class="@(tot.Net < 0 ? "neg" : "")">@Fmt.Usd(tot.Net)</td><td>@Fmt.Gr(tot.GoldOut)</td><td>@Fmt.Gr(tot.GoldIn)</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <p class="field-hint">Maliyet: mum + gümüş + altın işçilik + çizim + sipariş masrafları. Kâr = Ciro − Maliyet. Eski borç kayıtları ciroya dahil edilmez. Tahsilat kasaya giren nakittir.</p>
+        }
+    </div>
+</div>

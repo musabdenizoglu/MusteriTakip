@@ -1,0 +1,90 @@
+@model ExpenseTypesCardVm
+@{
+    var tl = Model.Unit == "tl";
+    decimal V(NameValue x) => tl ? x.Extra : x.Value;
+    string F(decimal v) => tl ? Fmt.Tl(v) : Fmt.Usd(v);
+    var tagMax = Model.Tags.Select(V).DefaultIfEmpty(0m).Max();
+    if (tagMax <= 0) tagMax = 1;
+    var colors = Model.Series.ToDictionary(s => s.Name, s => s.Color);
+    var chart = new
+    {
+        type = "stacked",
+        unit = Model.Unit,
+        labels = Enumerable.Range(1, 12).Select(Fmt.MonthShort),
+        series = Model.Series.Select(s => new { name = s.Name, color = s.Color, data = s.Data })
+    };
+    var totUsd = Model.Tags.Sum(x => x.Value);
+    var totTl = Model.Tags.Sum(x => x.Extra);
+}
+<div class="card report-card" id="rep-exptypes" data-rep="exptypes">
+    <div class="report-head">
+        <h2>Gider Türleri</h2>
+        <form class="rep-ctrls" method="get" data-rep-form>
+            @if (Model.Tags.Count > 0)
+            {<a class="btn secondary sm rep-xl" asp-action="Excel" asp-route-name="exptypes" asp-route-year="@Model.Year" title="Tabloyu Excel dosyası olarak indir">Excel'e aktar</a>}
+            <select name="unit" aria-label="Birim" data-rep-in>
+                <option value="usd" selected="@(!tl)">Dolar ($)</option>
+                <option value="tl" selected="@tl">TL (₺)</option>
+            </select>
+            <partial name="_RepYear" model="Model" />
+        </form>
+    </div>
+    <div class="rep-body">
+        @if (Model.Tags.Count == 0)
+        {
+            <p class="report-empty">@Model.Year yılında gider yok.</p>
+        }
+        else
+        {
+            <partial name="_RepWarn" model="Model.MissingRate" />
+            <div class="exp-grid">
+                <ul class="hbar-list">
+                    @foreach (var x in Model.Tags)
+                    {
+                        var col = colors.TryGetValue(x.Name, out var c) ? c : "cat-other";
+                        <li>
+                            <span class="nm"><i class="sw" style="background:var(--@col)"></i><a asp-controller="Expenses" asp-action="Index" asp-route-year="@Model.Year" title="@x.Name">@x.Name</a> <small>(@x.Count)</small></span>
+                            <span class="hbar"><i style="width:@(Math.Round(V(x) / tagMax * 100m, 1).ToString(System.Globalization.CultureInfo.InvariantCulture))%;background:var(--@col)"></i></span>
+                            <span class="vl">@if (tl)
+                                {@Fmt.Tl(x.Extra) <small>(@Fmt.Usd(x.Value))</small>}
+                                else
+                                {@Fmt.Usd(x.Value) <small>(@Fmt.Tl(x.Extra))</small>}</span>
+                        </li>
+                    }
+                    <li class="hbar-total"><span class="nm">Toplam</span><span></span><span class="vl">@if (tl)
+                        {@Fmt.Tl(totTl) <small>(@Fmt.Usd(totUsd))</small>}
+                        else
+                        {@Fmt.Usd(totUsd) <small>(@Fmt.Tl(totTl))</small>}</span></li>
+                </ul>
+                <div>
+                    <div class="chart-legend">
+                        @foreach (var s in Model.Series)
+                        {<span><i style="background:var(--@s.Color)"></i>@s.Name</span>}
+                    </div>
+                    <div class="rep-chart" role="img" aria-label="@Model.Year aylık gider türleri grafiği">
+                        <canvas></canvas>
+                        <script type="application/json">@Json.Serialize(chart)</script>
+                    </div>
+                </div>
+            </div>
+            <details class="chart-table">
+                <summary>Tablo olarak göster</summary>
+                <div class="tbl-scroll">
+                    <table>
+                        <thead><tr><th>Ay</th>@foreach (var s in Model.Series)
+                            {<th>@s.Name</th>}<th>Toplam</th></tr></thead>
+                        <tbody>
+                            @for (var m = 0; m < 12; m++)
+                            {
+                                <tr><td>@Fmt.Month(Model.Year, m + 1)</td>@foreach (var s in Model.Series)
+                                    {<td>@F(s.Data[m])</td>}<td>@F(Model.Series.Sum(s => s.Data[m]))</td></tr>
+                            }
+                        </tbody>
+                        <tfoot><tr><td>Toplam</td>@foreach (var s in Model.Series)
+                            {<td>@F(s.Data.Sum())</td>}<td>@F(Model.Series.Sum(s => s.Data.Sum()))</td></tr></tfoot>
+                    </table>
+                </div>
+            </details>
+        }
+    </div>
+</div>

@@ -1,0 +1,49 @@
+@model ReconCardVm
+@{
+    var ok = Math.Abs(Model.Unexplained) < 0.01m;
+    var zeroDiff = Math.Abs(Model.Diff) < 0.01m;
+}
+<div class="card report-card" id="rep-recon" data-rep="recon">
+    <div class="report-head">
+        <h2>Kasa ve Bakiye Kontrolü</h2>
+    </div>
+    <div class="rep-body" id="reconBody">
+        <div class="rc-sum">
+            <div><small>Kasa: Ciro − Tahsilat</small><b>@Fmt.Usd(Model.KasaRest)</b><small>@Fmt.Usd(Model.CiroAll) − @Fmt.Usd(Model.TahsilatCash)</small></div>
+            <div><small>Müşteri bakiyeleri (borç − alacak)</small><b>@Fmt.Usd(Model.CustNet)</b><small>@Fmt.Usd(Model.Debt) − @Fmt.Usd(Model.Credit)</small></div>
+            <div class="@(ok ? "rc-ok" : "rc-bad")"><small>Fark</small><b>@Fmt.Usd(Model.Diff)</b>@if (!zeroDiff && ok)
+                {<small>tamamı açıklanıyor (aşağıda)</small>}</div>
+        </div>
+        @if (zeroDiff)
+        {
+            <p class="rc-res ok">✓ Tutuyor: kasa ile müşteri bakiyeleri aynı.</p>
+        }
+        else if (ok)
+        {
+            <p class="rc-res ok">✓ Tutuyor: aradaki @Fmt.Usd(Math.Abs(Model.Diff)) fark, altın borcuna sayılan nakit ödemelerden geliyor.</p>
+            <p class="rc-explain">Bu ödemeler kasaya nakit olarak girer, ama müşterinin dolar (işçilik) bakiyesinden değil altın bakiyesinden düşer: <b>@Fmt.Usd(Model.GoldEqCash)</b>.</p>
+        }
+        else
+        {
+            <p class="rc-res bad">⚠ Kasa ile müşteri bakiyeleri arasında @Fmt.Usd(Math.Abs(Model.Unexplained)) açıklanamayan fark var.</p>
+            @if (Math.Abs(Model.GoldEqCash) >= 0.01m)
+            {<p class="rc-explain">Altın borcuna sayılan nakit ödemeler (@Fmt.Usd(Model.GoldEqCash)) farkın bir kısmını açıklıyor; kalan @Fmt.Usd(Math.Abs(Model.Unexplained)) için kayıtları kontrol edin.</p>}
+        }
+        <p class="rc-explain">Açık Bakiyeler toplamı (@Model.DebtorCount borçlu): <b>@Fmt.Usd(Model.Debt)</b> · alacaklıların fazla ödemesi: <b>@Fmt.Usd(Model.Credit)</b> · net: <b>@Fmt.Usd(Model.CustNet)</b>. Bu kartta eski borç kayıtları da sayılır, çünkü müşteri bakiyesinin parçasıdır.</p>
+        <ol class="rc-list">
+            @foreach (var ch in Model.Checks)
+            {
+                <li class="rc-item">
+                    <span class="rc-n @(ch.Items.Count == 0 ? "z" : "")">@ch.Items.Count</span>
+                    <div>
+                        <b>@ch.Title</b>
+                        @if (ch.Items.Count == 0)
+                        {<small>Sorun yok.</small>}
+                        else
+                        {<small>@string.Join(" · ", ch.Items.Take(3))@(ch.Items.Count > 3 ? " …" : "") — @ch.Hint</small>}
+                    </div>
+                </li>
+            }
+        </ol>
+    </div>
+</div>

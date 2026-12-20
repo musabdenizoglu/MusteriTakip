@@ -1,0 +1,49 @@
+@model CustProfitCardVm
+@{
+    string Ratio(decimal? r) => r is { } v ? "%" + v.ToString("0.0", Fmt.Tr) : "—";
+    var tot = Model.Total;
+}
+<div class="card report-card" id="rep-custprofit" data-rep="custprofit">
+    <div class="report-head">
+        <h2>Müşteri Bazlı Kârlılık</h2>
+        <form class="rep-ctrls" method="get" data-rep-form>
+            @if (Model.Rows.Count > 0)
+            {<a class="btn secondary sm rep-xl" asp-action="Excel" asp-route-name="custprofit" asp-route-year="@Model.Year" title="Tabloyu Excel dosyası olarak indir">Excel'e aktar</a>}
+            <partial name="_RepYear" model="Model" />
+        </form>
+    </div>
+    <div class="rep-body">
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="report-empty">@Model.Year yılında sipariş yok.</p>
+        }
+        else
+        {
+            <div class="tbl-scroll">
+                <table class="month-table rep-table rep-cards">
+                    <thead><tr><th>Müşteri</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Kâr oranı</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr class="rep-link" data-href="@Url.Action("Details", "Customers", new { id = r.Id })">
+                                <td data-l="Müşteri"><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Id">@r.Name</a></td>
+                                <td data-l="Sipariş">@r.Orders</td>
+                                <td data-l="Ciro">@Fmt.Usd(r.Ciro)</td>
+                                <td data-l="Maliyet">@Fmt.Usd(r.Cost)</td>
+                                <td data-l="Kâr" class="@(r.Profit < 0 ? "neg" : "")">@Fmt.Usd(r.Profit)</td>
+                                <td data-l="Kâr oranı" class="@(r.Profit < 0 ? "neg" : "")">@Ratio(r.Ratio)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td data-l="">Toplam</td><td data-l="Sipariş">@tot.Orders</td><td data-l="Ciro">@Fmt.Usd(tot.Ciro)</td><td data-l="Maliyet">@Fmt.Usd(tot.Cost)</td>
+                            <td data-l="Kâr" class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</td><td data-l="Kâr oranı">@Ratio(tot.Ratio)</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <p class="field-hint">Maliyet: mum + gümüş + altın işçilik + çizim + sipariş masrafları. Kâr = Ciro − Maliyet. Eski borç kayıtları dahil edilmez.</p>
+        }
+    </div>
+</div>

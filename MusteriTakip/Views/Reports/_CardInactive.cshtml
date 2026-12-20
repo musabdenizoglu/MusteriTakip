@@ -1,0 +1,41 @@
+@model InactiveCardVm
+<div class="card report-card" id="rep-inactive" data-rep="inactive">
+    <div class="report-head">
+        <h2>Uzun Süredir Sipariş Vermeyen Müşteriler</h2>
+        <form class="rep-ctrls" method="get" data-rep-form>
+            <select name="days" aria-label="Süre" data-rep-in>
+                @foreach (var d in new[] { 30, 60, 90 })
+                {
+                    <option value="@d" selected="@(d == Model.Days)">@d günden uzun</option>
+                }
+            </select>
+        </form>
+    </div>
+    <div class="rep-body">
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="report-empty">@Model.Days günden uzun süredir sipariş vermeyen müşteri yok.</p>
+        }
+        else
+        {
+            <div class="tbl-scroll">
+                <table class="month-table rep-table rep-cards">
+                    <thead><tr><th>Müşteri</th><th>Son sipariş tarihi</th><th>Kaç gün önce</th><th>Toplam sipariş</th><th>Açık bakiye</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr class="rep-link" data-href="@Url.Action("Details", "Customers", new { id = r.Id })">
+                                <td data-l="Müşteri"><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Id">@r.Name</a></td>
+                                <td data-l="Son sipariş">@Fmt.Date(r.LastOrder)</td>
+                                <td data-l="Kaç gün önce">@r.Days gün</td>
+                                <td data-l="Toplam sipariş">@r.Orders</td>
+                                <td data-l="Açık bakiye" class="@(r.Rest > 0.005m ? "neg" : "")">@Fmt.Usd(r.Rest)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="field-hint">@Model.Rows.Count müşteri. Eski borç kayıtları sipariş sayılmaz.</p>
+        }
+    </div>
+</div>

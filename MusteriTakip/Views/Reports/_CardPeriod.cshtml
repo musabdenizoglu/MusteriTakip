@@ -1,0 +1,85 @@
+@model PeriodCardVm
+@{
+    var mx = Model.Bridge.Select(b => b.To).DefaultIfEmpty(0m).Max();
+    if (mx <= 0) mx = 1;
+    string P(decimal v) => Math.Round(v / mx * 100m, 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+    string Cls(bool? good) => good == null ? "" : good.Value ? "fav" : "unf";
+}
+<div class="card report-card" id="rep-period" data-rep="period">
+    <div class="report-head">
+        <h2>Dönem Karşılaştırması</h2>
+        <form class="rep-ctrls" method="get" data-rep-form>
+            @if (Model.Keys.Count > 0)
+            {
+                <button type="button" class="btn secondary sm" data-per-report>Dönem Raporu</button>
+                <select name="month" aria-label="Karşılaştırılacak ay" data-rep-in>
+                    @foreach (var k in Model.Keys)
+                    {
+                        <option value="@k" selected="@(k == Model.Cur)">@ReportService.KeyLabel(k)</option>
+                    }
+                </select>
+            }
+        </form>
+    </div>
+    <div class="rep-body" id="periodBody">
+        @if (Model.Keys.Count == 0)
+        {
+            <p class="report-empty">Karşılaştırma için henüz kayıt yok.</p>
+        }
+        else
+        {
+            <div class="tbl-scroll">
+                <table class="per-t">
+                    <thead><tr><th scope="col">Kalem</th><th scope="col">@Model.PrevLabel</th><th scope="col">@Model.CurLabel</th><th scope="col">Fark ($)</th><th scope="col">Fark (%)</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr>
+                                <td>@r.Label</td>
+                                <td>@Fmt.Usd(r.Prev)</td>
+                                <td>@Fmt.Usd(r.Cur)</td>
+                                <td class="@Cls(r.Good)">@ReportService.Signed(r.Diff)</td>
+                                <td class="@Cls(r.Good)">@ReportService.Pct(r.Pct)@if (r.Big)
+                                    {<span class="flag">önemli</span>}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.Bridge.Count > 0)
+            {
+                <h3>Ciro farkını ne değiştirdi?</h3>
+                <div class="br-list">
+                    @foreach (var b in Model.Bridge)
+                    {
+                        var val = b.Kind == "base" ? Fmt.Usd(b.Value) : ReportService.Signed(b.Value);
+                        <div class="br-row">
+                            @if (b.CustomerId is { } cid)
+                            {<a class="br-name" asp-controller="Customers" asp-action="Details" asp-route-id="@cid" title="@b.Name">@b.Name</a>}
+                            else
+                            {<span class="br-name" title="@b.Name">@b.Name</span>}
+                            <span class="br-track" role="img" aria-label="@b.Name: @val"><span class="br-bar @b.Kind" style="left:@P(b.From); width:@P(b.To - b.From)"></span></span>
+                            <span class="br-val @(b.Kind == "up" ? "fav" : b.Kind == "down" ? "unf" : "")">@val</span>
+                        </div>
+                    }
+                </div>
+                @if (Model.BridgeMismatch)
+                {<div class="per-foot">Uyarı: köprü toplamı ciro ile tutmuyor.</div>}
+            }
+            else
+            {
+                <p class="per-foot">İki ayın cirosu müşteri bazında aynı; köprü grafiği için fark yok.</p>
+            }
+            <partial name="_RepWarn" model="Model.MissingRate" />
+            <div class="per-foot">Önemlilik eşiği %15. Tutarlar dolar ($) cinsinden; tahsilat kasaya giren nakittir, gider dolar karşılığıyla alınır. Eski borç kayıtları ciroya dahil edilmez.</div>
+            <template data-per-notes>
+                <h2>Dönem Raporu</h2>
+                <p class="per-sub">@Model.CurLabel · @Model.PrevLabel ile karşılaştırma</p>
+                <ul id="perModalList">
+                    @foreach (var n in Model.Notes)
+                    {<li>@n</li>}
+                </ul>
+            </template>
+        }
+    </div>
+</div>

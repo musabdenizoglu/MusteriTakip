@@ -1,0 +1,81 @@
+@model BreakdownCardVm
+@{
+    var title = Model.IsMonth ? "Aylık Rapor" : "Yıllık Rapor";
+    var valLabel = BreakdownCardVm.Values.First(v => v.Key == Model.Value).Label;
+    var isExp = Model.Value == "gider";
+    var isPay = Model.Value == "odeme";
+    string empty = Model.Value switch
+    {
+        "odeme" => $"{Model.PeriodLabel} döneminde ödeme yok.",
+        "gider" => $"{Model.PeriodLabel} döneminde gider yok.",
+        _ => $"{Model.PeriodLabel} döneminde sipariş yok."
+    };
+    string? Link(RepSlice s) => s.CustomerId is { } id ? Url.Action("Details", "Customers", new { id })
+        : s.ExpYear is { } y ? Url.Action("Index", "Expenses", new { year = y }) : null;
+}
+<div class="card report-card" id="rep-@Model.Name" data-rep="@Model.Name">
+    <div class="report-head">
+        <h2>@title</h2>
+        <form class="rep-ctrls" method="get" data-rep-form>
+            @if (Model.IsMonth)
+            {
+                <select name="month" aria-label="Ay" data-rep-in>
+                    @foreach (var k in Model.MonthKeys)
+                    {
+                        <option value="@k" selected="@(k == Model.Month)">@ReportService.KeyLabel(k)</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <partial name="_RepYear" model="Model" />
+            }
+            <select name="v" aria-label="Gösterilecek değer" data-rep-in>
+                @foreach (var v in BreakdownCardVm.Values)
+                {
+                    <option value="@v.Key" selected="@(v.Key == Model.Value)">@v.Label</option>
+                }
+            </select>
+        </form>
+    </div>
+    <div class="rep-body">
+        @if (Model.Items.Count == 0)
+        {
+            <p class="report-empty">@empty</p>
+        }
+        else
+        {
+            <div class="bd-grid">
+                <partial name="_RepDonut" model="@(("", Model.Donut, Model.Donut.Sum(s => s.Value), "Gösterilecek artı değer yok."))" />
+                <div class="bd-list">
+                    <h3>@valLabel · @Model.PeriodLabel</h3>
+                    <ol class="bd-rows">
+                        @foreach (var s in Model.Items)
+                        {
+                            var url = Link(s);
+                            <li>
+                                <i style="background:var(--@s.Color)"></i>
+                                @if (url != null)
+                                {<a class="nm" href="@url" title="@(isExp ? "Giderler sayfasını aç" : "Müşteri sayfasını aç")">@s.Name</a>}
+                                else
+                                {<span class="nm">@s.Name</span>}
+                                <span class="pc">@(s.Value > 0 ? "%" + s.Pct.ToString("0.0", Fmt.Tr) : "")</span>
+                                <b class="@(s.Value < 0 ? "neg" : "")">@Fmt.Usd(s.Value)@if (isExp && s.Extra is { } tl)
+                                    {<small> (@Fmt.Tl(tl))</small>}
+                                    else if (isPay && s.Extra is > 0)
+                                    {<small> + @Fmt.Gr(s.Extra)</small>}</b>
+                            </li>
+                        }
+                    </ol>
+                    <div class="bd-total"><span>Toplam</span><b class="@(Model.Total < 0 ? "neg" : "")">@Fmt.Usd(Model.Total)</b></div>
+                </div>
+            </div>
+            @if (isExp)
+            {<partial name="_RepWarn" model="Model.MissingRate" />}
+            @if (isPay)
+            {<p class="field-hint">Ödemeler: kasaya giren nakit ($). Has / hurda altın ödemeleri gram olarak yanında gösterilir.</p>}
+            @if (Model.Value == "kar" && Model.Items.Any(i => i.Value < 0))
+            {<p class="field-hint">Zarar eden müşteriler listede kırmızı görünür; halka grafikte yalnız kârlı olanlar gösterilir.</p>}
+        }
+    </div>
+</div>

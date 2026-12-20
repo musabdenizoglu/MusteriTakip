@@ -1,0 +1,24 @@
+@model TopCustomersCardVm
+<div class="card report-card" id="rep-top" data-rep="top">
+    <div class="report-head">
+        <h2>En çok iş yapılan müşteriler</h2>
+        <form class="rep-ctrls" method="get" data-rep-form><partial name="_RepYear" model="Model" /></form>
+    </div>
+    <div class="rep-body">
+        @if (Model.Items.Count == 0)
+        {
+            <p class="report-empty">@Model.Year yılında sipariş yok.</p>
+        }
+        @{ var rank = 0; }
+        @foreach (var x in Model.Items)
+        {
+            rank++;
+            <a class="top-cust-row" asp-controller="Customers" asp-action="Details" asp-route-id="@x.Id">
+                <span class="tc-rank">@rank</span>
+                <span class="tc-name">@x.Name</span>
+                <span class="tc-n">@x.Count sipariş · kâr @Fmt.Usd(x.Extra)</span>
+                <span class="tc-v">@Fmt.Usd(x.Value)</span>
+            </a>
+        }
+    </div>
+</div>

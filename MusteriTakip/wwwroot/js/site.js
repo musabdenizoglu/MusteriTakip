@@ -456,13 +456,33 @@ window.mtPerRange = function (p) {
     window.mtFit();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStats);
     // Kart küçültme (−) — HTML: "PANEL TASARIMI: kart küçültme"
-    $$('.home-recent, .report-card').forEach(function (c) {
-        if (c.querySelector(':scope > .card-min')) return;
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'card-min'; b.textContent = '−'; b.title = 'Küçült / aç';
-        b.addEventListener('click', function () { c.classList.toggle('collapsed'); b.textContent = c.classList.contains('collapsed') ? '+' : '−'; });
+    // Kimliği olan kartların (rapor kartları: id="rep-…") daraltma durumu tarayıcıda hatırlanır (mt_cardcol).
+    // Raporlar sayfasında kart sunucudan yeniden çizilince reports.js mtCardMin(kart) ile düğmeyi yeniden ekler.
+    function cardColSet() { try { return JSON.parse(localStorage.getItem('mt_cardcol') || '{}') || {}; } catch (e) { return {}; } }
+    function cardMin(c) {
+        if (c.querySelector(':scope > .card-min, :scope > .report-head > .card-min, :scope > .records-head > .card-min')) return;
+        var key = c.id || null;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'card-min';
+        function paint() {
+            var col = c.classList.contains('collapsed');
+            b.textContent = col ? '+' : '−';
+            b.title = col ? 'Kartı aç' : 'Kartı küçült';
+            b.setAttribute('aria-expanded', col ? 'false' : 'true');
+        }
+        if (key && cardColSet()[key]) c.classList.add('collapsed');
+        paint();
+        b.addEventListener('click', function () {
+            c.classList.toggle('collapsed'); paint();
+            if (!key) return;
+            var s = cardColSet();
+            if (c.classList.contains('collapsed')) s[key] = 1; else delete s[key];
+            try { localStorage.setItem('mt_cardcol', JSON.stringify(s)); } catch (e) { }
+        });
         var hd = c.querySelector(':scope > .report-head, :scope > .records-head');
         if (hd) hd.insertBefore(b, hd.firstChild); else c.appendChild(b);
-    });
+    }
+    window.mtCardMin = cardMin;
+    $$('.home-recent, .report-card').forEach(cardMin);
     // Ctrl+K: genel arama kutusuna odaklan
     document.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { var g = $('#gsInput'); if (g) { e.preventDefault(); g.focus(); g.select(); } }

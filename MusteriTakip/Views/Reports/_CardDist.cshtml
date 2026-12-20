@@ -1,0 +1,14 @@
+@model DistributionCardVm
+<div class="card report-card" id="rep-dist" data-rep="dist">
+    <div class="report-head">
+        <h2>Dağılım</h2>
+        <form class="rep-ctrls" method="get" data-rep-form><partial name="_RepYear" model="Model" /></form>
+    </div>
+    <div class="rep-body">
+        <div class="donut-wrap">
+            <partial name="_RepDonut" model="@(("Müşterilere göre ciro", Model.Customers, Model.CustomersTotal, $"{Model.Year} yılında sipariş yok."))" />
+            <partial name="_RepDonut" model="@(("Gider türleri", Model.Expenses, Model.ExpensesTotal, $"{Model.Year} yılında gider yok."))" />
+        </div>
+        <partial name="_RepWarn" model="Model.MissingRate" />
+    </div>
+</div>

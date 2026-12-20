@@ -1,0 +1,5 @@
+@model int
+@if (Model > 0)
+{
+    <p class="rep-warn" role="note">⚠ @Model giderde kur (dolar karşılığı) girilmemiş; bu giderler raporda 0 $ sayıldı. <a asp-controller="Expenses" asp-action="Index">Giderler sayfasından kuru girin.</a></p>
+}

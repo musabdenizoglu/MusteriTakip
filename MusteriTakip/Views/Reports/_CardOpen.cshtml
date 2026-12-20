@@ -1,0 +1,40 @@
+@model OpenBalancesCardVm
+<div class="card report-card" id="rep-open" data-rep="open">
+    <div class="report-head">
+        <h2>Açık Bakiyeler</h2>
+        <div class="rep-ctrls">
+            @if (Model.Rows.Count > 0)
+            {<a class="btn secondary sm rep-xl" asp-action="Excel" asp-route-name="open" title="Tabloyu Excel dosyası olarak indir">Excel'e aktar</a>}
+        </div>
+    </div>
+    <div class="rep-body">
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="report-empty">Borcu olan müşteri yok.</p>
+        }
+        else
+        {
+            <div class="tbl-scroll">
+                <table class="month-table rep-table rep-cards">
+                    <thead><tr><th>Müşteri</th><th>Kalan ($)</th><th>Kalan altın (gr)</th><th>Son ödeme tarihi</th><th>Gecikme grubu</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr class="rep-link" data-href="@Url.Action("Details", "Customers", new { id = r.Id })">
+                                <td data-l="Müşteri"><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Id">@r.Name</a></td>
+                                <td data-l="Kalan ($)" class="@(r.Rest > 0 ? "neg" : "")">@Fmt.Usd(r.Rest)</td>
+                                <td data-l="Kalan altın" class="@(r.GoldRest > 0 ? "neg" : "")">@Fmt.Gr(r.GoldRest)</td>
+                                <td data-l="Son ödeme">@(r.LastPay is { } lp ? Fmt.Date(lp) : "Ödeme yok")</td>
+                                <td data-l="Gecikme"><span class="age-tag @r.GroupCls" title="@r.Days gün">@r.Group</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr><td data-l="">Toplam (@Model.Rows.Count müşteri)</td><td data-l="Kalan ($)">@Fmt.Usd(Model.TotalRest)</td><td data-l="Kalan altın">@Fmt.Gr(Model.TotalGold)</td><td></td><td></td></tr>
+                    </tfoot>
+                </table>
+            </div>
+            <p class="field-hint">Kalan: müşterinin tüm siparişleri ve eski borçları − dolar hesabına düşen ödemeleri. Gecikme, son ödemeden (hiç ödeme yoksa ilk kayıttan) bu yana geçen gündür.</p>
+        }
+    </div>
+</div>

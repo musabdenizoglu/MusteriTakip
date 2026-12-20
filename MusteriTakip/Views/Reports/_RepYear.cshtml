@@ -1,0 +1,8 @@
+@model RepCardVm
+@* Kart başlığındaki yıl seçici: değişince yalnız bu kart tazelenir (reports.js) *@
+<select name="year" aria-label="Yıl" data-rep-in>
+    @foreach (var y in Model.Years)
+    {
+        <option value="@y" selected="@(y == Model.Year)">@y</option>
+    }
+</select>

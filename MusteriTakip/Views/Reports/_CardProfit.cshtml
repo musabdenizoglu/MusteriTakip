@@ -1,0 +1,78 @@
+@model ProfitCardVm
+@{
+    var tot = new MonthRow { Jobs = Model.Months.Sum(m => m.Jobs), Ciro = Model.Months.Sum(m => m.Ciro), Cost = Model.Months.Sum(m => m.Cost) };
+    var chart = new
+    {
+        type = "bar",
+        unit = "usd",
+        labels = Model.Months.Select(m => Fmt.MonthShort(m.Month)),
+        series = new[]
+        {
+            new { name = "Ciro", color = "cat-1", data = Model.Months.Select(m => m.Ciro) },
+            new { name = "Maliyet", color = "cat-2", data = Model.Months.Select(m => m.Cost) },
+            new { name = "Kâr", color = "cat-3", data = Model.Months.Select(m => m.Profit) }
+        }
+    };
+    var kindTxt = Model.Kind == "" ? "" : " (" + Model.Kind + ")";
+}
+<div class="card report-card" id="rep-profit" data-rep="profit">
+    <div class="report-head">
+        <h2>Kâr Raporu</h2>
+        <form class="rep-ctrls" method="get" data-rep-form>
+            <select name="kind" aria-label="İşlem türü" data-rep-in>
+                <option value="" selected="@(Model.Kind == "")">Tümü</option>
+                <option value="Altın" selected="@(Model.Kind == "Altın")">Altın</option>
+                <option value="Kalıp" selected="@(Model.Kind == "Kalıp")">Kalıp</option>
+            </select>
+            <partial name="_RepYear" model="Model" />
+        </form>
+    </div>
+    <div class="rep-body">
+        @if (tot.Jobs == 0)
+        {
+            <p class="report-empty">@Model.Year yılında@(kindTxt) sipariş yok.</p>
+        }
+        else
+        {
+            <div class="chart-legend">
+                <span><i style="background:var(--cat-1)"></i>Ciro <b>@Fmt.Usd(tot.Ciro)</b></span>
+                <span><i style="background:var(--cat-2)"></i>Maliyet <b>@Fmt.Usd(tot.Cost)</b></span>
+                <span><i style="background:var(--cat-3)"></i>Kâr <b class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</b></span>
+            </div>
+            <div class="rep-chart" role="img" aria-label="@Model.Year aylık ciro, maliyet ve kâr grafiği">
+                <canvas></canvas>
+                <script type="application/json">@Json.Serialize(chart)</script>
+            </div>
+            <details class="chart-table">
+                <summary>Tablo olarak göster</summary>
+                <div class="tbl-scroll">
+                    <table>
+                        <thead><tr><th>Ay</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th></tr></thead>
+                        <tbody>
+                            @foreach (var m in Model.Months)
+                            {
+                                <tr><td>@Fmt.Month(Model.Year, m.Month)</td><td>@m.Jobs</td><td>@Fmt.Usd(m.Ciro)</td><td>@Fmt.Usd(m.Cost)</td><td class="@(m.Profit < 0 ? "neg" : "")">@Fmt.Usd(m.Profit)</td></tr>
+                            }
+                        </tbody>
+                        <tfoot><tr><td>Toplam</td><td>@tot.Jobs</td><td>@Fmt.Usd(tot.Ciro)</td><td>@Fmt.Usd(tot.Cost)</td><td class="@(tot.Profit < 0 ? "neg" : "")">@Fmt.Usd(tot.Profit)</td></tr></tfoot>
+                    </table>
+                </div>
+            </details>
+            @if (Model.KindSplit.Count > 0)
+            {
+                var kmax = Model.KindSplit.Max(x => x.Value); if (kmax <= 0) { kmax = 1; }
+                <h3 class="rep-h3">İşlem türüne göre ciro</h3>
+                <ul class="hbar-list">
+                    @foreach (var x in Model.KindSplit)
+                    {
+                        <li>
+                            <span class="nm">@x.Name <small>(@x.Count sipariş)</small></span>
+                            <span class="hbar"><i style="width:@(Math.Round(Math.Max(0, x.Value) / kmax * 100m, 1).ToString(System.Globalization.CultureInfo.InvariantCulture))%;background:var(--cat-4)"></i></span>
+                            <span class="vl">@Fmt.Usd(x.Value) <small>kâr @Fmt.Usd(x.Extra)</small></span>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </div>
+</div>

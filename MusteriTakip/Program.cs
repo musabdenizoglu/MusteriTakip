@@ -26,6 +26,7 @@ builder.Services.AddDbContext<AppDbContext>((sp, opt) =>
 });
 
 builder.Services.AddScoped<LedgerService>();
+builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<CodeService>();
 builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<OrderFileService>();

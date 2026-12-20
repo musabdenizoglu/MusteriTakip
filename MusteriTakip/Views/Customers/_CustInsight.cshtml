@@ -1,0 +1,22 @@
+@model CustInsightVm
+@* Müşteri Özeti (masaüstü ve telefon sürümü ortak). Hesap: ReportService.Insight — tüm yılların kayıtlarıyla.
+   Durum: Hesap temiz / Düzenli / Yakında hatırlat (20+ gün ödeme yok) / Takip önerilir (45+ gün ya da hiç ödeme yok). *@
+@if (Model.HasAny)
+{
+    var r = Math.Round(Model.Ratio);
+    <div class="cust-insight on" id="custInsight" data-sync aria-live="polite">
+        <div class="ci-top"><span class="ci-pill @Model.PillCls">@Model.PillTxt</span><span class="ci-txt">@Model.Text</span></div>
+        <div class="ci-grid">
+            <div class="ci-c"><small>Ödeme oranı</small><b>%@r</b><div class="ci-bar" role="img" aria-label="Ödeme oranı yüzde @r"><i style="width:@r%"></i></div></div>
+            <div class="ci-c"><small>Son sipariş</small><b>@CustInsightVm.Ago(Model.DaysOrder)</b></div>
+            <div class="ci-c"><small>Son ödeme</small><b>@CustInsightVm.Ago(Model.DaysPay)</b></div>
+            <div class="ci-c"><small>Ortalama sipariş tutarı</small><b>@Fmt.Usd(Model.Avg)</b></div>
+            <div class="ci-c"><small>Son 3 ay ciro</small><b>@Fmt.Usd(Model.Last90)</b>@if (Model.Trend is { } tr)
+                {<small class="ci-trend @(tr >= 0 ? "up" : "down")">@(tr >= 0 ? "▲" : "▼") önceki 3 aya göre %@Math.Abs(tr).ToString("0")</small>}</div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="cust-insight" id="custInsight" data-sync aria-live="polite"></div>
+}

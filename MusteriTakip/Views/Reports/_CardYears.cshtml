@@ -1,0 +1,52 @@
+@model YearsCardVm
+@{
+    var rows = Model.Rows.Where(r => r.Orders > 0).ToList();
+    var chart = new
+    {
+        type = "bar",
+        unit = "usd",
+        labels = rows.Select(r => r.Year.ToString()),
+        series = new[]
+        {
+            new { name = "Ciro", color = "cat-1", data = rows.Select(r => r.Ciro) },
+            new { name = "Kâr", color = "cat-3", data = rows.Select(r => r.Profit) }
+        }
+    };
+}
+<div class="card report-card" id="rep-years" data-rep="years">
+    <div class="report-head">
+        <h2>Yıllara Göre Ciro ve Kâr</h2>
+    </div>
+    <div class="rep-body">
+        @if (rows.Count == 0)
+        {
+            <p class="report-empty">Henüz sipariş yok.</p>
+        }
+        else
+        {
+            <div class="chart-legend">
+                <span><i style="background:var(--cat-1)"></i>Ciro</span>
+                <span><i style="background:var(--cat-3)"></i>Kâr</span>
+            </div>
+            <div class="rep-chart" role="img" aria-label="Yıllara göre ciro ve kâr grafiği">
+                <canvas></canvas>
+                <script type="application/json">@Json.Serialize(chart)</script>
+            </div>
+            <details class="chart-table">
+                <summary>Tablo olarak göster</summary>
+                <div class="tbl-scroll">
+                    <table>
+                        <thead><tr><th>Yıl</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in rows)
+                            {
+                                <tr><td>@r.Year</td><td>@r.Orders</td><td>@Fmt.Usd(r.Ciro)</td><td>@Fmt.Usd(r.Cost)</td><td class="@(r.Profit < 0 ? "neg" : "")">@Fmt.Usd(r.Profit)</td></tr>
+                            }
+                        </tbody>
+                        <tfoot><tr><td>Toplam</td><td>@rows.Sum(r => r.Orders)</td><td>@Fmt.Usd(rows.Sum(r => r.Ciro))</td><td>@Fmt.Usd(rows.Sum(r => r.Cost))</td><td>@Fmt.Usd(rows.Sum(r => r.Profit))</td></tr></tfoot>
+                    </table>
+                </div>
+            </details>
+        }
+    </div>
+</div>

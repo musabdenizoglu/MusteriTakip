@@ -1,0 +1,46 @@
+@model (string Title, List<RepSlice> Slices, decimal Total, string Empty)
+@{
+    // Halka grafik + lejant (isim, %, tutar). Dilime / satıra tıklayınca müşteri ya da Giderler sayfası açılır.
+    string? Link(RepSlice s) => s.CustomerId is { } id ? Url.Action("Details", "Customers", new { id })
+        : s.ExpYear is { } y ? Url.Action("Index", "Expenses", new { year = y }) : null;
+    var chart = new
+    {
+        type = "donut",
+        unit = "usd",
+        labels = Model.Slices.Select(s => s.Name),
+        series = new[] { new { name = Model.Title, colors = Model.Slices.Select(s => s.Color), data = Model.Slices.Select(s => s.Value), links = Model.Slices.Select(Link) } }
+    };
+}
+<div class="donut-box">
+    @if (!string.IsNullOrEmpty(Model.Title))
+    {<h3>@Model.Title</h3>}
+    @if (Model.Slices.Count == 0)
+    {
+        <p class="report-empty">@Model.Empty</p>
+    }
+    else
+    {
+        <div class="donut-inner rep-donut">
+            <div class="rep-chart donut" role="img" aria-label="@Model.Title halka grafiği, toplam @Fmt.Usd(Model.Total)">
+                <canvas></canvas>
+                <div class="donut-center"><b>@Fmt.Usd(Model.Total)</b><small>toplam</small></div>
+                <script type="application/json">@Json.Serialize(chart)</script>
+            </div>
+            <ul class="donut-leg">
+                @foreach (var s in Model.Slices)
+                {
+                    var url = Link(s);
+                    <li>
+                        <i style="background:var(--@s.Color)"></i>
+                        @if (url != null)
+                        {<a class="nm" href="@url" title="@s.Name">@s.Name</a>}
+                        else
+                        {<span class="nm" title="@s.Name">@s.Name</span>}
+                        <span class="pc">%@s.Pct.ToString("0.0", Fmt.Tr)</span>
+                        <b>@Fmt.Usd(s.Value)</b>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>

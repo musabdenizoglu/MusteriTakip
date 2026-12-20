@@ -43,6 +43,9 @@
         }
     </div>
 
+    @* Müşteri Özeti: bakiye kutusunun altında (masaüstüyle ortak) *@
+    <partial name="_CustInsight" model="ReportService.Insight(Model.Full ?? c)" />
+
     <div class="mb-actions three">
         <a class="btn mb-btn" data-modal asp-controller="Orders" asp-action="Create" asp-route-customerId="@c.Id">+ Sipariş</a>
         <a class="btn secondary mb-btn" data-modal asp-controller="Payments" asp-action="Create" asp-route-customerId="@c.Id">+ Ödeme</a>

@@ -18,7 +18,7 @@
         ? Ui.Cap(preview ? (ViewData["PreviewName"] as string ?? "") : (User.Identity?.Name ?? ""))
         : Ui.Cap(User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "");
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-    var nav = ctrl switch { "Home" => "home", "Customers" or "Payments" => "cust", "Kasa" => "kasa", "Expenses" => "gider", _ => "" };
+    var nav = ctrl switch { "Home" => "home", "Customers" or "Payments" => "cust", "Kasa" or "Reports" => "kasa", "Expenses" => "gider", _ => "" };
     string On(string k) => nav == k ? " on" : "";
     var back = ViewData["MbBack"] as string;   // sol üstteki geri oku (sayfa verirse)
 }
