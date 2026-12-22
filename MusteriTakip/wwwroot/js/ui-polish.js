@@ -448,14 +448,21 @@ function fit(){var l=document.querySelector('label[for=recordCustCode]'),a=docum
  function rg(x,y){var r=document.createRange();r.setStart(l.firstChild,x);r.setEnd(l.firstChild,y);return r.getBoundingClientRect();}
  var r1=rg(0,t.indexOf(' –')>0?t.indexOf(' –'):12),r2=rg(i,t.length);
  var w1=r1.width,w2=r2.width,gap=r2.left-r1.right;if(!(w1>20&&w2>20&&gap>=0))return;
- pair.style.setProperty('gap','0','important');
+ /* Model no kutusu: soldan "Model no" yazısıyla hizalı, 4 haneli değer tam görünecek genişlikte */
+ var cs=getComputedStyle(n),s=document.createElement('span');
+ s.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:'+cs.font+';letter-spacing:'+cs.letterSpacing+';';
+ var v=n.value||'';s.textContent=v.length>4?v:'0000';document.body.appendChild(s);
+ var need=Math.ceil(s.getBoundingClientRect().width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+parseFloat(cs.borderLeftWidth)+parseFloat(cs.borderRightWidth))+4;s.remove();
+ if(need>w2)w2=need;
+ pair.style.setProperty('gap','0','important');pair.style.setProperty('overflow','visible','important');
  [[a,w1],[n,w2],[d,gap]].forEach(function(p){var e=p[0],w=p[1]+'px';e.style.setProperty('width',w,'important');e.style.setProperty('flex','0 0 '+w,'important');e.style.setProperty('min-width','0','important');});
  d.style.setProperty('padding','0','important');d.style.setProperty('overflow','hidden','important');
+ var wrap=document.getElementById('recordCodeWrap');if(wrap){var tot=Math.ceil(w1+gap+w2+(r1.left-pair.getBoundingClientRect().left));if(tot>wrap.getBoundingClientRect().width){wrap.style.setProperty('flex','0 0 '+tot+'px','important');}}
 }
 window.__fitCode=fit;
 var m=document.getElementById('recModal');if(m)new MutationObserver(function(){setTimeout(fit,0);setTimeout(fit,150);}).observe(m,{attributes:true,attributeFilter:['class']});
 window.addEventListener('resize',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
-document.addEventListener('input',function(e){if(e.target&&e.target.id==='recordCustCode')setTimeout(fit,0);});
+document.addEventListener('input',function(e){if(e.target&&(e.target.id==='recordCustCode'||e.target.id==='recordNo'))setTimeout(fit,0);});
 })();
 } catch (e) { console.warn('ui-polish: codeFit', e); }
 
