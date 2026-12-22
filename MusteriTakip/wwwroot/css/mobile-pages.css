@@ -228,3 +228,6 @@ html.mb[data-theme="dark"] body .mb-tabbar a.on, html.mb[data-theme="dark"] body
 /* Müşteri Özeti (Raporlar ile ortak parça): rakamlar sayfanın yazı tipinde */
 html.mb body .mb-page .cust-insight :is(b, small){font-family:inherit;}
 html.mb body .mb-page .cust-insight{margin:0;}
+
+/* Kasa: 5. kutu (Kasadaki Nakit) tam satır */
+html.mb body .mb-stats .mb-stat.mb-wide{grid-column:1 / -1;}

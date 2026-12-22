@@ -101,7 +101,12 @@ public class KasaTotals
     public decimal CarryGold { get; set; }
     /// <summary>Önceki yıllardan devreden müşteri dolar alacağı ($) — yalnız bilgi, kasaya eklenmez.</summary>
     public decimal CarryRest { get; set; }
+    /// <summary>Kasadaki nakit: devir + tahsilat − gider.</summary>
     public decimal Bakiye => CarryCash + Tahsilat - GiderUsd;
+    /// <summary>Ödemelerin dolar (işçilik) hesabından düşen kısmı; altın karşılığı ayrılmış hali (PayUsd).</summary>
+    public decimal TahsilatUsd { get; set; }
+    /// <summary>Müşterilerden kalan dolar alacağı: devir + ciro − tahsilat (altın tarafındaki "Kalan Altın" ile aynı mantık).</summary>
+    public decimal Rest => CarryRest + Ciro - TahsilatUsd;
     public decimal GoldTotal { get; set; }
     public decimal GoldPaid { get; set; }
     public decimal GoldRest => CarryGold + GoldTotal - GoldPaid;
@@ -297,6 +302,7 @@ public class LedgerService
         {
             Ciro = recs.Where(r => per.Contains(r.Date)).Sum(r => r.Price ?? 0m),
             Tahsilat = pays.Where(p => per.Contains(p.Date)).Sum(PayCash),
+            TahsilatUsd = pays.Where(p => per.Contains(p.Date)).Sum(PayUsd),
             GiderUsd = ex.Sum(e => ExpenseUsd(e) ?? 0m),
             GiderTl = ex.Sum(e => e.Amount),
             MissingRate = ex.Count(e => !(e.Rate > 0)),

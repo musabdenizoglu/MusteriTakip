@@ -21,7 +21,8 @@
         <div class="mb-stat"><span>Ciro</span><b id="mbKasaCiro" data-sync>@Fmt.Usd(t.Ciro)</b></div>
         <div class="mb-stat"><span>Tahsilat</span><b id="mbKasaPaid" data-sync>@Fmt.Usd(t.Tahsilat)</b></div>
         <div class="mb-stat"><span>Gider</span><b id="mbKasaExp" data-sync>@Fmt.Usd(t.GiderUsd)</b><small id="mbKasaExpTl" data-sync>@(t.GiderTl > 0 ? Fmt.Tl(t.GiderTl) : "")</small></div>
-        <div class="mb-stat res"><span>Kasa Bakiye</span><b id="mbKasaRest" data-sync class="@(t.Bakiye < 0 ? "neg" : null)">@Fmt.Usd(t.Bakiye)</b></div>
+        <div class="mb-stat res"><span>Kalan Alacak</span><b id="mbKasaAlacak" data-sync>@Fmt.Usd(t.Rest)</b></div>
+        <div class="mb-stat res mb-wide"><span>Kasadaki Nakit</span><b id="mbKasaRest" data-sync class="@(t.Bakiye < 0 ? "neg" : null)">@Fmt.Usd(t.Bakiye)</b><small>tahsilat − gider</small></div>
     </div>
     @if (t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0)
     {

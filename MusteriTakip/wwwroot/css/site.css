@@ -4619,3 +4619,11 @@ html body #custAccModal .ca-meter.over .ca-mtop b{color:var(--danger, #B42318);}
 .sh-bad h2{margin:0 0 8px;}
 .sh-foot{font-size:.8rem; color:var(--ink-soft); text-align:center; margin-top:18px;}
 @media (max-width:700px){ .sh-card{flex-direction:column; align-items:flex-start;} }
+
+/* Kasa: dolar grubu 5 kutu (Ciro, Tahsilat, Gider, Kalan Alacak, Kasadaki Nakit) */
+html body .kasa-strip{grid-template-columns:minmax(0,5fr) minmax(0,3fr);}
+html body .kasa-strip .kasa-stats.kasa-usd-stats{grid-template-columns:repeat(5,minmax(0,1fr)) !important;}
+html body .kasa-stats .kasa-stat.kasa-cash{--c:#0E9F8E;}
+html[data-skin="kurumsal"] body .kasa-stats .kasa-stat.kasa-cash{--c:#0B7A6E;}
+@media (max-width:900px){ html body .kasa-strip{grid-template-columns:1fr;} }
+@media (max-width:600px){ html body .kasa-strip .kasa-stats.kasa-usd-stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important;} html body .kasa-strip .kasa-usd-stats .kasa-cash{grid-column:1 / -1;} }
