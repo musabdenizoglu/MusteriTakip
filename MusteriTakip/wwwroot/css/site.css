@@ -3566,6 +3566,8 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body .col-head > span{position:static !important; display:block; line-height:1.2 !important; padding:9px 12px; border-left:1px solid var(--line); text-align:left !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; box-sizing:border-box; left:auto !important; width:auto !important;}
   html body .col-head > span.first{border-left:0;}
   html body .col-head > span.nb{border-left:0;}
+  /* Boş başlık hücresi (düğmeler sütunu) yazılı olanlarla aynı yükseklikte olsun: ayracı kısa kalmasın */
+  html body .col-head > span:empty::before{content:"\00a0";}
 
   /* Satırlar: düz, ayraçlı */
   html body :is(#recordsList .rec-row, #historyList .hist-row, #kasaList .hist-row, #expenseList .hist-row, #homeRecentList .home-rec-row):not(.zz):not(.zy):not(.zx){
@@ -4010,14 +4012,14 @@ html body .home-content.cust-mode #panelCustomer.active #recordsList{min-height:
 
 /* ==== v517Css ==== */
 @media (min-width:761px){
-html body #historyList .hist-row, html body .col-head#historyListHead{grid-template-columns:40px 112px 72px 116px minmax(0,1fr) 94px 196px 76px !important}
+html body #historyList .hist-row, html body .col-head#historyListHead{grid-template-columns:40px 112px 72px 116px minmax(0,1fr) 114px 196px 76px !important}
 }
 @media (min-width:761px) and (max-width:1280px){
-html body #historyList .hist-row, html body .col-head#historyListHead{grid-template-columns:40px 94px 60px 104px minmax(0,1fr) 94px 164px 74px !important}
+html body #historyList .hist-row, html body .col-head#historyListHead{grid-template-columns:40px 94px 60px 104px minmax(0,1fr) 114px 164px 74px !important}
 html body #historyList .hist-row .desc-sub,html body #historyList .hist-row > .hist-amount *{white-space:normal !important;overflow-wrap:anywhere}
 }
 @media (min-width:761px) and (max-width:1100px){
-html body #historyList .hist-row, html body .col-head#historyListHead{grid-template-columns:40px 94px 60px minmax(90px,1fr) 0px 94px 164px 74px !important}
+html body #historyList .hist-row, html body .col-head#historyListHead{grid-template-columns:40px 94px 60px minmax(90px,1fr) 0px 114px 164px 74px !important}
 html body #historyList .hist-row > .hist-desc{grid-column:2 / 8 !important;grid-row:2 !important;border-left:0 !important;padding:0 8px 10px 14px !important;min-width:0}
 html body #historyList .hist-row > .hist-desc:empty{display:none !important}
 html body .col-head#historyListHead > :nth-child(4){visibility:hidden}
