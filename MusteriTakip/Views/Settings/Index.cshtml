@@ -224,14 +224,17 @@
         <div class="sc-actions"><button type="button" class="btn secondary settings-save" id="scResetBtn">Varsayılan kısayollara dön</button></div>
     </div>
 
+    @{ var delFiles = OrderFilesSvc.ResetDeletesFiles(Context.Request);
+       var filesMsg = delFiles ? "Siparişlere yüklenen dosyalar (STL vb.) da sunucudan silinecek." : "Siparişlere yüklenen dosyalar (STL vb.) bu bilgisayarda kalacak."; }
     <div class="card danger-card">
         <h2>Verileri Sıfırla</h2>
-        <p class="field-hint">Bu işlemler geri alınamaz. Önce sağ üstteki <b>⬇ Yedek Al</b> ile yedek almanız önerilir. Kullanıcı girişi ve ayarlar silinmez.</p>
+        <p class="field-hint">Bu işlemler geri alınamaz. Önce sağ üstteki <b>⬇ Yedek Al</b> ile yedek almanız önerilir. Kullanıcı girişi ve ayarlar silinmez.
+            @(delFiles ? "Siparişlere yüklenen dosyalar (STL vb.) da sunucudan silinir; yedek dosyasında bulunmazlar, gerekiyorsa klasörü önceden kopyalayın." : "Program bu bilgisayarda çalıştığı için siparişlere yüklenen dosyalar (STL vb.) silinmez; sunucuda çalışırken silinir.")</p>
         <div class="reset-actions">
-            <form method="post" asp-action="ResetEntries" data-confirm="@Model.RecordCount sipariş, @Model.PaymentCount ödeme ve @Model.ExpenseCount gider KALICI olarak silinecek. @Model.CustomerCount müşteri (isim, telefon, profil resmi) kalacak. Emin misiniz?" data-confirm-ok="Evet, sil">
+            <form method="post" asp-action="ResetEntries" data-confirm="@Model.RecordCount sipariş, @Model.PaymentCount ödeme ve @Model.ExpenseCount gider KALICI olarak silinecek. @filesMsg @Model.CustomerCount müşteri (isim, telefon, profil resmi) kalacak. Emin misiniz?" data-confirm-ok="Evet, sil">
                 <button type="submit" class="btn danger" id="resetEntriesBtn">Siparişleri, ödemeleri ve giderleri sil<br><small>(müşteriler kalsın)</small></button>
             </form>
-            <form method="post" asp-action="ResetAll" data-confirm="@Model.CustomerCount müşteri (tüm girdi ve ödemeleriyle) ve @Model.ExpenseCount gider KALICI olarak silinecek. Emin misiniz?" data-confirm-ok="Evet, hepsini sil">
+            <form method="post" asp-action="ResetAll" data-confirm="@Model.CustomerCount müşteri (tüm girdi ve ödemeleriyle) ve @Model.ExpenseCount gider KALICI olarak silinecek. @filesMsg Emin misiniz?" data-confirm-ok="Evet, hepsini sil">
                 <button type="submit" class="btn danger" id="resetAllBtn">Her şeyi sil<br><small>(müşteriler dahil)</small></button>
             </form>
         </div>

@@ -94,6 +94,26 @@ public class OrderFileService
         try { var d = Dir(recordId); if (Directory.Exists(d)) Directory.Delete(d, true); } catch { /* yoksay */ }
     }
 
+    /// <summary>"Verileri Sıfırla" sipariş dosyalarını da silsin mi? Yalnız sunucuda: F5 ile (Development) ya da localhost
+    /// adresiyle açıldıysa program kullanıcının kendi bilgisayarındadır, dosyalara dokunulmaz.</summary>
+    public bool ResetDeletesFiles(HttpRequest req)
+    {
+        if (_env.IsDevelopment()) return false;
+        var host = req.Host.Host.Trim('[', ']');
+        if (host == "" || host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return false;
+        return !(System.Net.IPAddress.TryParse(host, out var ip) && System.Net.IPAddress.IsLoopback(ip));
+    }
+
+    /// <summary>Tüm sipariş dosyalarını (STL ve diğerleri) klasörleriyle siler; silinemeyen klasör sayısını döndürür.</summary>
+    public int DeleteAll()
+    {
+        if (!Directory.Exists(RootDir)) return 0;
+        var failed = 0;
+        foreach (var d in Directory.GetDirectories(RootDir))
+            try { Directory.Delete(d, true); } catch { failed++; }
+        return failed;
+    }
+
     /// <summary>Yedekten geri yüklemede: eski sipariş klasöründeki dosyayı yeni siparişin klasörüne kopyalar.
     /// Kaynak yoksa false (kayıt yine eklenir, listede "dosya bulunamadı" görünür).</summary>
     public bool CopyFrom(int srcRecordId, string storedName, int dstRecordId)

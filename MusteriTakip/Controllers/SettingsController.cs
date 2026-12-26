@@ -30,14 +30,15 @@ public class SettingsController : Controller
     private readonly BackupMailService _bkMail;
     private readonly CodeService _codes;
     private readonly ActivityService _act;
+    private readonly OrderFileService _files;
     private readonly IPasswordHasher<AppUser> _hasher = new PasswordHasher<AppUser>();
 
     public SettingsController(AppDbContext db, SettingsService settings, TrashService trash, BackupService backup,
         ImageService img, LedgerService ledger, IWebHostEnvironment env, IConfiguration cfg, BackupMailService bkMail,
-        CodeService codes, ActivityService act)
+        CodeService codes, ActivityService act, OrderFileService files)
     {
         _db = db; _settings = settings; _trash = trash; _backup = backup; _img = img; _ledger = ledger; _env = env; _cfg = cfg; _bkMail = bkMail;
-        _codes = codes; _act = act;
+        _codes = codes; _act = act; _files = files;
     }
 
     string ArchiveDir => Path.Combine(_env.ContentRootPath, "App_Data", "Arsiv");
@@ -615,7 +616,7 @@ public class SettingsController : Controller
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
         foreach (var p in imgs) _img.Delete(p);
-        TempData["Ok"] = "Siparişler, ödemeler ve giderler silindi.";
+        TempData["Ok"] = "Siparişler, ödemeler ve giderler silindi." + ResetFiles();
         TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(null);
     }
@@ -634,9 +635,17 @@ public class SettingsController : Controller
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
         foreach (var p in imgs) _img.Delete(p);
-        TempData["Ok"] = "Tüm müşteriler ve giderler silindi.";
+        TempData["Ok"] = "Tüm müşteriler ve giderler silindi." + ResetFiles();
         TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(null);
+    }
+
+    /// <summary>Sıfırlamada sipariş dosyaları (STL…): sunucuda silinir, kendi bilgisayarında çalışırken kalır. Bildirime eklenecek metni döndürür.</summary>
+    string ResetFiles()
+    {
+        if (!_files.ResetDeletesFiles(Request)) return " Sipariş dosyaları (STL) bu bilgisayarda bırakıldı.";
+        var failed = _files.DeleteAll();
+        return failed == 0 ? " Sipariş dosyaları (STL) da silindi." : $" {failed} siparişin dosya klasörü silinemedi (dosya kullanımda olabilir).";
     }
 
     /// <summary>İşlemden sonra Ayarlar'a, ilgili kart açık olarak dönülür.</summary>
