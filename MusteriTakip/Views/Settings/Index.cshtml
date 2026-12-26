@@ -5,7 +5,6 @@
     ViewData["Title"] = "Admin Paneli";
     var open = TempData["OpenCard"] as string ?? Context.Request.Query["open"].ToString();
     var openCard = open switch { "prices" or "tags" or "shop" => "general", "" => "", var x => x };
-    var pricesSaved = TempData["PricesSaved"] as string == "1";
     var here = Url.Action("Index") + "?open=trash";
     var trashN = Model.Trash.Count;
 }
@@ -16,31 +15,31 @@
         <div class="gs-box">
             <div class="gs-head">Fiyatlar ve İşçilikler</div>
             <div class="gs-body">
-                <form method="post" asp-action="SavePrices" class="settings-row" id="pricesForm">
+                <form method="post" asp-action="SavePrices" data-set-save class="settings-row" id="pricesForm">
                     <div class="wcell set-cell"><label for="setMumGrFiyat">Mum gr fiyatı ($)</label><input type="number" id="setMumGrFiyat" name="mumGrFiyat" value="@Fmt.Input(Model.MumGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
                     <div class="wcell set-cell"><label for="setGumusGrFiyat">Gümüş gr fiyatı ($)</label><input type="number" id="setGumusGrFiyat" name="gumusGrFiyat" value="@Fmt.Input(Model.GumusGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
                     <div class="wcell set-cell"><label for="setAltinFirePayi">Fire (milyem)</label><input type="text" id="setAltinFirePayi" name="altinFirePayi" value="@Fmt.Input(Model.AltinFirePayi)" inputmode="numeric" maxlength="4" placeholder="15" title="Siparişte satış milyemi = milyem + fire + işçilik"></div>
                     <button type="submit" class="btn save-record settings-save" id="settingsSaveBtn">Kaydet</button>
                 </form>
-                <p class="field-hint" id="settingsSaved">@(pricesSaved ? "✓ Kaydedildi" : "")</p>
+                <p class="field-hint" id="settingsSaved"></p>
             </div>
         </div>
         <div class="gs-box">
             <div class="gs-head">Gider Etiketleri</div>
             <div class="gs-body">
                 <p class="field-hint">Buraya eklediğiniz her etiket Giderler sayfasında <b>Gider türü</b> olarak seçilebilir.</p>
-                <form method="post" asp-action="AddTag" class="settings-row">
+                <form method="post" asp-action="AddTag" data-set-save class="settings-row">
                     <div class="field ab-field"><label for="expTagInput">Yeni gider etiketi</label><input type="text" id="expTagInput" name="name" placeholder="Örn. Kira, Fatura, Malzeme" autocomplete="off" maxlength="60"></div>
                     <button type="submit" class="btn save-record settings-save" id="expTagAddBtn">Ekle</button>
                 </form>
                 <div class="exptag-list" id="expTagList">@foreach (var t in Model.Tags)
-                    {<form method="post" asp-action="DeleteTag" asp-route-id="@t.Id" class="kind-tag k-gider exptag-chip">@t.Name<button type="submit" aria-label="@t.Name etiketini sil">✕</button></form>}</div>
+                    {<form method="post" asp-action="DeleteTag" asp-route-id="@t.Id" data-set-save class="kind-tag k-gider exptag-chip">@t.Name<button type="submit" aria-label="@t.Name etiketini sil">✕</button></form>}</div>
             </div>
         </div>
         <div class="gs-box">
             <div class="gs-head">İşyeri Adı</div>
             <div class="gs-body">
-                <form method="post" asp-action="SaveShop" class="settings-row">
+                <form method="post" asp-action="SaveShop" data-set-save class="settings-row">
                     <div class="field" style="max-width:340px;"><label for="setShopName" style="font-weight:600;">Üst başlıkta görünecek ad</label><input type="text" id="setShopName" name="shopName" value="@Model.ShopName" placeholder="Örn. Selim Kuyumculuk" maxlength="60"></div>
                     <div class="field" style="max-width:240px;"><label for="setWatermark" style="font-weight:600;">Fotoğraf filigranı</label><input type="text" id="setWatermark" name="watermarkBrand" value="@Model.WatermarkBrand" placeholder="ARTE DESIGN" maxlength="40"></div>
                     <button type="submit" class="btn save-record settings-save" id="shopSaveBtn">Kaydet</button>
@@ -203,7 +202,7 @@
         <div class="gs-box pw-box">
             <div class="gs-head">Şifre değiştir</div>
             <div class="gs-body">
-                <form method="post" asp-action="ChangePassword" class="settings-row">
+                <form method="post" asp-action="ChangePassword" data-set-save class="settings-row">
                     <div class="field"><label for="current">Mevcut şifre</label><input type="password" id="current" name="current" autocomplete="current-password"></div>
                     <div class="field"><label for="next">Yeni şifre</label><input type="password" id="next" name="next" autocomplete="new-password" minlength="4"></div>
                     <button type="submit" class="btn save-record settings-save">Değiştir</button>
@@ -303,6 +302,44 @@
     });
     // Boş etiket eklenmesin (HTML: boşsa kutuya odaklan)
     $id('expTagInput').form.addEventListener('submit', function (e) { var i = $id('expTagInput'); if (!i.value.trim()) { e.preventDefault(); i.focus(); } });
+
+    // ---------- EKLE / KAYDET: sayfa yenilenmeden gönderilir, sonuç üstte balonla bildirilir ----------
+    // Balon: mvc.css .flash.ok / .flash.err (site.js mtOkPulse / mtErrPulse); metni sunucu verir (TempData Ok / Error)
+    function showFlash(ok, msg) {
+        var host = document.querySelector('.home-content');
+        host.querySelectorAll(':scope > .flash').forEach(function (x) { x.remove(); });
+        var f = document.createElement('div');
+        f.className = 'flash ' + (ok ? 'ok' : 'err'); f.setAttribute('role', ok ? 'status' : 'alert'); f.textContent = msg;
+        host.insertBefore(f, host.firstChild);
+        if (ok) window.mtOkPulse(f); else window.mtErrPulse(f);
+    }
+    panel.addEventListener('submit', async function (e) {
+        var f = e.target;
+        if (e.defaultPrevented || !f.hasAttribute('data-set-save')) return;
+        e.preventDefault();
+        if (f.dataset.busy) return;   // çift tıklamada iki kez gönderilmesin
+        f.dataset.busy = '1';
+        var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+        try {
+            var res = await fetch(f.getAttribute('action'), { method: 'POST', body: new FormData(f), credentials: 'same-origin' });
+            if (!res.ok) throw new Error(String(res.status));
+            var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            if (!doc.getElementById('panelAyarlar')) { location.href = res.url; return; }   // oturum kapanmış: giriş sayfası
+            var er = doc.querySelector('.home-content > .flash.err'), ok = doc.querySelector('.home-content > .flash.ok');
+            if (er) { showFlash(false, er.textContent); return; }   // yazılanlar kutuda kalır
+            // Bu formun kutuları kaydedilen değerleri gösterir (etiket ve şifre kutuları boşalır)
+            f.querySelectorAll('input[id]').forEach(function (i) { var n = doc.getElementById(i.id); if (n) i.value = n.value; });
+            if (f.id === 'pricesForm') { var s = $id('settingsSaved'); s.textContent = ''; s.classList.remove('dirty'); }
+            $id('expTagList').innerHTML = doc.getElementById('expTagList').innerHTML;
+            // İşyeri adı: üst başlık ve sekme adı
+            document.title = doc.title;
+            var h = $id('appTitle'), nh = doc.getElementById('appTitle');
+            if (h && nh) { h.textContent = nh.textContent; h.dataset.i = nh.dataset.i; }
+            if (ok) showFlash(true, ok.textContent);
+        } catch (x) {
+            showFlash(false, 'İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.');
+        } finally { delete f.dataset.busy; btn.disabled = false; }
+    });
 
     // ---------- YAZI BOYUTU: seçili düğme (site.js data-fs) ----------
     function renderFs() {

@@ -171,7 +171,7 @@ public class SettingsController : Controller
         // Fire payı tam sayı milyemdir (0–999); eksi ya da çok büyük değer kaydedilmez
         s.AltinFirePayi = altinFirePayi is { } f && f >= 0 && f < 1000 ? Math.Round(f, 0) : null;
         await _db.SaveChangesAsync();
-        TempData["PricesSaved"] = "1";   // HTML: #settingsSaved "✓ Kaydedildi"
+        TempData["Ok"] = "Fiyatlar ve işçilikler kaydedildi.";
         return Back("prices");
     }
 
