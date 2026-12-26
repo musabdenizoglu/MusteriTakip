@@ -369,13 +369,23 @@ try {
 // dinleyiciler belge düzeyindedir. Böylece boş alanlar sunucuya gitmeden HTML'deki gibi işaretlenir.
 var form=null,bubbles=[],armed=false;
 function $(i){return form&&form.querySelector('#'+i)}
-var IDS=['recordModel','recordPrice','recAltinGr','recAltinMilyem'];
-function missing(){var m=$('recordModel'),pr=$('recordPrice'),g=$('recAltinGr'),ml=$('recAltinMilyem');if(!m||!pr||!g||!ml)return[];
- var gf=g.value.trim()!=='',mf=ml.value.trim()!=='',o=[];
- if(m.value.trim()==='')o.push(m);if(gf&&!mf)o.push(ml);if(mf&&!gf)o.push(g);if(pr.value==='')o.push(pr);return o;}
+var IDS=['recordModel','recordPrice','recAltinGr','recAltinMilyem','recIscilikMilyem','recCizim'];
+// Altın gr / milyem birlikte girilir. Yeni siparişte ayrıca: altın girildiyse işçilik (milyem), her durumda çizim zorunludur (0 dolu sayılır).
+// Düzenlemede (data-bump-ask="1"; yeni siparişte öznitelik boş değerle yazılır) bu ikisi aranmaz: boş kaydedilmiş eski siparişler düzenlenebilsin.
+function missing(){var m=$('recordModel'),pr=$('recordPrice'),g=$('recAltinGr'),ml=$('recAltinMilyem'),is=$('recIscilikMilyem'),cz=$('recCizim');if(!m||!pr||!g||!ml)return[];
+ var gf=g.value.trim()!=='',mf=ml.value.trim()!=='',isNew=!form.getAttribute('data-bump-ask'),o=[];
+ if(m.value.trim()==='')o.push(m);if(gf&&!mf)o.push(ml);if(mf&&!gf)o.push(g);
+ if(isNew&&is&&(gf||mf)&&is.value.trim()==='')o.push(is);
+ if(isNew&&cz&&cz.value==='')o.push(cz);
+ if(pr.value==='')o.push(pr);return o;}
 function clearB(){bubbles.forEach(function(b){b.remove()});bubbles=[];}
 function show(el){var b=document.createElement('div');b.className='rf-bubble';b.innerHTML='<i>!</i><span>Lütfen bu alanı doldurun.</span>';document.body.appendChild(b);
- var r=el.getBoundingClientRect();b.style.left=Math.max(8,r.left)+'px';b.style.top=(r.bottom+9)+'px';bubbles.push(b);}
+ var r=el.getBoundingClientRect(),top=r.bottom+9;b.style.left=Math.max(8,r.left)+'px';b.style.top=top+'px';
+ // Yan yana kutuların balonları üst üste binmesin: çakışan balon öncekinin altına iner
+ var w=b.getBoundingClientRect();
+ for(var i=0;i<bubbles.length;i++){var p=bubbles[i].getBoundingClientRect();
+  if(w.left<p.right&&w.right>p.left&&top<p.bottom&&top+w.height>p.top){top=p.bottom+8;b.style.top=top+'px';i=-1;}}
+ bubbles.push(b);}
 function render(){clearB();if(!form||!document.contains(form)){armed=false;return[];}var miss=missing();
  IDS.forEach(function(id){var e=$(id);if(e)e.classList.toggle('rf-bad',armed&&miss.indexOf(e)>-1);});
  if(armed)miss.forEach(show);return miss;}
