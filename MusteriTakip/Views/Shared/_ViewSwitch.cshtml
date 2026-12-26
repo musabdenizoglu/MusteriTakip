@@ -2,10 +2,9 @@
 @inject Microsoft.AspNetCore.Mvc.ViewEngines.ICompositeViewEngine Engine
 @{
     // "Mobil sürüme geç / Masaüstü sürümüne geç" bağlantısı. Model: açık sayfanın yolu (iskeletteki ViewContext.View.Path).
-    // Mobil sürümde her zaman; masaüstü sürümde yalnız telefon / tablette (ya da sürüm seçilmişse) ve sayfanın mobil sürümü varsa görünür.
-    // Masaüstü bilgisayarda hiç yazılmaz.
+    // Mobil sürümde her zaman; masaüstü sürümde sayfanın mobil sürümü varsa görünür (telefon, tablet ve bilgisayar).
     var mobile = MobileView.UseMobile(Context);
-    var show = mobile || (MobileView.OfferSwitch(Context) && MobileView.HasMobileVersion(Engine, Model));
+    var show = mobile || MobileView.HasMobileVersion(Engine, Model);
     var here = Context.Request.Path + Context.Request.QueryString;
 }
 @if (show)

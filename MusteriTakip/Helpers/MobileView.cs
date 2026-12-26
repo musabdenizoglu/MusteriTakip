@@ -47,10 +47,6 @@ public static class MobileView
         return on;
     }
 
-    /// <summary>Masaüstü sürümde "Mobil sürüme geç" bağlantısı kime gösterilir: telefon, tablet ya da sürüm seçmiş olan.
-    /// (Masaüstü bilgisayarda hiç görünmez: masaüstü görünüm değişmez.)</summary>
-    public static bool OfferSwitch(HttpContext ctx) => Pref(ctx.Request) != null || IsPhone(ctx.Request) || IsTablet(ctx.Request);
-
     /// <summary>Açık sayfanın (ör. /Views/Home/Index.cshtml) mobil sürümü var mı?</summary>
     public static bool HasMobileVersion(ICompositeViewEngine engine, string? viewPath)
     {
