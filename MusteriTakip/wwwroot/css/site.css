@@ -3437,8 +3437,8 @@ html body .seg-row > .back-pair .btn{margin:0 !important;}
 
 
 /* ==== custRestRedCss ==== */
-html body .kasa-stats .kasa-stat.result:has(#activeCustRemaining){--c:#C0392B !important;}
-html[data-skin="kurumsal"] body .kasa-stats .kasa-stat.result:has(#activeCustRemaining){--c:#C0392B !important;}
+html body .kasa-stats .kasa-stat.result:has(:is(#activeCustRemaining,#activeCustGoldRemaining)){--c:#C0392B !important;}
+html[data-skin="kurumsal"] body .kasa-stats .kasa-stat.result:has(:is(#activeCustRemaining,#activeCustGoldRemaining)){--c:#C0392B !important;}
 
 /* ==== kasaSwapColorCss ==== */
 html body #kasaList .hist-row.kr-price{border:1.5px solid var(--gider) !important; background:linear-gradient(90deg,color-mix(in srgb,var(--gider) 18%,transparent) 0,rgba(0,0,0,0) 10%) !important;}
