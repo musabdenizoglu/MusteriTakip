@@ -2470,10 +2470,16 @@ window.mtPerRange = function (p) {
         $id('lockForm').addEventListener('submit', async function (e) {
             e.preventDefault();
             var fd = new FormData(); fd.append('password', $id('lockPass').value); fd.append('__RequestVerificationToken', window.mtToken());
-            var ok = false;
-            try { var r = await fetch(ls.dataset.unlock, { method: 'POST', body: fd, credentials: 'same-origin' }); ok = r.ok && !r.redirected && (await r.json()).ok; } catch (x) { ok = false; }
-            if (ok) { unlockApp(); return; }
-            $id('lockError').textContent = 'Şifre yanlış. Tekrar deneyin.';
+            var j = {};
+            try { var r = await fetch(ls.dataset.unlock, { method: 'POST', body: fd, credentials: 'same-origin' }); if (r.ok && !r.redirected) j = await r.json(); } catch (x) { j = {}; }
+            if (j.ok) { unlockApp(); return; }
+            // 3 hatalı deneme: oturum kapandı; bu sekme ve açık diğer sekmeler giriş sayfasına döner
+            if (j.login) {
+                try { localStorage.setItem('mt_out', j.login + '#' + Date.now()); localStorage.removeItem('mt_locked'); } catch (x) { }
+                location.replace(j.login);
+                return;
+            }
+            $id('lockError').textContent = j.msg || 'Şifre yanlış. Tekrar deneyin.';
             $id('lockPass').select();
         });
         $id('lockLogout').addEventListener('click', function () {
@@ -2486,7 +2492,11 @@ window.mtPerRange = function (p) {
             if (m > 0 && !isLocked() && Date.now() - Math.max(lastAct, otherAct()) > m * 60000) lockApp();
         }, 15000);
         // Başka sekmede kilitlenir / açılırsa bu sekme de uysun
-        window.addEventListener('storage', function (e) { if (e.key === 'mt_locked') showLock(e.newValue === '1'); });
+        var goingOut = false;
+        window.addEventListener('storage', function (e) {
+            if (e.key === 'mt_out' && e.newValue) { goingOut = true; location.reload(); }   // oturum kapandı: sunucu giriş sayfasına yönlendirir
+            else if (e.key === 'mt_locked' && !goingOut) showLock(e.newValue === '1');
+        });
         // Kilitliyken klavye arka sayfaya ulaşmasın (Backspace ile geri gitme, kısayollar…)
         document.addEventListener('keydown', function (e) {
             if (isLocked() && !ls.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); }

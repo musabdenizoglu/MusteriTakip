@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
 using ClosedXML.Excel;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -573,14 +575,35 @@ public class SettingsController : Controller
 
     // ======================= GÜVENLİK =======================
 
-    /// <summary>Otomatik kilit ekranı: şifre doğrulama (HTML: lockForm).</summary>
+    /// <summary>Otomatik kilit ekranı: şifre doğrulama (HTML: lockForm).
+    /// Giriş sayfasıyla aynı sayaç: 3 hatalı denemede hesap kilitlenir, oturum kapanır, giriş sayfasına dönülür.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Unlock(string? password)
     {
         var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "0");
-        var user = await _db.Users.FindAsync(id);
-        var ok = user != null && _hasher.VerifyHashedPassword(user, user.PasswordHash, password ?? "") != PasswordVerificationResult.Failed;
-        return Json(new { ok });
+        await LoginGuard.Gate.WaitAsync();
+        try
+        {
+            var user = await _db.Users.FindAsync(id);
+            if (user == null) return Json(new { ok = false });
+            var wasLocked = LoginGuard.IsLocked(user);
+            if (!wasLocked && _hasher.VerifyHashedPassword(user, user.PasswordHash, password ?? "") != PasswordVerificationResult.Failed)
+            {
+                LoginGuard.Clear(user);
+                await _db.SaveChangesAsync();
+                return Json(new { ok = true });
+            }
+            LoginGuard.Fail(user);
+            var locked = LoginGuard.IsLocked(user);
+            await _act.LogAsync(ActivityCat.Login, "Kilit ekranında hatalı şifre denemesi"
+                + (!locked ? "" : wasLocked ? " · hesap kilitli, oturum kapatıldı" : $" · hesap {LoginGuard.LockMinutes} dakika kilitlendi, oturum kapatıldı"),
+                bad: true, who: ActivityWho.System, user: user.UserName);
+            if (!locked) return Json(new { ok = false, msg = $"Şifre yanlış. {LoginGuard.Left(user)} hakkınız kaldı." });
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            TempData["Error"] = LoginGuard.LockedMessage(user);
+            return Json(new { ok = false, login = Url.Action("Login", "Account") });
+        }
+        finally { LoginGuard.Gate.Release(); }
     }
 
     [HttpPost, ValidateAntiForgeryToken]

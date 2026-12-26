@@ -42,12 +42,19 @@ public class AccountController : Controller
     public async Task<IActionResult> Login(LoginVm vm)
     {
         if (!ModelState.IsValid) return View(vm);
+        await LoginGuard.Gate.WaitAsync();
+        try { return await LoginCoreAsync(vm); }
+        finally { LoginGuard.Gate.Release(); }
+    }
 
-        // 1) Yönetici
+    private async Task<IActionResult> LoginCoreAsync(LoginVm vm)
+    {
+        // 1) Yönetici (deneme kilidi varken doğru şifre de kabul edilmez)
         var name = vm.UserName.Trim();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == name);
-        if (user != null && _hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) != PasswordVerificationResult.Failed)
+        if (user != null && !LoginGuard.IsLocked(user) && _hasher.VerifyHashedPassword(user, user.PasswordHash, vm.Password) != PasswordVerificationResult.Failed)
         {
+            LoginGuard.Clear(user);
             await _act.LogAsync(ActivityCat.Login, "Programa giriş yaptı", who: ActivityWho.Admin, user: user.DisplayName ?? user.UserName);
             await SignInAsync(user);
             if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl) && !vm.ReturnUrl.StartsWith("/Portal", StringComparison.OrdinalIgnoreCase))
@@ -71,11 +78,12 @@ public class AccountController : Controller
             .ToList();
 
         // Şifresini belirlemiş müşteri: kendi şifresiyle girer
-        var withPw = matches.Where(x => !string.IsNullOrEmpty(x.PasswordHash)
+        var withPw = matches.Where(x => !LoginGuard.IsLocked(x) && !string.IsNullOrEmpty(x.PasswordHash)
             && _custHasher.VerifyHashedPassword(x, x.PasswordHash!, vm.Password) != PasswordVerificationResult.Failed).ToList();
         if (withPw.Count == 1)
         {
             var c = withPw[0];
+            LoginGuard.Clear(c);
             c.PortalLastLogin = DateTime.UtcNow;
             _act.Add(ActivityCat.Login, "Programa giriş yaptı", c.Id, who: ActivityWho.Customer, user: c.Name);
             await _db.SaveChangesAsync();
@@ -86,7 +94,7 @@ public class AccountController : Controller
         // İlk giriş: henüz şifresi olmayan müşteri "1234" ile girer, yeni şifre oluşturma penceresi açılır
         if (withPw.Count == 0 && user == null && vm.Password == FirstPassword)
         {
-            var fresh = matches.Where(x => string.IsNullOrEmpty(x.PasswordHash)).ToList();
+            var fresh = matches.Where(x => !LoginGuard.IsLocked(x) && string.IsNullOrEmpty(x.PasswordHash)).ToList();
             if (fresh.Count == 1)
             {
                 ViewData["SetupToken"] = Setup.Protect(fresh[0].Id.ToString(), TimeSpan.FromMinutes(15));
@@ -100,16 +108,28 @@ public class AccountController : Controller
             }
         }
 
+        // Deneme sınırı: yazılan ada uyan her hesapta sayılır (ad, telefon, e-posta aynı sayacı kullanır).
+        // Şifre doğru ama birden fazla müşteriye uyuyorsa hatalı deneme sayılmaz.
+        var targets = new List<ILoginLock>(matches);
+        if (user != null) targets.Add(user);
+        var wasOpen = targets.Any(x => !LoginGuard.IsLocked(x));
+        if (withPw.Count == 0) targets.ForEach(LoginGuard.Fail);
+        var open = targets.Where(x => !LoginGuard.IsLocked(x)).ToList();
+        var locked = targets.Count > 0 && open.Count == 0;
+        var lockNote = !locked ? "" : wasOpen ? $" · hesap {LoginGuard.LockMinutes} dakika kilitlendi" : " · hesap kilitli";
+
         // Hatalı giriş: hareket kayıtlarına kırmızı satır olarak yazılır (son bir saatteki deneme sayısıyla)
         var typed = key.Length > 120 ? key[..120] : key;
         var prev = await _act.RecentFailsAsync(typed);
         var who = user != null ? "yönetici" : (matches.Count == 1 ? "müşteri" : null);
         await _act.LogAsync(ActivityCat.Login,
-            $"Hatalı şifre denemesi (kullanıcı adı: {typed}{(who != null ? ", " + who : "")})" + (prev > 0 ? $" · son bir saatte {prev + 1}. deneme" : ""),
+            $"Hatalı şifre denemesi (kullanıcı adı: {typed}{(who != null ? ", " + who : "")})" + (prev > 0 ? $" · son bir saatte {prev + 1}. deneme" : "") + lockNote,
             matches.Count == 1 ? matches[0].Id : null, bad: true, who: ActivityWho.System, user: typed);
 
         ModelState.AddModelError("", withPw.Count > 1
             ? "Bu telefon / e-posta birden fazla müşteride kayıtlı. Lütfen müşteri adınızla giriş yapın."
+            : locked ? LoginGuard.LockedMessage(targets.OrderBy(x => x.LoginLockedUntil).First())
+            : open.Count > 0 ? $"Kullanıcı adı veya şifre yanlış. {open.Min(LoginGuard.Left)} hakkınız kaldı."
             : "Kullanıcı adı veya şifre yanlış. Tekrar deneyin.");
         return View(vm);
     }
@@ -163,6 +183,7 @@ public class AccountController : Controller
             return View(nameof(Login), new LoginVm { UserName = vm.UserName ?? c.Name });
         }
         c.PasswordHash = _custHasher.HashPassword(c, vm.Password);
+        LoginGuard.Clear(c);
         c.PortalLastLogin = DateTime.UtcNow;
         c.PortalPasswordAt = DateTime.UtcNow;
         _act.Add(ActivityCat.Account, "İlk girişte kendi şifresini oluşturdu", c.Id, who: ActivityWho.Customer, user: c.Name);

@@ -191,7 +191,12 @@ IF COL_LENGTH('Settings', 'AltinFirePayi') IS NULL
     ALTER TABLE Settings ADD AltinFirePayi decimal(18,0) NULL;
 -- Altın kârı: siparişte işçilik payı (milyem)
 IF COL_LENGTH('OrderRecords', 'AltinIscilikMilyem') IS NULL
-    ALTER TABLE OrderRecords ADD AltinIscilikMilyem decimal(18,0) NULL;");
+    ALTER TABLE OrderRecords ADD AltinIscilikMilyem decimal(18,0) NULL;
+-- Şifre deneme sınırı: 3 hatalı denemede hesap 15 dakika kilitlenir
+IF COL_LENGTH('Users', 'LoginFails') IS NULL
+    ALTER TABLE Users ADD LoginFails int NOT NULL CONSTRAINT DF_Users_LoginFails DEFAULT 0, LoginLockedUntil datetime2 NULL;
+IF COL_LENGTH('Customers', 'LoginFails') IS NULL
+    ALTER TABLE Customers ADD LoginFails int NOT NULL CONSTRAINT DF_Customers_LoginFails DEFAULT 0, LoginLockedUntil datetime2 NULL;");
     }
 }
 

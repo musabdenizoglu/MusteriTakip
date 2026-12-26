@@ -26,7 +26,7 @@ public enum OdemeTuru
     Eur = 4    // Euro (€) → €/$ paritesi ile dolara çevrilir
 }
 
-public class AppUser
+public class AppUser : MusteriTakip.Services.ILoginLock
 {
     public int Id { get; set; }
 
@@ -40,9 +40,13 @@ public class AppUser
     public string? DisplayName { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Üst üste hatalı şifre denemesi sayısı ve kilit bitişi (UTC) — bkz. LoginGuard.</summary>
+    public int LoginFails { get; set; }
+    public DateTime? LoginLockedUntil { get; set; }
 }
 
-public class Customer : ISoftDelete
+public class Customer : ISoftDelete, MusteriTakip.Services.ILoginLock
 {
     public int Id { get; set; }
 
@@ -121,6 +125,10 @@ public class Customer : ISoftDelete
     public bool PortalNotifyFiles { get; set; }
     /// <summary>Şifrenin son değiştirildiği an (UTC).</summary>
     public DateTime? PortalPasswordAt { get; set; }
+
+    /// <summary>Üst üste hatalı şifre denemesi sayısı ve kilit bitişi (UTC) — bkz. LoginGuard.</summary>
+    public int LoginFails { get; set; }
+    public DateTime? LoginLockedUntil { get; set; }
 
     /// <summary>Verilen en büyük model numarası (KOD-0012 → 12). Yeni yılda ve kayıtlar silinse bile numara buradan devam eder.</summary>
     public int? LastModelNo { get; set; }

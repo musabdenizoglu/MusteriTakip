@@ -233,6 +233,7 @@ public class AccessController : Controller
         if (pw != "")
         {
             c.PasswordHash = _hasher.HashPassword(c, pw.Trim());
+            LoginGuard.Clear(c);   // yeni şifre: deneme kilidi de açılır
             c.PortalPasswordAt = DateTime.UtcNow;
             _act.Add(ActivityCat.Account, "Şifre yönetici tarafından değiştirildi", c.Id);
         }
@@ -260,6 +261,7 @@ public class AccessController : Controller
         if (c == null) return Json(new { ok = false, msg = "Müşteri bulunamadı." });
         c.PasswordHash = null;
         c.PortalPasswordAt = null;
+        LoginGuard.Clear(c);
         _act.Add(ActivityCat.Account, "Şifre sıfırlandı (müşteri 1234 ile girip yeni şifre oluşturacak)", c.Id);
         await _db.SaveChangesAsync();
         return Json(new { ok = true, hasPw = false, msg = $"{c.Name}: şifre sıfırlandı. Müşteri 1234 ile girip yeni şifresini oluşturacak." });
@@ -277,6 +279,7 @@ public class AccessController : Controller
         var err = await SendInfoCoreAsync(c, pw);
         if (err != null) return Json(new { ok = false, msg = err });
         c.PasswordHash = _hasher.HashPassword(c, pw);
+        LoginGuard.Clear(c);
         c.PortalPasswordAt = DateTime.UtcNow;
         _act.Add(ActivityCat.Account, "Yeni şifre oluşturuldu ve müşterinin e-postasına gönderildi", c.Id);
         await _db.SaveChangesAsync();
@@ -292,6 +295,7 @@ public class AccessController : Controller
         c.PortalEnabled = false;
         c.PasswordHash = null;
         c.PortalPasswordAt = null;
+        LoginGuard.Clear(c);
         c.PortalUserName = null;
         _act.Add(ActivityCat.Account, "Müşteri hesabı kaldırıldı (giriş kapatıldı, şifre ve kullanıcı adı silindi)", c.Id);
         await _db.SaveChangesAsync();
@@ -448,6 +452,7 @@ public class AccessController : Controller
         if (c == null) return NotFound();
         c.PasswordHash = null;
         c.PortalPasswordAt = null;
+        LoginGuard.Clear(c);
         _act.Add(ActivityCat.Account, "Şifre sıfırlandı (müşteri 1234 ile girip yeni şifre oluşturacak)", c.Id);
         await _db.SaveChangesAsync();
         TempData["Ok"] = $"{c.Name}: şifre sıfırlandı. Müşteri 1234 ile girip yeni şifresini oluşturacak.";
@@ -467,6 +472,7 @@ public class AccessController : Controller
         var err = await SendInfoCoreAsync(c, pw);
         if (err != null) { TempData["Error"] = err; return Redirect(back); }
         c.PasswordHash = _hasher.HashPassword(c, pw);
+        LoginGuard.Clear(c);
         c.PortalPasswordAt = DateTime.UtcNow;
         _act.Add(ActivityCat.Account, "Yeni şifre oluşturuldu ve müşterinin e-postasına gönderildi", c.Id);
         await _db.SaveChangesAsync();
@@ -497,6 +503,7 @@ public class AccessController : Controller
         c.PortalEnabled = false;
         c.PasswordHash = null;
         c.PortalPasswordAt = null;
+        LoginGuard.Clear(c);
         c.PortalUserName = null;
         _act.Add(ActivityCat.Account, "Müşteri hesabı kaldırıldı (giriş kapatıldı, şifre ve kullanıcı adı silindi)", c.Id);
         await _db.SaveChangesAsync();
