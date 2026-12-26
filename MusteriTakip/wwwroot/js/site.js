@@ -127,6 +127,12 @@ window.mtPerRange = function (p) {
             }
         } catch (e) { }
     }
+    // Form gönderilince önceden hazırlanan sayfalar eskir (yeni kayıt onlarda yok): atılır, yoksa kayıttan sonra
+    // tarayıcı güncel sayfa yerine eski kopyayı açabiliyor.
+    window.addEventListener('submit', function () {
+        $$('script[type="speculationrules"], link[rel="prefetch"]', document.head).forEach(function (x) { x.remove(); });
+        fmReady = {};
+    }, true);
     function fmSetState(onKey, openGrp) {
         fmMarks.forEach(function (el) { el.classList.toggle('on', el.dataset.k === onKey); });
         fmGrps.forEach(function (g) { g.classList.toggle('open', g === openGrp); });
@@ -196,6 +202,7 @@ window.mtPerRange = function (p) {
     // stil dosyasında !important). Satırın asıl zemini (renk/geçiş) yeşilin altında korunur.
     // Söndürme adım adım JS ile yapılır; CSS'teki hareket azaltma kuralı geçiş/animasyonları sıfırlıyor.
     // Başarı mesajı ve satır vurgusu tek bir zamanlayıcıyla birlikte söner: aynı anda başlar, aynı anda biter.
+    var OPEN_AFTER = 450;   // yeni müşteri: Yeni Sipariş kartı kayıttan bu kadar (ms) sonra açılır, vurgu arkada sönmeye devam eder
     var OK_DUR = 2200, OK_HOLD = 0.45;   // toplam süre; ilk %45 tam görünür, sonra söner
     function okAlpha(p) { return p < OK_HOLD ? 1 : 1 - Math.pow((p - OK_HOLD) / (1 - OK_HOLD), 2); }   // yumuşak sönüş
     function okRun(dur, frame, end) {
@@ -206,16 +213,48 @@ window.mtPerRange = function (p) {
             frame(okAlpha(p)); requestAnimationFrame(step);
         })();
     }
-    window.mtOkPulse = function (flash, id) {
+    // Satır tamamen görünüyor mu: hem ekranda hem de içinde kaydığı liste kutusunda (ör. Kasa, Müşteriler)
+    function rowInView(r) {
+        var b = r.getBoundingClientRect();
+        if (b.top < 0 || b.bottom > window.innerHeight) return false;
+        for (var p = r.parentElement; p && p !== document.body; p = p.parentElement) {
+            if (p.scrollHeight <= p.clientHeight || !/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+            var pb = p.getBoundingClientRect();
+            if (b.top < pb.top - 1 || b.bottom > pb.bottom + 1) return false;
+        }
+        return true;
+    }
+    // Balon "Ana Sayfaya Dön" butonuyla aynı hizada: yüksekliği butona eşitlenir, dikeyde ortalanır
+    function placeTop(el) {
+        var back = $$('.back-pair, #backHomeBtn, .panel-back').filter(function (b) { return b.offsetParent !== null; })[0];
+        if (!back) return;
+        var br = back.getBoundingClientRect();
+        if (br.top < 0 || br.bottom > window.innerHeight) { el.style.minHeight = el.style.top = ''; return; }   // düğme ekranda değil: standart yer
+        el.style.minHeight = br.height + 'px';
+        el.style.top = Math.round(br.top + (br.height - el.offsetHeight) / 2) + 'px';
+    }
+    // "Geri al" balonu ile diğer balonlar aynı yerde açılır: yenisi gelince eskisi kalkar
+    function dropUndo() { var u = document.getElementById('undoBar'); if (u) u.remove(); }
+    // Betikten balon açar. kind: 'ok' (yeşil, varsayılan) | 'del' (silindi, kırmızı) | 'err' (hata, kırmızı)
+    window.mtFlash = function (msg, kind) {
+        $$('.flash.ok, .flash.err').forEach(function (x) { x.remove(); });
+        var bad = kind === 'err', f = document.createElement('div');
+        f.className = 'flash ' + (bad ? 'err' : kind === 'del' ? 'ok del' : 'ok');
+        f.setAttribute('role', bad ? 'alert' : 'status'); f.textContent = msg;
+        document.body.appendChild(f);   // açık pencerelerin de üstünde görünsün
+        if (bad) window.mtErrPulse(f); else window.mtOkPulse(f);
+    };
+    // done: vurgu başladıktan OPEN_AFTER ms sonra çağrılır (isteğe bağlı)
+    window.mtOkPulse = function (flash, id, done) {
         var parts = [];
         // Satır(lar): renk satırın kendi arka planına satır içi !important olarak yazılır (bazı tablolarda
         // arka plan stil dosyasında !important); satırın asıl zemini yeşilin altında korunur.
         var rows = id ? $$('[data-rec="' + id + '"]') : [];
         var vis = rows.filter(function (r) { return r.offsetParent !== null; });
-        if (vis[0]) {
-            var b = vis[0].getBoundingClientRect();
-            if (b.top < 0 || b.bottom > window.innerHeight) vis[0].scrollIntoView({ block: 'center' });
-        }
+        function show() { if (vis[0] && vis[0].isConnected && !rowInView(vis[0])) vis[0].scrollIntoView({ block: 'center' }); }
+        show();
+        // Kapanan pencere odağı düğmeye geri verirken sayfayı oraya kaydırabiliyor: hemen ardından yeniden bakılır
+        setTimeout(function () { show(); if (flash && flash.isConnected) placeTop(flash); }, 30);
         // Renk "Sipariş güncellendi" mesajının zemininden (mvc.css --ok-rgb / --ok-a) alınır
         var rs = getComputedStyle(document.documentElement);
         var rgb = rs.getPropertyValue('--ok-rgb').trim() || '200, 234, 214', A = parseFloat(rs.getPropertyValue('--ok-a')) || 1;
@@ -229,31 +268,34 @@ window.mtPerRange = function (p) {
         });
         // Mesaj: ekranın üstünde balon (mvc.css .flash.ok); yer kaplamaz, satırla birlikte solup hafif yukarı kayar
         if (flash) {
-            // "Ana Sayfaya Dön" butonuyla aynı hizada: yüksekliği butona eşitlenir, dikeyde ortalanır
-            var back = $$('.back-pair, #backHomeBtn, .panel-back').filter(function (b) { return b.offsetParent !== null; })[0];
-            if (back) {
-                var br = back.getBoundingClientRect();
-                if (br.bottom > 0 && br.top < window.innerHeight) {
-                    flash.style.minHeight = br.height + 'px';
-                    flash.style.top = Math.round(br.top + (br.height - flash.offsetHeight) / 2) + 'px';
-                }
-            }
+            dropUndo(); placeTop(flash);
             parts.push({
                 frame: function (a) { flash.style.opacity = a; flash.style.transform = 'translate(-50%,' + (-8 * (1 - a)).toFixed(1) + 'px)'; },
                 end: function () { flash.remove(); }
             });
         }
+        if (done) setTimeout(done, parts.length ? OPEN_AFTER : 0);
         if (!parts.length) return;
-        // Satırla eşleşmeyen mesajlar (ör. "Müşteri kaydedildi") okunabilsin diye daha uzun kalır
+        // Satırla eşleşmeyen mesajlar (ör. "Fiyatlar kaydedildi") okunabilsin diye daha uzun kalır
         okRun(rows.length ? OK_DUR : 4000, function (a) { parts.forEach(function (x) { x.frame(a); }); }, function () { parts.forEach(function (x) { x.end(); }); });
     };
-    window.mtOkPulse(document.querySelector('.flash.ok'), document.body.dataset.editedRec);
+    window.mtOkPulse(document.querySelector('.flash.ok'), document.body.dataset.editedRec, openAfter);
+    // Yeni müşteri: vurgu başladıktan kısa süre sonra Yeni Sipariş penceresi açılır (bu arada başka pencere açıldıysa açılmaz)
+    function openAfter() {
+        var a = document.querySelector('a[data-open-after]'); if (!a) return;
+        if (!document.querySelector('.confirm-modal.open')) a.click();
+        a.remove();
+    }
+
+    // Klasik silme sonrası sayfayla gelen "Geri al" balonu
+    if (document.getElementById('undoBar')) placeTop(document.getElementById('undoBar'));
 
     // Hata balonu (mvc.css .flash.err): yukarıdan kayarak açılır, metnin uzunluğuna göre birkaç saniye kalır,
     // sonra solup yukarı kayarak kapanır. Tıklayınca hemen kapanır. Sayfayı kaydırmaz, yer kaplamaz.
     window.mtErrPulse = function (flash) {
         if (!flash || flash.dataset.pulse) return;
         flash.dataset.pulse = '1';
+        dropUndo();
         var IN = 260, OUT = 420, hold = Math.min(6000, 3000 + 30 * (flash.textContent || '').trim().length);
         var t0 = performance.now(), closing = 0, done = false;
         function set(a, y) { flash.style.opacity = a.toFixed(3); flash.style.transform = 'translate(-50%,' + y.toFixed(1) + 'px)'; }
@@ -1142,7 +1184,7 @@ window.mtPerRange = function (p) {
                 var d = await liveData();
                 b.disabled = false; b.textContent = old;
                 if (d && d.usd[1] > 0 && target) { target.value = (Math.round(d.usd[1] * 10000) / 10000).toString(); target.dispatchEvent(new Event('input', { bubbles: true })); }
-                else alert('Güncel kur alınamadı. Kuru elle yazın.');
+                else mtFlash('Güncel kur alınamadı. Kuru elle yazın.', 'err');
             });
         });
         // "Canlı gr/$" düğmeleri: gram altın (TL) ÷ dolar = $/gr
@@ -1151,7 +1193,7 @@ window.mtPerRange = function (p) {
                 var target = b.dataset.liveGoldUsd ? document.getElementById(b.dataset.liveGoldUsd) : b.parentElement.querySelector('input[type=number]');
                 var d = await liveData();
                 if (d && d.gold[0] > 0 && d.usd[1] > 0 && target) { target.value = (Math.round(d.gold[0] / d.usd[1] * 100) / 100).toString(); target.dispatchEvent(new Event('input', { bubbles: true })); }
-                else alert('Canlı altın fiyatı alınamadı. Fiyatı elle yazın.');
+                else mtFlash('Canlı altın fiyatı alınamadı. Fiyatı elle yazın.', 'err');
             });
         });
 
@@ -1421,7 +1463,7 @@ window.mtPerRange = function (p) {
         var b = e.target.closest('.mic-btn'); if (!b) return;
         var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         var el = b.parentElement.querySelector('input, textarea'); if (!el) return;
-        if (!SR) { alert('Bu tarayıcı sesli yazmayı desteklemiyor (Chrome/Edge kullanın).'); return; }
+        if (!SR) { mtFlash('Bu tarayıcı sesli yazmayı desteklemiyor (Chrome/Edge kullanın).', 'err'); return; }
         if (b.__rec) { try { b.__rec.stop(); } catch (x) { } return; }
         var rec = new SR(), base = el.value.trim(); rec.lang = 'tr-TR'; rec.continuous = true; rec.interimResults = true;
         rec.onresult = function (ev) {
@@ -1459,6 +1501,9 @@ window.mtPerRange = function (p) {
         m.removeAttribute('data-standalone'); m.classList.add('open');
         // Düzenleme kaydedilince bu sayfaya dönülsün
         m.querySelectorAll('input[data-return-url]').forEach(function (i) { if (!i.value) i.value = location.pathname + location.search; });
+        // Yeni müşteri: Müşteriler sayfasındayken eklenirse kayıttan sonra listeye dönülür (yeni satır yeşil yanar)
+        var fromList = m.querySelector('input[data-from-list]');
+        if (fromList && document.querySelector('#custList, #mbCustList')) fromList.value = 'true';
         initForms(m); wireModal(m, true);
         if (window.mtCustDd) window.mtCustDd(m);   // Kasadan ödeme: müşteri listesi açık gelir
         m.querySelectorAll('script').forEach(function (old) { var s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s); });
@@ -1576,6 +1621,43 @@ window.mtPerRange = function (p) {
             f.__saving = false; btns.forEach(function (b) { b.disabled = false; });
         }
     }
+    // ---------------- Müşteriler sayfasında yeni müşteri: sayfa yenilenmeden listeye eklenir ----------------
+    document.addEventListener('submit', async function (e) {
+        var f = e.target, m = f.closest && f.closest('#newCustModal');
+        var list = document.querySelector('#custList, #mbCustList');
+        if (e.defaultPrevented || !m || !list || m.hasAttribute('data-standalone')) return;
+        e.preventDefault();
+        if (f.__saving) return; f.__saving = true;
+        var btns = $$('button', f), saved = false; btns.forEach(function (b) { b.disabled = true; });
+        function parse(t) { return new DOMParser().parseFromString(t, 'text/html'); }
+        try {
+            var res = await fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin', cache: 'no-store' });
+            var doc = parse(await res.text());
+            if (!res.ok) throw new Error('kayıt başarısız');
+            if (!res.redirected) {
+                // Kayıt hatası: pencere hata mesajlarıyla yeniden açılır
+                var nm = doc.querySelector('#newCustModal'); if (!nm) throw new Error('beklenmeyen yanıt');
+                nm = document.importNode(nm, true); m.remove(); mountModal(nm); return;
+            }
+            saved = true;
+            if (!doc.getElementById(list.id)) { location.href = res.url; return; }   // oturum kapanmış
+            // Arama / sıralama seçiliyse liste o hâliyle alınır
+            var ld = doc;
+            if (location.search) ld = parse(await (await fetch(location.pathname + location.search, { credentials: 'same-origin', cache: 'no-store' })).text());
+            var nl = ld.getElementById(list.id); if (!nl) throw new Error('liste yok');
+            list.innerHTML = nl.innerHTML;
+            var cnt = document.querySelector('.mb-count'), nc = ld.querySelector('.mb-count'); if (cnt && nc) cnt.textContent = nc.textContent;
+            var s = document.getElementById('custSearch'); if (s) s.dispatchEvent(new Event('input', { bubbles: true }));
+            if (m.__close) m.__close(); else m.remove();
+            var a = doc.querySelector('a[data-open-after]'); if (a) document.body.appendChild(document.importNode(a, true));
+            var fl = doc.querySelector('.flash.ok'), host = document.querySelector('.home-content');
+            if (fl && host) { $$('.flash', host).forEach(function (x) { x.remove(); }); fl = document.importNode(fl, true); host.insertBefore(fl, host.firstChild); } else fl = null;
+            window.mtOkPulse(fl, doc.body.dataset.editedRec, openAfter);
+        } catch (err) {
+            if (saved) location.reload();   // kayıt tamam, ekran güncellenemedi
+            else mtFlash('Müşteri kaydedilemedi. Bağlantıyı kontrol edip tekrar deneyin.', 'err');
+        } finally { f.__saving = false; btns.forEach(function (b) { b.disabled = false; }); }
+    });
     // Gömülü form kartının içeriğini (form + betiği) sunucudan gelen yenisiyle değiştirir
     function swapInline(box, src) {
         var body = box.querySelector('form').parentElement;
@@ -1696,14 +1778,15 @@ window.mtPerRange = function (p) {
     });
 
     // ---------------- Silme: sayfa yenilenmeden çöp kutusuna taşı ----------------
-    // Aynı sayfaya dönülüyorsa [data-sync] alanları güncellenir ve "Geri al" çubuğu animasyonla açılır.
-    // Müşteri silme listeye yönlendirdiği için klasik gönderimde kalır
+    // Aynı sayfaya dönülüyorsa [data-sync] alanları güncellenir ve "Geri al" balonu açılır.
+    // Müşteri silme: Müşteriler listesindeyken aşağıda ayrıca ele alınır; müşteri sayfasından silinince listeye gidilir
     var DEL_RX = /\/((Orders|Payments|Expenses)\/(Delete|DeleteMany)|Kasa\/DeleteSelected|Customers\/DeleteMovements)(\/|\?|$)/i;
     function showUndo(doc) {
         var old = document.getElementById('undoBar'); if (old) old.remove();
         var nb = doc.getElementById('undoBar'), host = document.querySelector('.home-content');
         if (!nb || !host) return;
-        nb = document.importNode(nb, true); host.insertBefore(nb, host.firstChild);
+        nb = document.importNode(nb, true); $$('.flash.ok, .flash.err').forEach(function (x) { x.remove(); });
+        host.insertBefore(nb, host.firstChild); placeTop(nb);
         setTimeout(function () { if (!nb.isConnected) return; nb.classList.add('out'); setTimeout(function () { nb.remove(); }, 320); }, 10000);
     }
     document.addEventListener('submit', async function (e) {
@@ -1724,11 +1807,36 @@ window.mtPerRange = function (p) {
         finally { f.__busy = false; }
     });
 
+    // Müşteriler listesinde müşteri silme: liste yerinde güncellenir
+    document.addEventListener('submit', async function (e) {
+        var f = e.target, list = document.getElementById('custList');
+        if (e.defaultPrevented || !list || !list.contains(f) || !/\/Customers\/Delete(\/|\?|$)/i.test(f.action || '')) return;
+        e.preventDefault();
+        if (f.__busy) return; f.__busy = true;
+        var saved = false;
+        try {
+            var res = await fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin', cache: 'no-store' });
+            if (!res.ok) throw new Error('silinemedi');
+            saved = true;
+            var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            if (!doc.getElementById('custList')) { location.href = res.url; return; }   // oturum kapanmış
+            var li = f.closest('li'); if (li) li.remove();
+            var np = doc.querySelector('.trash-qa .count-pill, .trash-btn .count-pill');
+            if (np) $$('.trash-qa .count-pill, .trash-btn .count-pill').forEach(function (p) { p.textContent = np.textContent; });
+            var s = document.getElementById('custSearch'); if (s) s.dispatchEvent(new Event('input', { bubbles: true }));
+            showUndo(doc);
+        } catch (err) {
+            if (saved) location.reload(); else mtFlash('Müşteri silinemedi. Sayfayı yenileyip tekrar deneyin.', 'err');
+        } finally { f.__busy = false; }
+    });
+
     // ---------------- "Geri al" çubuğu: sayfa yenilenmeden geri getir ----------------
     // Arka planda gönderilir; aynı sayfaya dönülüyorsa yalnızca [data-sync] alanları güncellenir, çubuk animasyonla kapanır.
     document.addEventListener('submit', async function (e) {
         var f = e.target, bar = f.closest && f.closest('#undoBar');
         if (!bar || e.defaultPrevented) return;
+        // Müşteri geri alınınca müşterinin sayfası açılır: klasik gönderim (yoksa "Geri alındı" mesajı arka plandaki yanıtta kaybolur)
+        var it = f.querySelector('[name="items"]'); if (it && /^customer:\d+$/.test(it.value)) return;
         e.preventDefault();
         if (f.__busy) return; f.__busy = true;
         var btn = f.querySelector('button'); if (btn) btn.disabled = true;
@@ -1738,7 +1846,7 @@ window.mtPerRange = function (p) {
             if (!res.ok || u.origin !== location.origin || u.pathname + u.search !== location.pathname + location.search || !document.querySelector('[data-sync]')) { location.href = res.url; return; }
             var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
             syncPage(doc);
-            bar.classList.add('out'); setTimeout(function () { bar.remove(); }, 320);
+            bar.remove();   // yerine yeşil "Geri alındı" balonu gelir
             var fl = doc.querySelector('.flash.ok'), host = document.querySelector('.home-content');
             if (fl && host) { $$('.flash', host).forEach(function (x) { x.remove(); }); host.insertBefore(fl, host.firstChild); } else fl = null;
             window.mtOkPulse(fl);

@@ -13,6 +13,8 @@
                 <button type="button" class="x-close" aria-label="Kapat">✕</button>
             </div>
             <form method="post" asp-action="Create" data-image-form>
+                @* Pencere Müşteriler sayfasında açıldıysa site.js "true" yapar: kayıttan sonra listeye dönülür *@
+                <input type="hidden" name="fromList" value="@(ViewData["FromList"] is true ? "true" : "false")" data-from-list />
                 <div asp-validation-summary="ModelOnly" class="error"></div>
                 <div class="newcust-top">
                     <div class="newcust-fields">

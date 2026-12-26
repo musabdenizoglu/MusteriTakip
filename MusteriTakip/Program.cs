@@ -212,6 +212,14 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+// Sol menü sayfaları önceden hazırlar (site.js fmPrepare). Kayıt / silme sonrası bu kopyalar eskir: tarayıcıya attırılır,
+// yoksa yönlendirmede güncel sayfa yerine eski kopya açılabiliyor (yeni kayıt ve bildirim balonu görünmüyordu).
+app.Use((ctx, next) =>
+{
+    if (HttpMethods.IsPost(ctx.Request.Method))
+        ctx.Response.Headers["Clear-Site-Data"] = "\"prefetchCache\", \"prerenderCache\"";
+    return next();
+});
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

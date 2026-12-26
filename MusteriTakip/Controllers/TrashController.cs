@@ -46,6 +46,7 @@ public class TrashController : Controller
         await _trash.PurgeAsync(type, id);
         await _db.SaveChangesAsync();
         TempData["Ok"] = "Kalıcı olarak silindi.";
+        TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(returnUrl);
     }
 
@@ -54,6 +55,7 @@ public class TrashController : Controller
     {
         await _trash.PurgeOldAsync(TimeSpan.Zero);
         TempData["Ok"] = "Çöp kutusu boşaltıldı.";
+        TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(returnUrl);
     }
 

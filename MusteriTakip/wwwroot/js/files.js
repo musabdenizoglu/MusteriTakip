@@ -4,15 +4,18 @@
 (function () {
     'use strict';
     function token() { return window.mtToken ? window.mtToken() : ((document.querySelector('input[name="__RequestVerificationToken"]') || {}).value || ''); }
-    function toast(msg) { if (!msg) return; if (window.mtToast) window.mtToast(msg); else alert(msg); }
-    function ask(msg, okLabel, onOk) { if (window.mtAsk) window.mtAsk(msg, { okLabel: okLabel || 'Tamam', cancelLabel: 'Vazgeç', onOk: onOk }); else if (confirm(msg)) onOk(); }
+    function toast(msg) { if (!msg) return; if (window.mtToast) window.mtToast(msg); }
+    function ask(msg, okLabel, onOk) { if (window.mtAsk) window.mtAsk(msg, { okLabel: okLabel || 'Tamam', cancelLabel: 'Vazgeç', onOk: onOk }); }
     function bodyOf(el) { return el.closest('[data-of-body]'); }
 
     // Sunucudan gelen gövdeyi yerine koyar, mesajı gösterir, satırdaki 📎 düğmesini günceller
     function apply(body, html) {
         body.innerHTML = html;
         var m = body.querySelector('[data-of-msg]');
-        if (m && m.getAttribute('data-of-msg')) toast(m.getAttribute('data-of-msg'));
+        if (m && m.getAttribute('data-of-msg')) {
+            if (m.hasAttribute('data-of-del') && window.mtFlash) window.mtFlash(m.getAttribute('data-of-msg'), 'del');   // silindi: kırmızı balon
+            else toast(m.getAttribute('data-of-msg'));
+        }
         var tpl = body.querySelector('template[data-of-clip]');
         if (tpl) {
             var fresh = tpl.content.firstElementChild;

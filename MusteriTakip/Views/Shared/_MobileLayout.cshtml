@@ -81,7 +81,7 @@
             }
             else if (TempData["Ok"] is string ok2)
             {
-                <div class="flash ok" role="status">@ok2</div>
+                <div class="flash ok@(TempData["Del"] != null ? " del" : "")" role="status">@ok2</div>
             }
             @if (TempData["Error"] is string er)
             {

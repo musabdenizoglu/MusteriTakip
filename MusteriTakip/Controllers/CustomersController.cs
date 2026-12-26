@@ -71,8 +71,9 @@ public class CustomersController : Controller
     public IActionResult Create() => View("Form", new CustomerFormVm());
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CustomerFormVm vm)
+    public async Task<IActionResult> Create(CustomerFormVm vm, bool fromList = false)
     {
+        ViewData["FromList"] = fromList;   // kayıt hatasında form yeniden açılınca bilgi kaybolmasın
         var name = Fmt.Upper(vm.Name);
         if (name != "" && await _db.Customers.AnyAsync(c => c.Name == name))
             ModelState.AddModelError(nameof(vm.Name), "Bu müşteri zaten kayıtlı.");
@@ -109,8 +110,11 @@ public class CustomersController : Controller
         _db.Customers.Add(c);
         await _db.SaveChangesAsync();
         TempData["Ok"] = $"{c.Name} kaydedildi.";
-        // HTML'deki gibi: kayıttan sonra müşterinin sayfası ve Yeni Sipariş açılır
-        return RedirectToAction("Create", "Orders", new { customerId = c.Id });
+        // Müşteriler sayfası dışından eklendiyse doğrudan müşterinin Yeni Sipariş sayfası açılır
+        if (!fromList) return RedirectToAction("Create", "Orders", new { customerId = c.Id });
+        TempData["EditedRec"] = "customer:" + c.Id;   // listede yeni müşterinin satırı balonla birlikte yeşil yanar
+        TempData["OpenAfter"] = Url.Action("Create", "Orders", new { customerId = c.Id });   // kısa süre sonra Yeni Sipariş penceresi açılır
+        return RedirectToAction(nameof(Index));
     }
 
     // GET /Customers/Edit/5

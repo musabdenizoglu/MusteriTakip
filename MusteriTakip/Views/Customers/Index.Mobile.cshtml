@@ -24,7 +24,7 @@
         @foreach (var it in Model.Items)
         {
             var c = it.Customer;
-            <div class="mb-card mb-cust" data-href="@Url.Action("Details", new { id = c.Id })" data-s="@CustomerListItem.SearchText(it)">
+            <div class="mb-card mb-cust" data-rec="customer:@c.Id" data-href="@Url.Action("Details", new { id = c.Id })" data-s="@CustomerListItem.SearchText(it)">
                 <span class="mb-av">@if (c.ImagePath != null)
                     {<img src="@c.ImagePath" alt="">}
                     else
@@ -56,3 +56,8 @@
     </div>
     <div class="mb-empty" id="mbCustEmpty" data-none="Henüz müşteri yok. “+ Yeni Müşteri” ile ekleyin." hidden="@(Model.Items.Count > 0)">@(Model.TotalCount > 0 ? "Aramanıza uyan müşteri yok." : "Henüz müşteri yok. “+ Yeni Müşteri” ile ekleyin.")</div>
 </section>
+@if (TempData["OpenAfter"] is string openAfter)
+{
+    @* Yeni müşteri kaydından sonra: kısa süre sonra Yeni Sipariş penceresi açılır (site.js) *@
+    <a hidden data-modal data-open-after href="@openAfter"></a>
+}

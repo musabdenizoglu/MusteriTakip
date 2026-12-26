@@ -501,6 +501,7 @@ public class AccessController : Controller
         _act.Add(ActivityCat.Account, "Müşteri hesabı kaldırıldı (giriş kapatıldı, şifre ve kullanıcı adı silindi)", c.Id);
         await _db.SaveChangesAsync();
         TempData["Ok"] = $"{c.Name}: hesap kaldırıldı. Müşteri artık giriş yapamaz.";
+        TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Redirect(SafeReturn(returnUrl));
     }
 

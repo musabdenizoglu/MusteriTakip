@@ -122,7 +122,7 @@
                 sel.forEach(function (b) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'ids'; i.value = b.dataset.id; f.appendChild(i); });
                 var go = function () { f.requestSubmit(); };
                 var q = 'Seçili ' + sel.length + ' gideri silmek istediğinize emin misiniz? (Çöp kutusuna taşınır, geri alınabilir.)';
-                if (window.mtAsk) mtAsk(q, { okLabel: 'Sil', cancelLabel: 'Vazgeç', onOk: go }); else if (confirm(q)) go();
+                mtAsk(q, { okLabel: 'Sil', cancelLabel: 'Vazgeç', onOk: go });
             });
             // Liste sayfa yenilenmeden güncellenince (ekle / düzenle / sil / geri al) çubuk da güncellensin
             new MutationObserver(upd).observe(list, { childList: true });

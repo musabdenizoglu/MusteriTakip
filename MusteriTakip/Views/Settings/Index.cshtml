@@ -266,7 +266,7 @@
     var $id = function (id) { return document.getElementById(id); };
     var panel = $id('panelAyarlar');
     var toast = function (m) { if (window.mtToast) window.mtToast(m); };
-    var ask = function (msg, ok, label) { if (window.mtAsk) window.mtAsk(msg, { okLabel: label || 'Tamam', cancelLabel: 'Vazgeç', onOk: ok }); else if (confirm(msg)) ok(); };
+    var ask = function (msg, ok, label) { if (window.mtAsk) window.mtAsk(msg, { okLabel: label || 'Tamam', cancelLabel: 'Vazgeç', onOk: ok }); };
 
     // ---------- AYARLAR: AÇILIR MENÜLER (HTML'deki gibi; aynı anda tek kart açık) ----------
     panel.querySelectorAll(':scope > .card:not(.danger-card)').forEach(function (card) {
@@ -305,11 +305,11 @@
 
     // ---------- EKLE / KAYDET: sayfa yenilenmeden gönderilir, sonuç üstte balonla bildirilir ----------
     // Balon: mvc.css .flash.ok / .flash.err (site.js mtOkPulse / mtErrPulse); metni sunucu verir (TempData Ok / Error)
-    function showFlash(ok, msg) {
+    function showFlash(ok, msg, del) {   // del: silme bildirimi (kırmızı balon)
         var host = document.querySelector('.home-content');
         host.querySelectorAll(':scope > .flash').forEach(function (x) { x.remove(); });
         var f = document.createElement('div');
-        f.className = 'flash ' + (ok ? 'ok' : 'err'); f.setAttribute('role', ok ? 'status' : 'alert'); f.textContent = msg;
+        f.className = 'flash ' + (ok ? (del ? 'ok del' : 'ok') : 'err'); f.setAttribute('role', ok ? 'status' : 'alert'); f.textContent = msg;
         host.insertBefore(f, host.firstChild);
         if (ok) window.mtOkPulse(f); else window.mtErrPulse(f);
     }
@@ -335,7 +335,7 @@
             document.title = doc.title;
             var h = $id('appTitle'), nh = doc.getElementById('appTitle');
             if (h && nh) { h.textContent = nh.textContent; h.dataset.i = nh.dataset.i; }
-            if (ok) showFlash(true, ok.textContent);
+            if (ok) showFlash(true, ok.textContent, ok.classList.contains('del'));
         } catch (x) {
             showFlash(false, 'İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.');
         } finally { delete f.dataset.busy; btn.disabled = false; }

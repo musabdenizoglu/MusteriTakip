@@ -12,7 +12,7 @@
     if (phone.Length < 11) phone = "";
     var waText = "Merhaba, " + (string.IsNullOrEmpty(r.Model) ? "siparişiniz" : r.Model) + (string.IsNullOrEmpty(r.Code) ? "" : " (" + r.Code + ")") + " için sipariş sayfanız: " + Model.ShareUrl;
 }
-<div data-of-msg="@Model.Msg" data-of-err="@(Model.Err ? "1" : null)" hidden></div>
+<div data-of-msg="@Model.Msg" data-of-err="@(Model.Err ? "1" : null)" data-of-del="@(Model.Del ? "1" : null)" hidden></div>
 @* Satırdaki 📎 düğmesinin yeni hâli: files.js tablodaki düğmeyle değiştirir *@
 <template data-of-clip><partial name="_FileClip" model="r" /></template>
 

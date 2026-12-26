@@ -35,6 +35,9 @@ html[data-theme="dark"] { --ok-rgb: 46, 125, 79; --ok-a: .18; }
 .flash.err { background: #FDECEC; border-color: #F0B4B4; color: #9B2C2C; }
 html[data-theme="dark"] .flash.ok { background: linear-gradient(rgba(var(--ok-rgb), var(--ok-a)), rgba(var(--ok-rgb), var(--ok-a))), var(--panel, #1E2228); border-color: rgba(46, 125, 79, .5); color: #9AD9B4; }
 html[data-theme="dark"] .flash.err { background: rgba(178, 59, 59, .18); border-color: rgba(178, 59, 59, .5); color: #F0A0A0; }
+/* Silme bildirimi: "silindi" balonu (.flash.ok.del) ve "Geri al" balonu (#undoBar) kırmızı */
+.flash.ok.del, html body #undoBar { background: #FDECEC; border: 1px solid #F0B4B4; color: #9B2C2C; box-shadow: 0 8px 24px rgba(155, 44, 44, .18); }
+html[data-theme="dark"] .flash.ok.del, html[data-theme="dark"] body #undoBar, html[data-theme="dark"] .flash.err { background: linear-gradient(rgba(178, 59, 59, .22), rgba(178, 59, 59, .22)), var(--panel, #1E2228); border-color: rgba(178, 59, 59, .5); color: #F0A0A0; }
 /* Başarı mesajı birkaç saniye sonra kendiliğinden kapanır (site.js): önce solup hafif yukarı kayar,
    ardından kapladığı yer yumuşakça kapanır — altındaki içerik zıplamaz. */
 .flash { overflow: hidden; box-sizing: border-box;
@@ -90,12 +93,14 @@ html body .sub-view .records.is-empty > .empty-note { flex: 1 1 auto !important;
 /* Kasa hareketleri: liste boşken mesaj kalan alanın ortasında */
 html body #panelKasa.active #kasaScroll.is-empty { flex: 1 1 auto !important; min-height: 320px; }
 html body #panelKasa.active #kasaScroll.is-empty > #kasaEmptyNote { flex: 1 1 auto !important; display: flex !important; align-items: center; justify-content: center; min-height: 320px; }
-/* Silme sonrası "Geri al" çubuğu: aşağıdan kayarak açılır, kapanırken aşağı kayıp söner */
+/* Silme sonrası "Geri al" balonu: diğer balonlarla aynı yerde, yukarıdan kayarak açılır, kapanırken yukarı kayıp söner */
+html body #undoBar { top: 16px; bottom: auto; z-index: 10050; box-sizing: border-box; width: max-content; min-width: min(420px, calc(100vw - 32px)); max-width: min(640px, calc(100vw - 32px)); padding: 10px 32px; border-radius: 10px; justify-content: center; font-weight: 600; font-size: .9rem; }
+html body #undoBar button { color: inherit; white-space: nowrap; }
 #undoBar { animation: undoIn .32s cubic-bezier(.2, .8, .2, 1) both; }
 #undoBar.out { animation: undoOut .28s ease-in both; }
 #undoBar form { margin: 0; }
-@keyframes undoIn { from { opacity: 0; transform: translate(-50%, 24px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
-@keyframes undoOut { from { opacity: 1; transform: translate(-50%, 0) scale(1); } to { opacity: 0; transform: translate(-50%, 24px) scale(.96); } }
+@keyframes undoIn { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes undoOut { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -14px); } }
 @media (prefers-reduced-motion: reduce) { #undoBar, #undoBar.out { animation-duration: .001ms !important; } }
 /* Çöp kutusu kısayolu (_TrashBtn): sayı rozeti yazıya yakın; Giderler satırında "Gider Ekle" ile aynı boyda */
 .trash-qa .count-pill, .trash-btn .count-pill { margin-left: 2px; }

@@ -195,8 +195,9 @@ html.mb body .mb-file .btn[disabled] { opacity: .45; cursor: not-allowed; }
 html.mb body .mb-pt-rec { cursor: default; }
 
 /* Mesajlar / geri al çubuğu */
-html.mb body .home-content.mb-main > :is(.flash, #undoBar) { margin: 0 0 10px !important; position: static !important; transform: none !important; width: auto !important; max-width: none !important; }
-html.mb.mb-pt body .home-content.mb-main > .flash { position: fixed !important; top: 64px; left: 12px; right: 12px; z-index: 950; }
+/* Balonlar telefonda da ekranda sabit: liste aşağı kaydırılmışken de görünür */
+html.mb:not(.mb-pt) body :is(#undoBar, .flash.ok, .flash.err) { top: calc(64px + env(safe-area-inset-top, 0px)) !important; min-width: 0; width: calc(100vw - 24px); max-width: none; padding: 10px 16px; }
+html.mb.mb-pt body .home-content.mb-main > .flash { margin: 0 0 10px !important; transform: none !important; width: auto !important; max-width: none !important; position: fixed !important; top: 64px; left: 12px; right: 12px; z-index: 950; }
 
 /* Sürüm geçiş bağlantısı */
 html.mb body .mv-switch { margin: 18px 0 6px; text-align: center; }

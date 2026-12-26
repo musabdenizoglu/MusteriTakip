@@ -36,6 +36,7 @@ public class PaymentsController : Controller
         _db.Payments.Add(p);
         await _db.SaveChangesAsync();
         TempData["Ok"] = $"{c.Name}: {Fmt.Usd(p.Amount)} ödeme eklendi." + await _period.ClosedNoteAsync(p.Date);
+        TempData["EditedRec"] = "payment:" + p.Id;   // yeni ödemenin satırı balonla birlikte yeşil yanar
         if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl)) return Redirect(vm.ReturnUrl);
         return vm.FromKasa ? RedirectToAction("Index", "Kasa") : RedirectToAction("Details", "Customers", new { id = c.Id, tab = "cari" });
     }

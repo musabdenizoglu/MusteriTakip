@@ -518,7 +518,7 @@
                                 try {
                                     var d = await post(card.querySelector('[data-ca-remove-form]'));
                                     if (!d.ok) { showErr(d.msg); return; }
-                                    $('custAccDot').classList.remove('on'); close(); note(d.msg);
+                                    $('custAccDot').classList.remove('on'); close(); mtFlash(d.msg, 'del');
                                 } catch (x) { showErr('Hesap kaldırılamadı. Yeniden deneyin.'); }
                             }
                         });
@@ -1039,9 +1039,9 @@
             function todayStr() { var d = new Date(), p = function (v) { return (v < 10 ? '0' : '') + v; }; return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear(); }
             function saveBlob(name, blob) { var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
             async function makeCollage(srcs) {
-                if (!srcs.length) { alert('Seçili siparişlerde model resmi yok.'); return; }
+                if (!srcs.length) { mtFlash('Seçili siparişlerde model resmi yok.', 'err'); return; }
                 var imgs = (await Promise.all(srcs.map(loadImg))).filter(Boolean), n = imgs.length;
-                if (!n) { alert('Resimler okunamadı.'); return; }
+                if (!n) { mtFlash('Resimler okunamadı.', 'err'); return; }
                 var W = 1240, H = 1748, PAD = 16, best = null;
                 // Resimleri sayfaya en büyük sığdıran sütun/satır sayısı seçilir
                 for (var cols = 1; cols <= n; cols++) {
@@ -1060,7 +1060,7 @@
                     g.drawImage(im, x0 + (CW - dw) / 2, y0 + (CH - dh) / 2, dw, dh);
                 });
                 cv.toBlob(function (blob) {
-                    if (!blob) { alert('Kolaj oluşturulamadı.'); return; }
+                    if (!blob) { mtFlash('Kolaj oluşturulamadı.', 'err'); return; }
                     showPreview(blob, 'Kolaj ' + cp.dataset.name + ' ' + todayStr() + '.jpg', 'Kolaj önizleme (JPG)');
                 }, 'image/jpeg', 0.92);
             }
@@ -1076,7 +1076,7 @@
                 } catch (e) { if (e && e.name === 'AbortError') return; }
                 saveBlob(cp._name, cp._blob);
                 window.open('https://wa.me/' + cp.dataset.phone, '_blank');
-                alert('Kolaj kaydedildi. WhatsApp sohbetinde ataç (📎) ile ekleyip gönderin.');
+                mtFlash('Kolaj kaydedildi. WhatsApp sohbetinde ataç (📎) ile ekleyip gönderin.');
             });
             // Ana sayfadan bir siparişe gelindiyse onu göster
             if (location.hash && location.hash.indexOf('#rec-') === 0) {

@@ -29,8 +29,12 @@ public partial class OrdersController
         Err = err
     };
 
-    private IActionResult Body(OrderRecord r, string? msg = null, bool err = false) =>
-        PartialView("_FilesBody", FilesVm(r, msg, err));
+    private IActionResult Body(OrderRecord r, string? msg = null, bool err = false, bool del = false)
+    {
+        var vm = FilesVm(r, msg, err);
+        vm.Del = del;
+        return PartialView("_FilesBody", vm);
+    }
 
     // GET /Orders/Files/5 — 📎 kartı
     public async Task<IActionResult> Files(int id)
@@ -91,7 +95,7 @@ public partial class OrdersController
         _db.OrderFiles.Remove(f);
         _act.Add(ActivityCat.File, $"Siparişten dosya silindi: {f.FileName} → {RecTxt(r)}", r.CustomerId);
         await _db.SaveChangesAsync();
-        return Body(r, "Dosya silindi.");
+        return Body(r, "Dosya silindi.", del: true);
     }
 
     // GET /Orders/FileGet?fileId=7[&inline=true] — yönetici indirmesi / önizleme verisi (kayıt yazmaz)
@@ -115,7 +119,7 @@ public partial class OrdersController
         r.DownloadUrl = clean;
         _act.Add(ActivityCat.File, (clean == null ? "Harici link kaldırıldı" : "Harici link kaydedildi") + " → " + RecTxt(r), r.CustomerId);
         await _db.SaveChangesAsync();
-        return Body(r, clean == null ? "Harici link kaldırıldı." : "Harici link kaydedildi.");
+        return Body(r, clean == null ? "Harici link kaldırıldı." : "Harici link kaydedildi.", del: clean == null);
     }
 
     // POST /Orders/ShareOn/5 — siparişe özel link oluştur

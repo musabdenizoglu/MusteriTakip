@@ -582,6 +582,8 @@ public class TrashItem
 // ---------------- Sipariş dosyaları (📎 kartı) ----------------
 public class OrderFilesVm
 {
+    /// <summary>Mesaj bir silme bildirimi: kırmızı balonla gösterilir.</summary>
+    public bool Del { get; set; }
     public OrderRecord R { get; set; } = null!;
     public Customer C { get; set; } = null!;
     /// <summary>Özel link açıksa tam adresi.</summary>

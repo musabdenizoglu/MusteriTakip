@@ -24,7 +24,7 @@
             @foreach (var it in Model.Items)
             {
                 var c = it.Customer;
-                <li tabindex="0" data-kb="1" role="button" data-href="@Url.Action("Details", new { id = c.Id })" data-s="@CustomerListItem.SearchText(it)">
+                <li tabindex="0" data-kb="1" role="button" data-rec="customer:@c.Id" data-href="@Url.Action("Details", new { id = c.Id })" data-s="@CustomerListItem.SearchText(it)">
                     <div class="info">
                         <span class="avatar">@if (c.ImagePath != null)
                             {<img src="@c.ImagePath" alt="">}
@@ -59,6 +59,12 @@
     </div>
 </div>
 
+@if (TempData["OpenAfter"] is string openAfter)
+{
+    @* Yeni müşteri kaydından sonra: kısa süre sonra Yeni Sipariş penceresi açılır (site.js) *@
+    <a hidden data-modal data-open-after href="@openAfter"></a>
+}
+
 @section Scripts {
     <script>
         (function () {
@@ -89,7 +95,7 @@
             });
             syncEmpty();
             // Kalem düğmeleri aynı hizada: en uzun müşteri adına göre (HTML: --clname)
-            try {
+            function fitNames() { try {
                 var first = ul.querySelector('.cl-name');
                 if (first) {
                     var cs = getComputedStyle(first), cv = document.createElement('canvas').getContext('2d'), mx = 0;
@@ -97,7 +103,9 @@
                     ul.querySelectorAll('.cl-name').forEach(function (n) { mx = Math.max(mx, cv.measureText(n.textContent).width); });
                     ul.style.setProperty('--clname', Math.ceil(mx + 14) + 'px');
                 }
-            } catch (e) { }
+            } catch (e) { } }
+            fitNames();
+            new MutationObserver(fitNames).observe(ul, { childList: true });   // yeni müşteri sayfa yenilenmeden eklenince
         })();
     </script>
 }

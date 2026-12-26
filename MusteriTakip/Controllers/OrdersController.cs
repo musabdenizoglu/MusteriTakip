@@ -65,6 +65,7 @@ public partial class OrdersController : Controller
         _db.OrderRecords.Add(r);
         await _db.SaveChangesAsync();
         TempData["Ok"] = $"Sipariş kaydedildi{(code != null ? " (" + code + ")" : "")}." + await _period.ClosedNoteAsync(r.Date);
+        TempData["EditedRec"] = "price:" + r.Id;   // yeni siparişin satırı balonla birlikte yeşil yanar
         return RedirectToAction("Details", "Customers", new { id = c.Id });
     }
 
@@ -197,7 +198,7 @@ public partial class OrdersController : Controller
         if (c == null) return NotFound();
         if (!ModelState.IsValid) { vm.CustomerName = c.Name; return View("DebtForm", vm); }
         var debtDate = Dates.ParseOrToday(vm.Date);
-        _db.OrderRecords.Add(new OrderRecord
+        var r = new OrderRecord
         {
             CustomerId = c.Id,
             Model = vm.Description.Trim(),
@@ -207,9 +208,11 @@ public partial class OrdersController : Controller
             Note = vm.Note?.Trim(),
             Kind = vm.Kind == "Kalıp" ? IslemTuru.Kalip : IslemTuru.Altin,
             CreatedAt = DateTime.UtcNow
-        });
+        };
+        _db.OrderRecords.Add(r);
         await _db.SaveChangesAsync();
         TempData["Ok"] = "Borç eklendi." + await _period.ClosedNoteAsync(debtDate);
+        TempData["EditedRec"] = "price:" + r.Id;   // yeni borcun satırı balonla birlikte yeşil yanar
         if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl)) return Redirect(vm.ReturnUrl);
         return RedirectToAction("Details", "Customers", new { id = c.Id, tab = "cari" });
     }

@@ -219,6 +219,7 @@ public class SettingsController : Controller
             _db.ExpenseTags.Remove(t);
             await _db.SaveChangesAsync();
             TempData["Ok"] = $"\"{t.Name}\" etiketi silindi. Bu etiketle kayıtlı giderler etiketlerini korur.";
+            TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         }
         return Back("tags");
     }
@@ -615,6 +616,7 @@ public class SettingsController : Controller
         await tx.CommitAsync();
         foreach (var p in imgs) _img.Delete(p);
         TempData["Ok"] = "Siparişler, ödemeler ve giderler silindi.";
+        TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(null);
     }
 
@@ -633,6 +635,7 @@ public class SettingsController : Controller
         await tx.CommitAsync();
         foreach (var p in imgs) _img.Delete(p);
         TempData["Ok"] = "Tüm müşteriler ve giderler silindi.";
+        TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(null);
     }
 
