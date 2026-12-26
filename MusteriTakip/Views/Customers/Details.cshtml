@@ -52,7 +52,7 @@
                 else
                 {<span class="ini-av" style="background:@Ui.AvColor(c.Name)">@Ui.Initials(c.Name)</span>}</div>
             <div class="name-col">
-                <div class="name-top"><h2 id="activeCustName">@c.Name</h2><button type="button" class="ci-info-btn @pillCls" id="custInfoBtn" data-sync hidden="@(!hasAny)" aria-expanded="false" aria-controls="custInsightWrap" title="Müşteri raporu: ödeme ve sipariş özeti" aria-label="Müşteri raporunu göster">i</button>@if (all.Rest > 0.005m)
+                <div class="name-top"><h2 id="activeCustName"><a class="cust-name-link" id="custNameLink" href="@recordsUrl" title="Sipariş geçmişine git">@c.Name</a></h2><button type="button" class="ci-info-btn @pillCls" id="custInfoBtn" data-sync hidden="@(!hasAny)" aria-expanded="false" aria-controls="custInsightWrap" title="Müşteri raporu: ödeme ve sipariş özeti" aria-label="Müşteri raporunu göster">i</button>@if (all.Rest > 0.005m)
                     {<span class="bal-badge debt" id="custBalBadge" data-sync hidden>Borç @Fmt.Usd(all.Rest)</span>}</div>
                 <div class="cust-contact">
                     <span class="phone" id="activeCustPhone">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel:---" : "Tel: " + c.Phone)</span>
@@ -392,6 +392,12 @@
             $('backHomeBtn').addEventListener('click', function (e) {
                 if (!$('cariSubView').classList.contains('active') || e.ctrlKey || e.shiftKey || e.metaKey) return;
                 e.preventDefault(); show('records');
+            });
+            // Müşteri ismi: sayfa yenilenmeden sipariş geçmişini açar ve listeye kaydırır (Ctrl/Shift ile tıklama bağlantı gibi çalışır)
+            $('custNameLink').addEventListener('click', function (e) {
+                if (e.ctrlKey || e.shiftKey || e.metaKey) return;
+                e.preventDefault(); show('records');
+                $('recordsSubView').scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
             // ---- Müşteri Erişimi kartı: açılınca sunucudan yüklenir, kayıt sayfa yenilenmeden yapılır ----
             (function () {
