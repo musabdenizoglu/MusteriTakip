@@ -19,12 +19,15 @@
     var fxRecs = full.Records.Where(r => (r.SnapUsdTry ?? 0) > 0 && (r.Price ?? 0) > 0).ToList();
     var fxW = fxRecs.Sum(r => r.Price!.Value);
     var fxRate = fxW > 0 ? fxRecs.Sum(r => r.Price!.Value * r.SnapUsdTry!.Value) / fxW : 0m;
+    // Üstteki dönüş düğmesi: hesap hareketlerinde sipariş geçmişine, sipariş geçmişinde ana sayfaya döner
+    var homeUrl = Url.Action("Index", "Home");
+    var recordsUrl = Url.Action("Details", "Customers", new { id = c.Id, year = Model.Period.Key == "" ? null : Model.Period.Key, kind = Model.KindFilter });
     const string BackSvg = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg>";
 }
 
 <div class="home-panel active" id="panelCustomer">
     <div class="screen-actions">
-        <span class="back-pair"><a class="btn secondary" id="backHomeBtn" asp-controller="Home" asp-action="Index">← Ana Sayfaya Dön</a><button type="button" class="btn secondary back-step" title="Geri: önceki sayfaya dön" aria-label="Geri" data-back>@Html.Raw(BackSvg)</button></span>
+        <span class="back-pair"><a class="btn secondary" id="backHomeBtn" href="@(Model.Tab == "cari" ? recordsUrl : homeUrl)" data-home="@homeUrl">@(Model.Tab == "cari" ? "← Sipariş Geçmişine Dön" : "← Ana Sayfaya Dön")</a><button type="button" class="btn secondary back-step" title="Geri: önceki sayfaya dön" aria-label="Geri" data-back>@Html.Raw(BackSvg)</button></span>
         <span class="cust-head-btns">
             <button type="button" class="btn secondary ca-open" id="custAccBtn" data-card-url="@Url.Action("CustCard", "Access", new { id = c.Id })" title="Müşterinin programa girişi ve neleri görebileceği">🔑 Müşteri Erişimi <i class="ca-dot@(c.PortalEnabled ? " on" : "")" id="custAccDot" aria-hidden="true"></i></button>
             <span class="more-wrap">
@@ -359,6 +362,9 @@
                 if (window.mtFit) window.mtFit();
                 var u = new URL(location.href); if (tab === 'cari') u.searchParams.set('tab', 'cari'); else u.searchParams.delete('tab');
                 history.replaceState(null, '', u);
+                var hb = $('backHomeBtn'), ru = new URL(u); ru.searchParams.delete('tab');
+                hb.textContent = tab === 'cari' ? '← Sipariş Geçmişine Dön' : '← Ana Sayfaya Dön';
+                hb.href = tab === 'cari' ? ru.href : hb.dataset.home;
                 if (window.mtNavSync) window.mtNavSync();   // geri tuşu: hesap hareketlerinden müşteri sayfasına dönsün
             }
             // Geri tuşu bu sayfanın başka bir bölümüne dönecekse sayfayı yenilemeden o bölümü aç
@@ -382,6 +388,11 @@
             iw.addEventListener('transitionend', function (e) { if (e.target === iw && window.mtFit) window.mtFit(); });
             $('openCariBtn').addEventListener('click', function () { show('cari'); });
             $('closeCariBtn').addEventListener('click', function () { show('records'); });
+            // Hesap hareketlerindeyken sayfa yenilenmeden sipariş geçmişine dön (Ctrl/Shift ile tıklama bağlantı gibi çalışır)
+            $('backHomeBtn').addEventListener('click', function (e) {
+                if (!$('cariSubView').classList.contains('active') || e.ctrlKey || e.shiftKey || e.metaKey) return;
+                e.preventDefault(); show('records');
+            });
             // ---- Müşteri Erişimi kartı: açılınca sunucudan yüklenir, kayıt sayfa yenilenmeden yapılır ----
             (function () {
                 var btn = $('custAccBtn'), md = $('custAccModal'), card = $('custAccCard');
