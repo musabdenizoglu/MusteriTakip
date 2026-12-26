@@ -60,7 +60,8 @@ ve veritabanı dosyasını silip uygulamayı yeniden çalıştırın.
 |---|---|
 | `Users` | Kullanıcılar (şifreler PasswordHasher ile şifrelenir) |
 | `Customers` | Müşteri: ad, telefon, e-posta, 2-3 harfli kod, profil resmi, not |
-| `OrderRecords` | Sipariş ya da eski borç: model kodu (KY-0001), tür (Altın/Kalıp), mum/gümüş/altın gr ve $, milyem, altın çıkış, çizim, fiyat, not, resim, kayıt anındaki fiyatlar |
+| `ModelCounters` | Yıllı model kodlarının sayacı: müşteri + yıl başına verilen son sıra no |
+| `OrderRecords` | Sipariş ya da eski borç: model kodu (KY-0001, 2027'den itibaren KY-27001), tür (Altın/Kalıp), mum/gümüş/altın gr ve $, milyem, altın çıkış, çizim, fiyat, not, resim, kayıt anındaki fiyatlar |
 | `OrderExpenses` | Siparişin masraf satırları (cila, kaplama, taş mıhlama…) |
 | `Payments` | Ödeme: tür (Altın/Kalıp), ödeme türü (has gr / hurda / dolar / TL), kur, altın fiyatı, hurda gr × milyem, altın borcuna sayılan kısım |
 | `Expenses` | Gider (₺) ve dolar kuru |
@@ -69,6 +70,21 @@ ve veritabanı dosyasını silip uygulamayı yeniden çalıştırın.
 
 Silinen müşteri, sipariş, ödeme ve gider **çöp kutusuna** gider (`DeletedAt`), 30 gün sonra kalıcı silinir.
 Resimler `wwwroot/uploads` klasörüne kaydedilir; veritabanında yolu tutulur.
+
+## Model kodu
+Kod = müşteri kodu + `-` + numara. Numaranın düzenini **siparişin tarihi** belirler (bugünün tarihi ya da sene sonu devri değil):
+
+| Sipariş tarihi | Örnek | Sayaç |
+|---|---|---|
+| 2026 ve öncesi | `KY-0024` | Müşteride tek sayaç (`Customers.LastModelNo`), yıl değişince sıfırlanmaz |
+| 2027 ve sonrası | `KY-27001` = yılın son iki hanesi + en az üç haneli sıra no | Her müşteride ve her yılda ayrı (`ModelCounters`), her yıl 001'den başlar |
+
+- 999'dan sonra numara uzar: `KY-27999` → `KY-271000`.
+- Verilmiş numara, sipariş kalıcı silinse bile otomatik olarak tekrar verilmez. Müşteri birleştirmede büyük olan sayaç geçerli olur.
+- 2027 tarihli siparişte kutuya yalnız `5` yazılırsa `27005` olarak tamamlanır. 4 haneli (belirsiz) ya da başka yıla ait numara kabul edilmez.
+- Kayıtlı siparişin kodu, tarihi başka yıla alınsa bile kendiliğinden değişmez; elle değiştirilebilir.
+- Fotoğraf filigranına basılan kod sunucudan alınır, kaydedilen kodla aynıdır.
+- Başlangıç yılı tek yerdedir: `Services/CodeService.cs` → `YearlyFrom`.
 
 ## HTML sürümündeki verilerinizi aktarma
 1. Tarayıcıdaki Müşteri Takip programında **⬇ Yedek Al**'a basın (`musteri-takip-….json` iner).

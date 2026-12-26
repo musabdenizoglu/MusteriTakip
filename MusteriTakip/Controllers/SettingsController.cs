@@ -331,7 +331,7 @@ public class SettingsController : Controller
         if (year <= 1900 || year > Dates.Today.Year) { TempData["Error"] = "Arşivlenecek yılı seçin."; return Back("store"); }
         try
         {
-            await _codes.BackfillLastModelNoAsync();
+            await _codes.BackfillCountersAsync();
             var (json, r, p, e, path) = await _backup.ArchiveYearAsync(year, ArchiveDir);
             var name = Path.GetFileName(path);
             var (_, mailMsg) = await _bkMail.SendFileAsync($"{year} yılı arşivi", name, json,
@@ -385,8 +385,8 @@ public class SettingsController : Controller
         byte[] json;
         try
         {
-            // Model numaraları yeni yılda kaldığı yerden devam etsin: her müşterinin son numarası saklanır
-            await _codes.BackfillLastModelNoAsync();
+            // Her müşterinin son model numaraları saklanır. Devir kodları etkilemez: numaranın yılı siparişin tarihinden gelir
+            await _codes.BackfillCountersAsync();
             s.PrevClosedYear = prev;
             s.ClosedYear = year;
             await _db.SaveChangesAsync();

@@ -312,11 +312,12 @@ public class CustomersController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Merge(int id, string? target)
     {
-        var src = await _db.Customers.FirstOrDefaultAsync(c => c.Id == id);
+        using var _ = await CodeService.LockAsync();
+        var src = await _db.Customers.Include(c => c.ModelCounters).FirstOrDefaultAsync(c => c.Id == id);
         if (src == null) return Json(new { ok = false, msg = "Müşteri bulunamadı." });
         var name = Fmt.Upper(target);
         if (name == "") return Json(new { ok = false, msg = "Lütfen birleştirilecek müşteriyi seçin." });
-        var dst = await _db.Customers.FirstOrDefaultAsync(c => c.Id != id && c.Name == name);
+        var dst = await _db.Customers.Include(c => c.ModelCounters).FirstOrDefaultAsync(c => c.Id != id && c.Name == name);
         if (dst == null) return Json(new { ok = false, msg = "Bu isimde başka bir müşteri yok. Listeden seçin." });
 
         // Çöp kutusundakiler de taşınır: kaynak müşteri kalıcı silinirken onlar da silinmesin
@@ -324,6 +325,10 @@ public class CustomersController : Controller
         var pays = await _db.Payments.IgnoreQueryFilters().Where(p => p.CustomerId == id).ToListAsync();
         recs.ForEach(r => r.CustomerId = dst.Id);
         pays.ForEach(p => p.CustomerId = dst.Id);
+        // Siparişlerin kodu değişmez. Numara sayaçlarında büyük olan geçerli olur: kaynakta verilmiş (silinmiş olsa bile) numara tekrar verilmez
+        if (src.LastModelNo > (dst.LastModelNo ?? 0)) dst.LastModelNo = src.LastModelNo;
+        foreach (var x in src.ModelCounters) CodeService.RaiseCounter(dst, x.Year, x.LastNo);
+        CodeService.RaiseCounters(dst, recs.Select(r => r.Code));
         // Hedefte boş olan iletişim bilgileri kaynaktan tamamlanır
         if (string.IsNullOrWhiteSpace(dst.Phone) && !string.IsNullOrWhiteSpace(src.Phone)) dst.Phone = src.Phone;
         if (string.IsNullOrWhiteSpace(dst.Email) && !string.IsNullOrWhiteSpace(src.Email)) dst.Email = src.Email;

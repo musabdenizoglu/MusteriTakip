@@ -1278,6 +1278,29 @@ window.mtPerRange = function (p) {
                 recalc('exp');
             });
 
+            // Yeni sipariş: tarihin yılı değişince model numarası o yıla göre yeniden önerilir (2026 → 0025, 2027 → 27001).
+            // Elle yazılan numaranın üzerine yazılmaz; kutu boşaltılırsa yeniden otomatik olur.
+            var noBox = $('[data-code-no]', of), ccBox = $('[data-code-cust]', of), dateBox = $('[name="Date"]', of);
+            if (of.dataset.nextUrl && noBox && dateBox) {
+                var autoNo = noBox.dataset.autoNo || '', noYear = dateBox.value.slice(0, 4), noReq = 0;
+                var isManual = function () { var v = noBox.value.trim(); return v !== '' && v !== autoNo; };
+                of.__nextNo = Promise.resolve();
+                dateBox.addEventListener('change', function () {
+                    var y = dateBox.value.slice(0, 4), req = ++noReq;
+                    if (y === noYear || !ccBox.value.trim()) return;
+                    of.__nextNo = fetch(of.dataset.nextUrl + '&date=' + encodeURIComponent(dateBox.value), { credentials: 'same-origin', cache: 'no-store' })
+                        .then(function (r) { if (!r.ok || r.redirected) throw 0; return r.json(); })
+                        .then(function (d) {
+                            if (req !== noReq) return;   // bu arada tarih yeniden değişti
+                            var man = isManual(); noYear = y; autoNo = d.no;
+                            if (man) return;
+                            noBox.value = d.no;
+                            if (document.activeElement === noBox) noBox.select();   // o an yazmaya başlıyorsa yazdığı bunun yerine geçsin
+                            if (window.__fitCode) window.__fitCode();
+                        }).catch(function () { });   // alınamazsa kayıtta sunucu denetler
+                });
+            }
+
             // kaydederken: masraf adlarını sırala, resme filigran ekle
             of.addEventListener('submit', async function (e) {
                 $$('.rec-exp-row', box).forEach(function (r, i) {
@@ -1286,12 +1309,25 @@ window.mtPerRange = function (p) {
                 });
                 if (of.__rawImage && !of.__done) {
                     e.preventDefault();
-                    var cc = ($('[data-code-cust]', of).value || '').trim().toLocaleUpperCase('tr-TR');
-                    var no = ($('[data-code-no]', of).value || '').replace(/\D/g, '');
-                    if (no) no = ('0000' + parseInt(no, 10)).slice(-Math.max(4, String(parseInt(no, 10)).length));
-                    var code = cc ? cc + (no ? '-' + no : '') : '';
-                    var data = code ? await watermarkImage(of.__rawImage, code, of.dataset.brand) : of.__rawImage;
+                    if (of.__stamping) return; of.__stamping = true;
+                    // Filigrana basılacak kod sunucudan alınır: veritabanına kaydedilenle her zaman aynı olsun
+                    var chk = null;
+                    try {
+                        if (of.__nextNo) await of.__nextNo;
+                        var fd = new FormData(of); fd.delete('ImageData'); fd.delete('StampedCode');
+                        var cr = await fetch(of.dataset.checkUrl, { method: 'POST', body: fd, credentials: 'same-origin' });
+                        if (cr.ok && !cr.redirected) chk = await cr.json();
+                    } catch (err) { }
+                    if (!chk || !chk.ok) {
+                        of.__stamping = false;
+                        mtFlash(chk ? chk.msg : 'Model kodu sunucudan alınamadı. Bağlantıyı kontrol edip tekrar deneyin.', 'err');
+                        return;
+                    }
+                    if (chk.no) { ccBox.value = chk.cust; noBox.value = chk.no; }
+                    var data = chk.code ? await watermarkImage(of.__rawImage, chk.code, of.dataset.brand) : of.__rawImage;
                     of.querySelector('[name="ImageData"]').value = data;
+                    of.querySelector('[name="StampedCode"]').value = chk.code || '';
+                    of.__stamping = false;
                     of.__done = true;
                     of.submit();
                 }

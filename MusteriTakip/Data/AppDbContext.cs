@@ -9,6 +9,7 @@ public class AppDbContext : DbContext
 
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<ModelCounter> ModelCounters => Set<ModelCounter>();
     public DbSet<OrderRecord> OrderRecords => Set<OrderRecord>();
     public DbSet<OrderExpense> OrderExpenses => Set<OrderExpense>();
     public DbSet<OrderFile> OrderFiles => Set<OrderFile>();
@@ -34,7 +35,10 @@ public class AppDbContext : DbContext
             e.HasQueryFilter(x => x.DeletedAt == null);
             e.HasMany(x => x.Records).WithOne(x => x.Customer!).HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Payments).WithOne(x => x.Customer!).HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.ModelCounters).WithOne().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        b.Entity<ModelCounter>(e => e.HasKey(x => new { x.CustomerId, x.Year }));
 
         b.Entity<OrderRecord>(e =>
         {

@@ -358,9 +358,13 @@ public class OrderFormVm
     public int CustomerId { get; set; }
     public string CustomerName { get; set; } = "";
 
-    /// <summary>Müşteri kodu (2-3 harf) ve model no (0001) → kod "KY-0001".</summary>
+    /// <summary>Müşteri kodu (2-3 harf) ve model no (0001; 2027'den itibaren 27001) → kod "KY-0001" / "KY-27001".</summary>
     public string? CustCode { get; set; }
     public string? ModelNo { get; set; }
+    /// <summary>Yeni siparişte tarihe göre önerilen numara (formdan gelmez).</summary>
+    public string? AutoNo { get; set; }
+    /// <summary>Gönderilen fotoğrafın filigranına basılan kod.</summary>
+    public string? StampedCode { get; set; }
 
     [Required(ErrorMessage = "Model adı gerekli."), MaxLength(160)]
     public string Model { get; set; } = "";

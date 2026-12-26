@@ -458,7 +458,7 @@ function fit(){var l=document.querySelector('label[for=recordCustCode]'),a=docum
  function rg(x,y){var r=document.createRange();r.setStart(l.firstChild,x);r.setEnd(l.firstChild,y);return r.getBoundingClientRect();}
  var r1=rg(0,t.indexOf(' –')>0?t.indexOf(' –'):12),r2=rg(i,t.length);
  var w1=r1.width,w2=r2.width,gap=r2.left-r1.right;if(!(w1>20&&w2>20&&gap>=0))return;
- /* Model no kutusu: soldan "Model no" yazısıyla hizalı, 4 haneli değer tam görünecek genişlikte */
+ /* Model no kutusu: soldan "Model no" yazısıyla hizalı, yazılı numara (0024, 27001, 271000) tam görünecek genişlikte */
  var cs=getComputedStyle(n),s=document.createElement('span');
  s.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:'+cs.font+';letter-spacing:'+cs.letterSpacing+';';
  var v=n.value||'';s.textContent=v.length>4?v:'0000';document.body.appendChild(s);

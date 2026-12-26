@@ -44,7 +44,7 @@ public partial class OrdersController : Controller
             CustomerId = c.Id,
             CustomerName = c.Name,
             CustCode = cc,
-            ModelNo = await _codes.NextModelNoAsync(c.Id, cc),
+            ModelNo = await _codes.NextModelNoAsync(c.Id, Dates.Today),
             Date = Fmt.InputDate(Dates.Today)
         };
         await FillSettings(vm);
@@ -54,9 +54,11 @@ public partial class OrdersController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(OrderFormVm vm)
     {
-        var c = await _db.Customers.FindAsync(vm.CustomerId);
+        using var _ = await CodeService.LockAsync();
+        var c = await _db.Customers.Include(x => x.ModelCounters).FirstOrDefaultAsync(x => x.Id == vm.CustomerId);
         if (c == null) return NotFound();
         var code = await ValidateAsync(vm, c, null);
+        CheckStamp(vm, code);
         if (!ModelState.IsValid) { vm.CustomerName = c.Name; await FillSettings(vm); return View("Form", vm); }
 
         var r = new OrderRecord { CustomerId = c.Id, CreatedAt = DateTime.UtcNow };
@@ -75,14 +77,7 @@ public partial class OrdersController : Controller
         var r = await _db.OrderRecords.Include(x => x.Customer).Include(x => x.Expenses).FirstOrDefaultAsync(x => x.Id == id);
         if (r == null) return NotFound();
         if (r.IsDebt) return RedirectToAction(nameof(EditDebt), new { id });
-        string? cc = null, no = null;
-        if (!string.IsNullOrEmpty(r.Code) && r.Code.Contains('-'))
-        {
-            var i = r.Code.IndexOf('-');
-            cc = r.Code[..i];
-            no = r.Code[(i + 1)..];
-        }
-        else cc = r.Customer?.Code;
+        var (cc, no) = CodeParts(r);
         var vm = new OrderFormVm
         {
             Id = r.Id,
@@ -109,22 +104,27 @@ public partial class OrdersController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, OrderFormVm vm, string? returnUrl)
     {
-        var r = await _db.OrderRecords.Include(x => x.Customer).Include(x => x.Expenses).FirstOrDefaultAsync(x => x.Id == id);
+        using var _ = await CodeService.LockAsync();
+        var r = await _db.OrderRecords.Include(x => x.Customer!).ThenInclude(x => x.ModelCounters).Include(x => x.Expenses).AsSplitQuery().FirstOrDefaultAsync(x => x.Id == id);
         if (r == null || r.Customer == null) return NotFound();
         var localReturn = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         ViewData["ReturnUrl"] = localReturn;
-        var code = await ValidateAsync(vm, r.Customer, id);
+        var code = await ValidateAsync(vm, r.Customer, r);
+        CheckStamp(vm, code);
         if (!ModelState.IsValid) { vm.Id = id; vm.CustomerName = r.Customer.Name; vm.ExistingImage = r.ImagePath; await FillSettings(vm); return View("Form", vm); }
 
+        // Kod elle değiştirildi ama eski fotoğraf duruyorsa filigranda eski kod kalır: bildirimde söylenir
+        var oldCode = r.Code;
+        var staleStamp = oldCode != null && code != oldCode && r.ImagePath != null && !vm.RemoveImage && string.IsNullOrEmpty(vm.ImageData);
         _db.OrderExpenses.RemoveRange(r.Expenses);
         r.Expenses.Clear();
         await ApplyAsync(r, vm, code, snapshot: false);
         r.EditedAt = DateTime.UtcNow;
         if (vm.Bump) r.UpdatedAt = r.EditedAt;
         r.EditNote = string.IsNullOrWhiteSpace(vm.EditNote) ? null : vm.EditNote.Trim();
-        SyncCustomerCode(r.Customer, code);
+        if (code != oldCode) SyncCustomerCode(r.Customer, code);
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "Sipariş güncellendi." + await _period.ClosedNoteAsync(r.Date);
+        TempData["Ok"] = "Sipariş güncellendi." + (staleStamp ? $" Fotoğrafın filigranında eski kod ({oldCode}) yazılı; yeni kod için fotoğrafı yeniden yükleyin." : "") + await _period.ClosedNoteAsync(r.Date);
         TempData["EditedRec"] = "price:" + r.Id;   // dönülen sayfada bu siparişin satırı kısa süre yeşil yanar
         if (localReturn != null) return Redirect(localReturn);   // düzenlemenin açıldığı sayfaya dön
         return RedirectToAction("Details", "Customers", new { id = r.CustomerId });
@@ -140,7 +140,7 @@ public partial class OrdersController : Controller
             CustomerId = r.CustomerId,
             CustomerName = r.Customer.Name,
             CustCode = r.Customer.Code,
-            ModelNo = r.Customer.Code != null ? await _codes.NextModelNoAsync(r.CustomerId, r.Customer.Code) : null,
+            ModelNo = r.Customer.Code != null ? await _codes.NextModelNoAsync(r.CustomerId, Dates.Today) : null,
             Model = r.Model,
             Date = Fmt.InputDate(Dates.Today),
             MumGram = r.MumGram, MumIscilik = r.MumIscilik,
@@ -180,6 +180,29 @@ public partial class OrdersController : Controller
         if (recs.Count > 0) TempData["Undo"] = string.Join(",", recs.Select(r => "record:" + r.Id));
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction("Details", "Customers", new { id = customerId });
+    }
+
+    // ---------------- Model numarası (formdan, sayfa yenilenmeden) ----------------
+
+    /// <summary>Yeni sipariş formunda tarih değişince: o tarihe göre sıradaki numara.</summary>
+    [HttpGet]
+    public async Task<IActionResult> NextNo(int customerId, string? date) =>
+        Json(new { no = await _codes.NextModelNoAsync(customerId, Dates.ParseOrToday(date)) });
+
+    /// <summary>Fotoğrafa filigran basılmadan önce form denetlenir ve kaydedilecek kod döndürülür: filigrandaki kodu tarayıcı
+    /// kendisi oluşturmaz. Hiçbir şey kaydedilmez.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CheckCode(int? id, OrderFormVm vm)
+    {
+        var r = id == null ? null : await _db.OrderRecords.Include(x => x.Customer).AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        var c = id == null ? await _db.Customers.FindAsync(vm.CustomerId) : r?.Customer;
+        if (c == null) return NotFound();
+        var code = await ValidateAsync(vm, c, r);
+        if (!ModelState.IsValid)
+            return Json(new { ok = false, msg = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Distinct()) });
+        // Kutular kesin kodla doldurulur (boş bırakılan ya da "5" yazılan numara); değişmeyen kodda kutulara dokunulmaz
+        var parts = code != null && code != r?.Code ? code.Split('-', 2) : null;
+        return Json(new { ok = true, code, cust = parts?[0], no = parts?[1] });
     }
 
     // ---------------- Eski borç ----------------
@@ -255,16 +278,44 @@ public partial class OrdersController : Controller
         vm.SetMum = s.MumGrFiyat;
         vm.SetGumus = s.GumusGrFiyat;
         vm.SetFire = s.AltinFirePayi;
+        // Kutudaki numara bu değilse kullanıcı elle yazmıştır: tarih değişince üzerine yazılmaz
+        if (vm.Id == null) vm.AutoNo = await _codes.NextModelNoAsync(vm.CustomerId, Dates.ParseOrToday(vm.Date));
         vm.Brand = string.IsNullOrWhiteSpace(s.WatermarkBrand) ? "ARTE DESIGN" : s.WatermarkBrand!;
     }
 
-    /// <summary>Formu doğrular, "KOD-0001" model kodunu döndürür.</summary>
-    private async Task<string?> ValidateAsync(OrderFormVm vm, Customer c, int? recordId)
+    /// <summary>Kayıtlı kodun formdaki iki kutuya (müşteri kodu, model no) ayrılmış hâli.</summary>
+    private static (string? cust, string? no) CodeParts(OrderRecord r)
+    {
+        var i = r.Code?.IndexOf('-') ?? -1;
+        return i < 0 ? (r.Customer?.Code, null) : (r.Code![..i], r.Code[(i + 1)..]);
+    }
+
+    /// <summary>Fotoğrafa basılan kod kaydedilecek koddan farklıysa kayıt yapılmaz, fotoğraf yeniden istenir.</summary>
+    private void CheckStamp(OrderFormVm vm, string? code)
+    {
+        if (!ModelState.IsValid || string.IsNullOrEmpty(vm.ImageData) || (vm.StampedCode ?? "") == (code ?? "")) return;
+        ModelState.Remove(nameof(vm.ImageData)); ModelState.Remove(nameof(vm.StampedCode));
+        ModelState.AddModelError("", $"Fotoğrafın filigranındaki kod ({(string.IsNullOrEmpty(vm.StampedCode) ? "yok" : vm.StampedCode)}) siparişin koduyla aynı değil. Fotoğrafı yeniden seçip kaydedin.");
+        vm.ImageData = vm.StampedCode = null;
+    }
+
+    /// <summary>Formu doğrular, model kodunu ("KOD-0001", tarihi 2027 ve sonrası olanlarda "KOD-27001") döndürür.
+    /// Düzenlemede değiştirilmemiş kod, sipariş tarihi başka yıla alınsa bile olduğu gibi kalır.</summary>
+    private async Task<string?> ValidateAsync(OrderFormVm vm, Customer c, OrderRecord? rec)
     {
         if ((vm.AltinGram != null) != (vm.AltinMilyem != null))
             ModelState.AddModelError(vm.AltinGram != null ? nameof(vm.AltinMilyem) : nameof(vm.AltinGram),
                 vm.AltinGram != null ? "Altın (gr) girildi; lütfen milyemi de girin." : "Milyem girildi; lütfen Altın (gr) de girin.");
         if (vm.Price < 0) ModelState.AddModelError(nameof(vm.Price), "Fiyat negatif olamaz.");
+
+        var sameNo = false;
+        if (!string.IsNullOrEmpty(rec?.Code))
+        {
+            var (oldCust, oldNo) = CodeParts(rec);
+            sameNo = (vm.ModelNo ?? "").Trim() == (oldNo ?? "").Trim();
+            if (sameNo && string.Equals((vm.CustCode ?? "").Trim(), (oldCust ?? "").Trim(), StringComparison.OrdinalIgnoreCase)) return rec.Code;
+            sameNo = sameNo && !string.IsNullOrWhiteSpace(oldNo);
+        }
 
         var cc = CodeService.LettersOnly(vm.CustCode);
         if (cc == "") return null;
@@ -272,12 +323,13 @@ public partial class OrdersController : Controller
         var owner = await _db.Customers.Where(x => x.Code == cc && x.Id != c.Id).Select(x => x.Name).FirstOrDefaultAsync();
         if (owner != null) { ModelState.AddModelError(nameof(vm.CustCode), $"“{cc}” kodu başka bir müşteride kayıtlı ({owner})."); return null; }
 
-        var digits = new string((vm.ModelNo ?? "").Where(char.IsDigit).ToArray());
-        if (digits == "") digits = await _codes.NextModelNoAsync(c.Id, cc);
-        else if (int.TryParse(digits, out var n)) digits = n.ToString("D4");
-        var code = cc + "-" + digits;
-        if (await _codes.ModelCodeTakenAsync(c.Id, code, recordId))
-            ModelState.AddModelError(nameof(vm.ModelNo), $"“{code}” numarası bu müşterinin başka bir kaydında kullanılıyor (sıradaki: {cc}-{await _codes.NextModelNoAsync(c.Id, cc)}).");
+        var date = Dates.ParseOrToday(vm.Date);
+        // Yalnız müşteri kodu değiştirildiyse eski numara yıl denetimine takılmasın
+        var (no, err) = sameNo ? (vm.ModelNo!.Trim(), null) : await _codes.ResolveModelNoAsync(c.Id, vm.ModelNo, date);
+        if (err != null) { ModelState.AddModelError(nameof(vm.ModelNo), err); return null; }
+        var code = cc + "-" + no;
+        if (await _codes.ModelCodeTakenAsync(c.Id, code, rec?.Id))
+            ModelState.AddModelError(nameof(vm.ModelNo), $"“{code}” numarası bu müşterinin başka bir kaydında kullanılıyor (sıradaki: {cc}-{await _codes.NextModelNoAsync(c.Id, date)}).");
         return code;
     }
 
@@ -337,10 +389,9 @@ public partial class OrdersController : Controller
     private static void SyncCustomerCode(Customer c, string? code)
     {
         if (code == null) return;
-        var parts = code.Split('-');
-        var cc = parts[0];
+        var cc = code.Split('-')[0];
         if (c.Code != cc) c.Code = cc;
-        // Verilen en büyük numara saklanır: yeni yılda ve kayıtlar silinse bile sıradaki numara buradan devam eder
-        if (parts.Length > 1 && int.TryParse(parts[1], out var n) && n > (c.LastModelNo ?? 0)) c.LastModelNo = n;
+        // Verilen en büyük numara saklanır (eski düzende LastModelNo, yıllı düzende o yılın sayacı): kayıt silinse bile tekrar verilmez
+        CodeService.RaiseCounters(c, new[] { code });
     }
 }

@@ -170,6 +170,14 @@ public class BackupService
                 }
             }
 
+            // Yıllı model numarası sayaçları: { "2027": 12 }. Eski yedeklerde yoktur; o zaman kayıtlardaki kodlardan hesaplanır
+            if (c.TryGetProperty("modelNos", out var mns) && mns.ValueKind == JsonValueKind.Object)
+                foreach (var x in mns.EnumerateObject())
+                    if (int.TryParse(x.Name, NumberStyles.None, CultureInfo.InvariantCulture, out var my) && my >= CodeService.YearlyFrom
+                        && x.Value.ValueKind == JsonValueKind.Number && x.Value.TryGetInt32(out var mn) && mn > 0)
+                        CodeService.RaiseCounter(cust, my, mn);
+            CodeService.RaiseCounters(cust, cust.Records.Select(r => r.Code));
+
             if (c.TryGetProperty("payments", out var pays) && pays.ValueKind == JsonValueKind.Array)
             {
                 foreach (var p in pays.EnumerateArray())
@@ -417,7 +425,7 @@ public class BackupService
         int.TryParse(ys, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year);
 
         await using var tx = await _db.Database.BeginTransactionAsync();
-        var all = await _db.Customers.IgnoreQueryFilters().Include(c => c.Records).Include(c => c.Payments).AsSplitQuery().ToListAsync();
+        var all = await _db.Customers.IgnoreQueryFilters().Include(c => c.Records).Include(c => c.Payments).Include(c => c.ModelCounters).AsSplitQuery().ToListAsync();
         var tags = await _db.ExpenseTags.ToListAsync();
         int nR = 0, nP = 0, nE = 0;
         foreach (var ac in root.GetProperty("customers").EnumerateArray())
@@ -443,6 +451,7 @@ public class BackupService
                     if (Str(r, "id") is { } rid && !rk.Add(rid)) continue;
                     c.Records.Add(await ParseRecordAsync(r)); nR++;
                 }
+            CodeService.RaiseCounters(c, c.Records.Select(r => r.Code));   // geri gelen numaralar da tekrar verilmesin
             if (ac.TryGetProperty("payments", out var pays) && pays.ValueKind == JsonValueKind.Array)
                 foreach (var p in pays.EnumerateArray())
                 {
@@ -494,6 +503,7 @@ public class BackupService
             .Include(c => c.Records).ThenInclude(r => r.Expenses)
             .Include(c => c.Records).ThenInclude(r => r.Files)
             .Include(c => c.Payments)
+            .Include(c => c.ModelCounters)
             .AsSplitQuery().AsNoTracking().ToListAsync();
         var expenses = await _db.Expenses.AsNoTracking().ToListAsync();
         var settings = await _db.Settings.AsNoTracking().FirstOrDefaultAsync() ?? new AppSetting();
@@ -514,6 +524,7 @@ public class BackupService
                 ["email"] = c.Email ?? "",
                 ["code"] = c.Code,
                 ["lastModelNo"] = c.LastModelNo,
+                ["modelNos"] = c.ModelCounters.OrderBy(x => x.Year).ToDictionary(x => x.Year.ToString(CultureInfo.InvariantCulture), x => x.LastNo),
                 ["note"] = c.Note,
                 ["image"] = includeImages ? await _img.ReadAsDataUrlAsync(c.ImagePath) : null,
                 // Müşteri girişi ayarları ve bakiye limitleri (şifre güvenlik için yedeğe yazılmaz)

@@ -160,6 +160,13 @@ IF COL_LENGTH('Settings', 'ClosedYear') IS NULL
     ALTER TABLE Settings ADD ClosedYear int NULL, PrevClosedYear int NULL;
 IF COL_LENGTH('Customers', 'LastModelNo') IS NULL
     ALTER TABLE Customers ADD LastModelNo int NULL;
+-- Yıllı model kodlarının (KOD-27001) sayacı: müşteri + yıl başına verilen son sıra no
+IF OBJECT_ID('ModelCounters') IS NULL
+    CREATE TABLE ModelCounters (
+        CustomerId int NOT NULL CONSTRAINT FK_ModelCounters_Customers_CustomerId REFERENCES Customers(Id) ON DELETE CASCADE,
+        Year int NOT NULL,
+        LastNo int NOT NULL,
+        CONSTRAINT PK_ModelCounters PRIMARY KEY (CustomerId, Year));
 -- Sipariş dosyaları (📎 kartı) ve siparişe özel link
 IF OBJECT_ID('OrderFiles') IS NULL
 BEGIN

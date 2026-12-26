@@ -60,7 +60,7 @@ public class Customer : ISoftDelete, MusteriTakip.Services.ILoginLock
     [MaxLength(120)]
     public string? Email { get; set; }
 
-    /// <summary>2-3 harfli müşteri kodu (örn. KY, MRT). Model kodları "KY-0001" şeklinde bundan üretilir.</summary>
+    /// <summary>2-3 harfli müşteri kodu (örn. KY, MRT). Model kodları bundan üretilir: "KY-0001", 2027'den itibaren "KY-27001".</summary>
     [MaxLength(3)]
     public string? Code { get; set; }
 
@@ -130,14 +130,26 @@ public class Customer : ISoftDelete, MusteriTakip.Services.ILoginLock
     public int LoginFails { get; set; }
     public DateTime? LoginLockedUntil { get; set; }
 
-    /// <summary>Verilen en büyük model numarası (KOD-0012 → 12). Yeni yılda ve kayıtlar silinse bile numara buradan devam eder.</summary>
+    /// <summary>Eski düzende (tarihi 2026 ve öncesi siparişler) verilen en büyük model numarası (KOD-0012 → 12).
+    /// Kayıtlar silinse bile numara buradan devam eder. Yıllı numaralar (KOD-27001) buraya yazılmaz: bkz. ModelCounters.</summary>
     public int? LastModelNo { get; set; }
+    /// <summary>Yıllı düzendeki (2027 ve sonrası) model numarası sayaçları: her yıl için bir satır.</summary>
+    public List<ModelCounter> ModelCounters { get; set; } = new();
 
     public List<OrderRecord> Records { get; set; } = new();
     public List<Payment> Payments { get; set; } = new();
 
     /// <summary>Alanların kopyası (kayıt listeleri aynı nesneler); dönem görünümü için, kaydedilmez.</summary>
     public Customer ShallowCopy() => (Customer)MemberwiseClone();
+}
+
+/// <summary>Yıllı model kodlarının sayacı: müşterinin o yıl verilen en büyük sıra numarası (KOD-27012 → Year 2027, LastNo 12).
+/// Sipariş silinse, kalıcı silinse ya da arşivlense bile düşmez.</summary>
+public class ModelCounter
+{
+    public int CustomerId { get; set; }
+    public int Year { get; set; }
+    public int LastNo { get; set; }
 }
 
 /// <summary>Sipariş (iş) ya da müşteriye yazılan eski borç / açılış bakiyesi.</summary>
@@ -148,7 +160,7 @@ public class OrderRecord : ISoftDelete
     public int CustomerId { get; set; }
     public Customer? Customer { get; set; }
 
-    /// <summary>Model kodu: "KY-0001" (açılış bakiyesinde "KY-Eski B.").</summary>
+    /// <summary>Model kodu: "KY-0001"; tarihi 2027 ve sonrası olanlarda "KY-27001" (açılış bakiyesinde "KY-Eski B.").</summary>
     [MaxLength(24)]
     public string? Code { get; set; }
 

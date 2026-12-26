@@ -18,7 +18,8 @@
         <form method="post" asp-controller="Orders" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" class="record-form" id="recordForm" novalidate
               data-order-form
               data-set-mum="@Fmt.Input(Model.SetMum)" data-set-gumus="@Fmt.Input(Model.SetGumus)" data-set-fire="@Fmt.Input(Model.SetFire)"
-              data-brand="@Model.Brand" data-bump-ask="@(isNew ? null : "1")">
+              data-brand="@Model.Brand" data-bump-ask="@(isNew ? null : "1")"
+              data-check-url="@Url.Action("CheckCode", "Orders", new { id = Model.Id })" data-next-url="@(isNew ? Url.Action("NextNo", "Orders", new { id = "", customerId = Model.CustomerId }) : null)">
             <div asp-validation-summary="All" class="error full"></div>
             <input type="hidden" asp-for="CustomerId" />
             @if (!isNew)
@@ -27,6 +28,7 @@
             <input type="hidden" asp-for="LiveUsdTry" data-live="usd" />
             <input type="hidden" asp-for="LiveGramAltinTl" data-live="gold" />
             <input type="hidden" asp-for="ImageData" />
+            <input type="hidden" asp-for="StampedCode" />
             <div class="field kind-field">
                 <label for="recordKind">İşlem türü</label>
                 <select id="recordKind"><option value="" selected hidden>Seçin…</option><option value="Altın">Altın</option><option value="Kalıp">Kalıp</option></select>
@@ -47,7 +49,7 @@
                 <div class="code-pair">
                     <input type="text" id="recordCustCode" name="CustCode" value="@Model.CustCode" autocomplete="off" maxlength="3" style="text-transform:uppercase;" placeholder="—" aria-label="Müşteri kodu (2-3 harf)" data-code-cust>
                     <span class="code-dash">-</span>
-                    <input type="text" id="recordNo" name="ModelNo" value="@Model.ModelNo" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="—" aria-label="Model numarası (4 hane)" data-code-no>
+                    <input type="text" id="recordNo" name="ModelNo" value="@Model.ModelNo" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="—" aria-label="Model numarası" data-code-no data-auto-no="@Model.AutoNo">
                 </div>
             </div>
             <div class="field grow">
