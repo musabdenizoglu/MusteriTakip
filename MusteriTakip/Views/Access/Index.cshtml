@@ -36,7 +36,7 @@
 }
 <link rel="stylesheet" href="~/css/access.css" asp-append-version="true" />
 
-<div id="accPage" data-panel="@Url.Action("Panel")" data-toggle="@Url.Action("Toggle")" data-here="@here" data-open="@Model.Open">
+<div id="accPage" data-card="@Url.Action("CustCard")" data-toggle="@Url.Action("Toggle")" data-here="@here" data-open="@Model.Open">
     <div class="ac-head">
         <div>
             <h1>Müşteri Yönetimi</h1>
@@ -67,7 +67,6 @@
 
         @* Toplu işlem: satırlardaki tikler bu forma bağlı (form="accBulk") *@
         <form method="post" asp-action="Bulk" id="accBulk" class="ac-sel" hidden>
-            <input type="hidden" name="returnUrl" value="@here" />
             <b id="accSelN">0 hesap seçildi</b>
             <button type="submit" name="op" value="enable" class="ac-btn out">Girişi aç</button>
             <button type="submit" name="op" value="disable" class="ac-btn out">Girişi kapat</button>
@@ -189,7 +188,7 @@
     </div>
 </div>
 
-<partial name="_Drawer" />
+<partial name="_CustModal" />
 
 @section Scripts {
 @* data-ac: Hesaplar ↔ Hareket kayıtları yerinde geçişinde yeniden çalıştırılır (site.js "acSeg") *@
@@ -210,16 +209,30 @@
         var all = document.getElementById('accSelAll');
         if (all) { all.checked = n > 0 && n === boxes().length; all.indeterminate = n > 0 && n < boxes().length; }
     }
-    // Tablo, paneldeki kayıttan sonra yerinde yenilenir (_Drawer): dinleyiciler sayfa üzerinde, upd dışarıdan çağrılabilir
+    // Tablo, karttaki kayıttan sonra yerinde yenilenir (refresh): dinleyiciler sayfa üzerinde
     page.addEventListener('change', function (e) {
         if (e.target.classList.contains('acc-sel')) upd();
         else if (e.target.id === 'accSelAll') { var on = e.target.checked; boxes().forEach(function (b) { b.checked = on; }); upd(); }
     });
-    page.__accUpd = upd;
     document.getElementById('accSelClear').addEventListener('click', function () { boxes().forEach(function (b) { b.checked = false; }); upd(); });
-    bulk.addEventListener('submit', function (e) {
-        var op = e.submitter && e.submitter.value;
-        if (op === 'template' && !bulk.querySelector('select[name=template]').value) { e.preventDefault(); toast('Önce uygulanacak yetki şablonunu seçin.'); }
+    // Toplu işlem sayfa yenilenmeden yapılır: değişen müşterilerin satırları bilgilendirme balonuyla birlikte yeşil yanar
+    bulk.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var op = e.submitter && e.submitter.value; if (!op || bulk.__busy) return;
+        if (op === 'template' && !bulk.querySelector('select[name=template]').value) { toast('Önce uygulanacak yetki şablonunu seçin.'); return; }
+        var fd = new FormData(bulk); fd.set('op', op);
+        bulk.__busy = true;
+        try {
+            var r = await fetch(bulk.action, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!r.ok || r.redirected) throw 0;
+            var d = await r.json();
+            if (!d.ok) { window.mtFlash(d.msg, 'err'); return; }   // seçim yerinde kalır
+            bulk.reset();   // seçim ve şablon kutusu temizlenir
+            upd();
+            await refresh();
+            window.mtFlash(d.msg, 'ok', d.ids.map(function (id) { return 'account:' + id; }));
+        } catch (x) { window.mtFlash('İşlem yapılamadı. Bağlantıyı kontrol edip yeniden deneyin.', 'err'); }
+        finally { bulk.__busy = false; }
     });
     upd();
 
@@ -236,14 +249,43 @@
         i.disabled = false;
     });
 
-    // ---------- Satıra tıklayınca hesap paneli ----------
+    // ---------- Satıra tıklayınca Müşteri Erişimi kartı (müşteri sayfasındakiyle aynı: _CustModal) ----------
+    // Açık hesap adres çubuğunda ?open= ile durur: sayfa yenilenirse kart yeniden açılır
+    function setOpenParam(id) {
+        try {
+            var u = new URL(location.href);
+            if (id) u.searchParams.set('open', id); else u.searchParams.delete('open');
+            history.replaceState(history.state, '', u);
+        } catch (e) { }
+    }
+    // Karttaki kayıttan sonra yalnız sekme sayıları, tablo ve alt bilgi yerinde tazelenir (seçili satırlar korunur)
+    async function refresh() {
+        try {
+            var r = await fetch(page.dataset.here, { credentials: 'same-origin', cache: 'no-store' });
+            if (!r.ok || r.redirected) return;
+            var np = new DOMParser().parseFromString(await r.text(), 'text/html').getElementById('accPage'); if (!np) return;
+            var sel = boxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+            ['.ac-tabs', '.ac-foot', '.ac-card > .ac-scroll, .ac-card > .ac-empty'].forEach(function (q) {
+                var a = page.querySelector(q), b = np.querySelector(q); if (a && b) a.replaceWith(document.adoptNode(b));
+            });
+            boxes().forEach(function (b) { b.checked = sel.indexOf(b.value) >= 0; });
+            upd();
+        } catch (e) { }   // kayıt yapıldı; liste bir sonraki açılışta güncel gelir
+    }
+    function openCard(id) {
+        window.mtCustAcc.open(page.dataset.card + '/' + encodeURIComponent(id), {
+            rec: 'account:' + id,
+            onOpen: function () { setOpenParam(id); }, onClose: function () { setOpenParam(null); },
+            onSave: refresh, onAct: refresh, onRemove: refresh
+        });
+    }
     page.addEventListener('click', function (e) {
         if (e.target.closest('input, label, a, select') && !e.target.closest('[data-open]')) return;
         var btn = e.target.closest('[data-open]'), row = e.target.closest('tbody tr[data-id]');
         var id = btn ? btn.dataset.open : (row && !e.target.closest('button') ? row.dataset.id : null);
-        if (id && window.accOpen) window.accOpen(id);
+        if (id) openCard(id);
     });
-    if (page.dataset.open && window.accOpen) window.accOpen(page.dataset.open);
+    if (page.dataset.open) openCard(page.dataset.open);
 })();
 </script>
 }

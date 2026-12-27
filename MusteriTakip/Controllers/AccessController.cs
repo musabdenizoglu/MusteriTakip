@@ -115,56 +115,6 @@ public class AccessController : Controller
         });
     }
 
-    // GET /Access/Panel/5?tab=log — sağdan açılan panelin içeriği
-    public async Task<IActionResult> Panel(int id, string? tab, string? returnUrl)
-    {
-        var c = await _ledger.LoadCustomerAsync(id);
-        if (c == null) return NotFound();
-        var t = LedgerService.CustomerTotals(c);
-        var logs = _db.ActivityLogs.AsNoTracking().Where(x => x.CustomerId == id);
-        return PartialView("_Panel", new AccessPanelVm
-        {
-            C = c, RestUsd = t.Rest, RestGold = t.GoldRest, Locked = LedgerService.DownloadLocked(c),
-            MailReady = _mail.IsConfigured,
-            Logs = await logs.OrderByDescending(x => x.At).ThenByDescending(x => x.Id).Take(40).ToListAsync(),
-            LogCount = await logs.CountAsync(),
-            ReturnUrl = SafeReturn(returnUrl),
-            Tab = tab
-        });
-    }
-
-    /// <summary>Kaydet: giriş izni, kullanıcı adı, e-posta, yetkiler, bakiye limitleri.</summary>
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save(int id, AccessSaveVm vm)
-    {
-        var back = SafeReturn(vm.ReturnUrl);
-        var c = await _db.Customers.FindAsync(id);
-        if (c == null) return NotFound();
-
-        var un = (vm.UserName ?? "").Trim();
-        var email = (vm.Email ?? "").Trim();
-        var err = await CheckUserEmailAsync(id, un, email);
-        if (err != null)
-        {
-            TempData["Error"] = err;
-            return Redirect(WithOpen(back, id));
-        }
-
-        var before = Snapshot(c);
-        c.PortalEnabled = vm.Enabled;
-        c.PortalUserName = un == "" ? null : un;
-        c.Email = email == "" ? null : email;
-        ApplyPerms(c, vm);   // müşteri sayfasındaki kartla ortak seçenekler
-        c.PortalLimitUsd = vm.LimitUsd is > 0 ? Math.Round(vm.LimitUsd.Value, 2) : null;
-        c.PortalLimitGold = vm.LimitGold is > 0 ? Math.Round(vm.LimitGold.Value, 3) : null;
-        foreach (var line in Changes(before, Snapshot(c)))
-            _act.Add(ActivityCat.Account, line, c.Id);
-        await _db.SaveChangesAsync();
-        TempData["Ok"] = $"{c.Name} hesabı kaydedildi.";
-        TempData["EditedRec"] = "account:" + c.Id;   // dönülen listede bu müşterinin satırı balonla birlikte yeşil yanar
-        return Redirect(back);
-    }
-
     /// <summary>Kullanıcı adı (isteğe bağlı; 3–60 karakter, boşluksuz; yöneticide ya da başka müşteride kullanılmıyor olmalı)
     /// ve e-posta denetimi. Hata yoksa null.</summary>
     private async Task<string?> CheckUserEmailAsync(int id, string un, string email)
@@ -183,8 +133,8 @@ public class AccessController : Controller
         return null;
     }
 
-    // ======================= MÜŞTERİ SAYFASI → "MÜŞTERİ ERİŞİMİ" KARTI =======================
-    // Müşteri sayfasının sağ üstündeki düğmeyle açılan kart. Kayıt ve hesap kaldırma sayfa yenilenmeden (fetch) yapılır.
+    // ======================= "MÜŞTERİ ERİŞİMİ" KARTI =======================
+    // Müşteri sayfasının sağ üstündeki düğmeyle ve Müşteri Yönetimi listesinde satıra tıklayınca açılan kart. Kayıt ve hesap kaldırma sayfa yenilenmeden (fetch) yapılır.
 
     // GET /Access/CustCard/5
     public async Task<IActionResult> CustCard(int id)
@@ -193,7 +143,7 @@ public class AccessController : Controller
         if (c == null) return NotFound();
         var t = LedgerService.CustomerTotals(c);
         var logs = _db.ActivityLogs.AsNoTracking().Where(x => x.CustomerId == id);
-        return PartialView("_CustCard", new AccessPanelVm
+        return PartialView("_CustCard", new AccessCardVm
         {
             C = c, RestUsd = t.Rest, RestGold = t.GoldRest, Locked = LedgerService.DownloadLocked(c),
             MailReady = _mail.IsConfigured,
@@ -225,7 +175,7 @@ public class AccessController : Controller
         c.PortalUserName = un == "" ? null : un;
         c.Email = email == "" ? null : email;
         c.PortalNotifyFiles = vm.NotifyFiles;
-        ApplyPerms(c, vm);   // Müşteri Yönetimi paneliyle ortak seçenekler
+        ApplyPerms(c, vm);
         c.PortalLimitUsd = limUsd is > 0 ? Math.Round(limUsd.Value, 2) : null;
         c.PortalLimitGold = limGold is > 0 ? Math.Round(limGold.Value, 3) : null;
         foreach (var line in Changes(before, Snapshot(c)))
@@ -286,6 +236,19 @@ public class AccessController : Controller
         return Json(new { ok = true, hasPw = true, msg = $"{c.Name}: yeni şifre oluşturuldu ve {c.Email} adresine gönderildi." });
     }
 
+    /// <summary>Kartın "Giriş bilgisi gönder" düğmesi: giriş adresi ve kullanıcı adı müşterinin e-postasına gider.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CustSendInfo(int id)
+    {
+        var c = await _db.Customers.FindAsync(id);
+        if (c == null) return Json(new { ok = false, msg = "Müşteri bulunamadı." });
+        if (!_mail.IsConfigured) return Json(new { ok = false, msg = MailMissing });
+        var err = await SendInfoCoreAsync(c, null);
+        if (err != null) return Json(new { ok = false, msg = err });
+        await _db.SaveChangesAsync();
+        return Json(new { ok = true, hasPw = !string.IsNullOrEmpty(c.PasswordHash), msg = $"Giriş bilgisi {c.Email} adresine gönderildi." });
+    }
+
     /// <summary>Kartın "Hesabı kaldır" düğmesi: giriş kapanır, şifre ve kullanıcı adı silinir (yetki ayarları kalır).</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CustRemove(int id)
@@ -317,9 +280,7 @@ public class AccessController : Controller
         return Json(new { ok = true, on, msg = $"{c.Name}: giriş {(on ? "açıldı" : "kapatıldı")}." });
     }
 
-    /// <summary>"Müşteri neleri yapabilsin ?" seçenekleri — müşteri sayfasındaki Müşteri Erişimi kartı (_CustCard) ve
-    /// Müşteri Yönetimi paneli (_Panel) ikisi de bu listeyi gösterir; kayıtta ikisi de <see cref="ApplyPerms"/> ile yazar.
-    /// Böylece birinde yapılan değişiklik öbüründe de aynen görünür. Files: son sıradaki 3 seçenek (panelde "Sipariş dosyaları").
+    /// <summary>"Müşteri neleri yapabilsin ?" seçenekleri: Müşteri Erişimi kartı (_CustCard) gösterir, <see cref="ApplyPerms"/> yazar.
     /// İlk kez erişim açılacaksa (giriş hiç açılmamış, şifre / kullanıcı adı yok, hiç giriş yapmamış) seçenekler kapalı gelir.</summary>
     public static (string Name, bool On, string Text)[] Perms(Customer c)
     {
@@ -331,6 +292,7 @@ public class AccessController : Controller
             ("Movements", V(c.PortalMovements), "Ödemelerim sayfasını görsün."),
             ("Prices", V(c.PortalPrices), "Sipariş fiyatlarını görsün."),
             ("Balance", V(c.PortalBalance), "Nakit/Altın bakiyesini (toplam/ödenen/kalan) görsün."),
+            ("Statement", V(c.PortalStatement), "Hesap ekstresini görsün / PDF alabilsin."),
             ("ModelName", V(c.PortalRecords), "Model adı / Açıklamayı görsün."),
             ("Zoom", V(!c.PortalNoZoom), "Model fotosu tıklamayla açılsın."),
             ("Download", V(c.PortalDownload), "Dosyaları indirebilsin."),
@@ -339,8 +301,8 @@ public class AccessController : Controller
         };
     }
 
-    /// <summary>"Müşteri neleri yapabilsin ?" seçeneklerini müşteriye yazar (kart ve panel ortak).</summary>
-    private static void ApplyPerms(Customer c, IPermsVm vm)
+    /// <summary>"Müşteri neleri yapabilsin ?" seçeneklerini müşteriye yazar.</summary>
+    private static void ApplyPerms(Customer c, CustAccessSaveVm vm)
     {
         // Sipariş geçmişi: tam (model adı açık) ya da sınırlı (model adı / açıklama gizli); sayfa kapalıysa ikisi de kapalı
         c.PortalRecords = vm.Records && vm.ModelName;
@@ -350,6 +312,7 @@ public class AccessController : Controller
         // Nakit ve altın bakiyesi tek seçim: portalda ikisi birlikte açılır / kapanır
         c.PortalBalance = vm.Balance;
         c.PortalGold = vm.Balance;
+        c.PortalStatement = vm.Statement;
         c.PortalMovements = vm.Movements;
         c.PortalDownload = vm.Download;
         c.PortalFiles = vm.Files;
@@ -381,135 +344,75 @@ public class AccessController : Controller
         }
     }
 
-    /// <summary>Toplu işlem: seçili hesaplarda girişi aç / kapat, şablon uygula, giriş bilgisi gönder.</summary>
+    /// <summary>Toplu işlem: seçili hesaplarda girişi aç / kapat, şablon uygula, giriş bilgisi gönder.
+    /// Sayfa yenilenmeden çağrılır; ids: işlemden etkilenen müşteriler (listede satırları yeşil yanar).</summary>
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Bulk(int[]? ids, string? op, string? template, string? returnUrl)
+    public async Task<IActionResult> Bulk(int[]? ids, string? op, string? template)
     {
-        var back = SafeReturn(returnUrl);
+        IActionResult Fail(string text) => Json(new { ok = false, msg = text });
         var set = (ids ?? Array.Empty<int>()).Distinct().ToList();
-        if (set.Count == 0) { TempData["Error"] = "Önce listeden müşteri seçin."; return Redirect(back); }
+        if (set.Count == 0) return Fail("Önce listeden müşteri seçin.");
         var list = await _db.Customers.Where(c => set.Contains(c.Id)).ToListAsync();
+        var done = new List<int>();
+        string msg;
 
         switch (op)
         {
             case "enable":
             case "disable":
             {
-                var on = op == "enable"; var n = 0;
+                var on = op == "enable";
                 foreach (var c in list.Where(c => c.PortalEnabled != on))
                 {
-                    c.PortalEnabled = on; n++;
+                    c.PortalEnabled = on; done.Add(c.Id);
                     _act.Add(ActivityCat.Account, on ? "Giriş izni açıldı (toplu işlem)" : "Giriş izni kapatıldı (toplu işlem)", c.Id);
                 }
                 await _db.SaveChangesAsync();
-                TempData["Ok"] = n == 0 ? "Seçilen hesaplarda değişiklik yok." : $"{n} hesapta giriş {(on ? "açıldı" : "kapatıldı")}.";
+                msg = done.Count == 0 ? $"Seçilen hesaplarda giriş zaten {(on ? "açık" : "kapalı")}." : $"{done.Count} hesapta giriş {(on ? "açıldı" : "kapatıldı")}.";
                 break;
             }
             case "template":
             {
                 var tp = Templates.FirstOrDefault(t => t.Key == template);
-                if (tp.Key == null) { TempData["Error"] = "Uygulanacak yetki şablonunu seçin."; break; }
+                if (tp.Key == null) return Fail("Uygulanacak yetki şablonunu seçin.");
                 foreach (var c in list)
                 {
                     var before = Snapshot(c);
                     ApplyTemplate(c, tp.Key);
                     var ch = Changes(before, Snapshot(c)).ToList();
-                    if (ch.Count > 0) _act.Add(ActivityCat.Account, $"\"{tp.Label}\" yetki şablonu uygulandı · " + string.Join(" · ", ch), c.Id);
+                    if (ch.Count == 0) continue;
+                    done.Add(c.Id);
+                    _act.Add(ActivityCat.Account, $"\"{tp.Label}\" yetki şablonu uygulandı · " + string.Join(" · ", ch), c.Id);
                 }
                 await _db.SaveChangesAsync();
-                TempData["Ok"] = $"\"{tp.Label}\" şablonu {list.Count} hesaba uygulandı.";
+                var same = list.Count - done.Count;
+                msg = done.Count == 0
+                    ? $"Değişiklik yok: seçilen müşterilerin yetkileri zaten \"{tp.Label}\" şablonuyla aynı."
+                    : $"\"{tp.Label}\" şablonu {done.Count} müşteriye uygulandı." + (same > 0 ? $" {same} müşterinin yetkileri zaten aynıydı." : "");
                 break;
             }
             case "sendinfo":
             {
-                if (!_mail.IsConfigured) { TempData["Error"] = MailMissing; break; }
-                int ok = 0, noMail = 0, fail = 0;
+                if (!_mail.IsConfigured) return Fail(MailMissing);
+                int noMail = 0, fail = 0;
                 foreach (var c in list)
                 {
                     var r = await SendInfoCoreAsync(c, null);
-                    if (r == null) ok++; else if (r == NoEmail) noMail++; else fail++;
+                    if (r == null) done.Add(c.Id); else if (r == NoEmail) noMail++; else fail++;
                 }
                 await _db.SaveChangesAsync();
                 var parts = new List<string>();
-                if (ok > 0) parts.Add($"{ok} müşteriye giriş bilgisi gönderildi");
+                if (done.Count > 0) parts.Add($"{done.Count} müşteriye giriş bilgisi gönderildi");
                 if (noMail > 0) parts.Add($"{noMail} müşterinin e-posta adresi yok");
                 if (fail > 0) parts.Add($"{fail} e-posta gönderilemedi");
-                TempData[ok > 0 ? "Ok" : "Error"] = string.Join(", ", parts) + ".";
+                msg = string.Join(", ", parts) + ".";
+                if (done.Count == 0) return Fail(msg);
                 break;
             }
             default:
-                TempData["Error"] = "İşlem seçilmedi.";
-                break;
+                return Fail("İşlem seçilmedi.");
         }
-        return Redirect(back);
-    }
-
-    /// <summary>Şifreyi sıfırla: müşteri ilk girişteki gibi 1234 ile girip yeni şifresini oluşturur.</summary>
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResetPassword(int id, string? returnUrl)
-    {
-        var c = await _db.Customers.FindAsync(id);
-        if (c == null) return NotFound();
-        c.PasswordHash = null;
-        c.PortalPasswordAt = null;
-        LoginGuard.Clear(c);
-        _act.Add(ActivityCat.Account, "Şifre sıfırlandı (müşteri 1234 ile girip yeni şifre oluşturacak)", c.Id);
-        await _db.SaveChangesAsync();
-        TempData["Ok"] = $"{c.Name}: şifre sıfırlandı. Müşteri 1234 ile girip yeni şifresini oluşturacak.";
-        return Redirect(WithOpen(SafeReturn(returnUrl), id));
-    }
-
-    /// <summary>Yeni şifre oluştur: rastgele şifre müşteriye e-postayla gönderilir, ekranda gösterilmez.</summary>
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> NewPassword(int id, string? returnUrl)
-    {
-        var back = WithOpen(SafeReturn(returnUrl), id);
-        var c = await _db.Customers.FindAsync(id);
-        if (c == null) return NotFound();
-        if (!_mail.IsConfigured) { TempData["Error"] = MailMissing; return Redirect(back); }
-        if (!IsEmail(c.Email)) { TempData["Error"] = NoEmail; return Redirect(back); }
-        var pw = GenPassword();
-        var err = await SendInfoCoreAsync(c, pw);
-        if (err != null) { TempData["Error"] = err; return Redirect(back); }
-        c.PasswordHash = _hasher.HashPassword(c, pw);
-        LoginGuard.Clear(c);
-        c.PortalPasswordAt = DateTime.UtcNow;
-        _act.Add(ActivityCat.Account, "Yeni şifre oluşturuldu ve müşterinin e-postasına gönderildi", c.Id);
-        await _db.SaveChangesAsync();
-        TempData["Ok"] = $"{c.Name}: yeni şifre oluşturuldu ve {c.Email} adresine gönderildi.";
-        return Redirect(back);
-    }
-
-    /// <summary>Giriş bilgisi gönder: giriş adresi ve kullanıcı adı müşterinin e-postasına gider.</summary>
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendInfo(int id, string? returnUrl)
-    {
-        var back = WithOpen(SafeReturn(returnUrl), id);
-        var c = await _db.Customers.FindAsync(id);
-        if (c == null) return NotFound();
-        if (!_mail.IsConfigured) { TempData["Error"] = MailMissing; return Redirect(back); }
-        var err = await SendInfoCoreAsync(c, null);
-        await _db.SaveChangesAsync();
-        if (err != null) TempData["Error"] = err; else TempData["Ok"] = $"Giriş bilgisi {c.Email} adresine gönderildi.";
-        return Redirect(back);
-    }
-
-    /// <summary>Hesabı kaldır: giriş kapanır, şifre ve kullanıcı adı silinir (yetki ayarları kalır).</summary>
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Remove(int id, string? returnUrl)
-    {
-        var c = await _db.Customers.FindAsync(id);
-        if (c == null) return NotFound();
-        c.PortalEnabled = false;
-        c.PasswordHash = null;
-        c.PortalPasswordAt = null;
-        LoginGuard.Clear(c);
-        c.PortalUserName = null;
-        _act.Add(ActivityCat.Account, "Müşteri hesabı kaldırıldı (giriş kapatıldı, şifre ve kullanıcı adı silindi)", c.Id);
-        await _db.SaveChangesAsync();
-        TempData["Ok"] = $"{c.Name}: hesap kaldırıldı. Müşteri artık giriş yapamaz.";
-        TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
-        return Redirect(SafeReturn(returnUrl));
+        return Json(new { ok = true, msg, ids = done });
     }
 
     private const string MailMissing = "E-posta gönderimi ayarlanmamış (appsettings.json → \"Mail\" bölümü).";
@@ -564,18 +467,6 @@ public class AccessController : Controller
         if (string.IsNullOrEmpty(s) || s.Length > 120 || s.Contains(',') || s.Contains(';')) return false;
         try { var m = new System.Net.Mail.MailAddress(s); return m.Address == s && s.Split('@')[1].Contains('.'); }
         catch { return false; }
-    }
-
-    /// <summary>Yalnız bu uygulamanın içine dönülür; yoksa liste.</summary>
-    private string SafeReturn(string? u) =>
-        !string.IsNullOrEmpty(u) && Url.IsLocalUrl(u) ? u : Url.Action(nameof(Index))!;
-
-    /// <summary>Dönüş adresine ?open=id ekler (panel yeniden açık gelsin).</summary>
-    private static string WithOpen(string url, int id)
-    {
-        var parts = url.Split('?', 2);
-        var qs = parts.Length > 1 ? string.Join("&", parts[1].Split('&').Where(p => !p.StartsWith("open="))) : "";
-        return parts[0] + "?" + (qs == "" ? "" : qs + "&") + "open=" + id;
     }
 
     // ---- Değişiklikleri cümle olarak yazmak için ----

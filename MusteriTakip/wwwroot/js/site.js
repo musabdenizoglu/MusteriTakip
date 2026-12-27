@@ -236,22 +236,25 @@ window.mtPerRange = function (p) {
     // "Geri al" balonu ile diğer balonlar aynı yerde açılır: yenisi gelince eskisi kalkar
     function dropUndo() { var u = document.getElementById('undoBar'); if (u) u.remove(); }
     // Betikten balon açar. kind: 'ok' (yeşil, varsayılan) | 'del' (silindi, kırmızı) | 'err' (hata, kırmızı)
-    window.mtFlash = function (msg, kind) {
+    // rec: balonla birlikte yeşil yanacak satır(lar) — data-rec değeri ya da dizisi (isteğe bağlı)
+    window.mtFlash = function (msg, kind, rec) {
         $$('.flash.ok, .flash.err').forEach(function (x) { x.remove(); });
         var bad = kind === 'err', f = document.createElement('div');
         f.className = 'flash ' + (bad ? 'err' : kind === 'del' ? 'ok del' : 'ok');
         f.setAttribute('role', bad ? 'alert' : 'status'); f.textContent = msg;
         document.body.appendChild(f);   // açık pencerelerin de üstünde görünsün
-        if (bad) window.mtErrPulse(f); else window.mtOkPulse(f);
+        if (bad) window.mtErrPulse(f); else window.mtOkPulse(f, rec);
     };
+    // id: tek data-rec değeri ya da dizi (toplu işlem: birden çok satır birlikte yanar)
     // done: vurgu başladıktan OPEN_AFTER ms sonra çağrılır (isteğe bağlı)
     window.mtOkPulse = function (flash, id, done) {
         var parts = [];
         // Satır(lar): renk satırın kendi arka planına satır içi !important olarak yazılır (bazı tablolarda
         // arka plan stil dosyasında !important); satırın asıl zemini yeşilin altında korunur.
-        var rows = id ? $$('[data-rec="' + id + '"]') : [];
+        var ids = [].concat(id || []);
+        var rows = ids.length ? $$(ids.map(function (x) { return '[data-rec="' + x + '"]'; }).join(',')) : [];
         var vis = rows.filter(function (r) { return r.offsetParent !== null; });
-        function show() { if (vis[0] && vis[0].isConnected && !rowInView(vis[0])) vis[0].scrollIntoView({ block: 'center' }); }
+        function show() { if (vis[0] && vis[0].isConnected && !vis.some(rowInView)) vis[0].scrollIntoView({ block: 'center' }); }
         show();
         // Kapanan pencere odağı düğmeye geri verirken sayfayı oraya kaydırabiliyor: hemen ardından yeniden bakılır
         setTimeout(function () { show(); if (flash && flash.isConnected) placeTop(flash); }, 30);

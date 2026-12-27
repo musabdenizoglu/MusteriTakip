@@ -1,6 +1,6 @@
-@model AccessPanelVm
+@model AccessCardVm
 @{
-    // Müşteri sayfası → "Müşteri Erişimi" kartı (Customers/Details.cshtml'deki #custAccModal içine yüklenir)
+    // "Müşteri Erişimi" kartı: müşteri sayfasında ve Müşteri Yönetimi listesinde açılır (_CustModal içine yüklenir)
     var c = Model.C;
     var hasPw = !string.IsNullOrEmpty(c.PasswordHash);
     string Inv(decimal? v, string fmt) => v?.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture) ?? "";
@@ -48,7 +48,7 @@
         <div class="ca-box ca-box2">
           <div class="ca-col">
             <p class="ca-box-t">Müşteri neleri yapabilsin ?</p>
-            @* Seçenekler Müşteri Yönetimi paneliyle ortak: AccessController.Perms (gösterim) ve ApplyPerms (kayıt) *@
+            @* Seçenekler: AccessController.Perms (gösterim) ve ApplyPerms (kayıt) *@
             @foreach (var p in MusteriTakip.Controllers.AccessController.Perms(c))
             {@Chk(p.Name, p.On, p.Text)}
           </div>
@@ -82,9 +82,11 @@
                 <button type="button" class="btn secondary" data-ca-reset data-ca-act="@Url.Action("CustReset", "Access", new { id = c.Id })" disabled="@(!hasPw)"
                         data-msg="@c.Name müşterisinin şifresi silinsin mi? Müşteri bir sonraki girişte 1234 yazıp kendi şifresini oluşturacak." data-ok="Şifreyi sıfırla"
                         title="@(hasPw ? "Müşteri 1234 ile girip yeni şifresini oluşturur" : "Müşterinin şifresi yok")">Şifreyi sıfırla</button>
-                <button type="button" class="btn secondary" data-mail-ready="@(Model.MailReady ? "1" : "0")" data-ca-act="@Url.Action("CustNewPassword", "Access", new { id = c.Id })" disabled="@(!Model.MailReady || string.IsNullOrWhiteSpace(c.Email))"
+                <button type="button" class="btn secondary" data-ca-newpw data-mail-ready="@(Model.MailReady ? "1" : "0")" data-ca-act="@Url.Action("CustNewPassword", "Access", new { id = c.Id })" disabled="@(!Model.MailReady || string.IsNullOrWhiteSpace(c.Email))"
                         data-msg="Yeni bir şifre oluşturulup @c.Email adresine gönderilecek. Eski şifre geçersiz olur. Devam edilsin mi?" data-ok="Oluştur ve gönder"
                         title="@(!Model.MailReady ? "E-posta gönderimi ayarlanmamış" : string.IsNullOrWhiteSpace(c.Email) ? "Önce e-posta adresini yazıp kaydedin" : "Rastgele şifre oluşturulur ve müşteriye e-postayla gönderilir; ekranda gösterilmez")">Yeni şifre oluştur</button>
+                <button type="button" class="btn secondary" data-mail-ready="@(Model.MailReady ? "1" : "0")" data-ca-act="@Url.Action("CustSendInfo", "Access", new { id = c.Id })" disabled="@(!Model.MailReady || string.IsNullOrWhiteSpace(c.Email))"
+                        title="@(!Model.MailReady ? "E-posta gönderimi ayarlanmamış" : string.IsNullOrWhiteSpace(c.Email) ? "Önce e-posta adresini yazıp kaydedin" : "Giriş adresi ve kullanıcı adı müşterinin e-postasına gönderilir")">Giriş bilgisi gönder</button>
             </div>
           </div>
         </div>
