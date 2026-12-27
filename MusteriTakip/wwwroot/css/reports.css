@@ -153,8 +153,15 @@ html[data-theme="dark"] .age-tag.g1{color:#6FD39A;} html[data-theme="dark"] .age
 #periodBody a.br-name:hover{text-decoration:underline;}
 #periodBody .br-row{grid-template-columns:minmax(150px,240px) 1fr 110px;}
 #periodBody .br-val{white-space:nowrap;}
-.per-modal .confirm-card{max-width:560px; max-height:calc(100dvh - 48px); overflow-y:auto;}
+/* Kart içeriğe göre genişler: her madde tek satır (dar ekranda satır kırılır) */
+.per-modal .confirm-card{width:fit-content; min-width:min(460px, 100%); max-width:min(1200px, 96vw); max-height:calc(100dvh - 48px); overflow-y:auto;}
 .per-modal .confirm-card h2{margin:0 0 4px;}
+@media (min-width:1000px){ .per-modal #perModalList li{white-space:nowrap;} }
+.per-modal .per-res{font-weight:800;}
+.per-modal .per-res svg{width:1.15em; height:1.15em; margin-left:3px; vertical-align:-.2em; fill:none; stroke:currentColor; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round;}
+.per-modal .per-res.warn svg{stroke-width:2.2;}
+.per-modal .per-res.ok svg{color:#1B7A43;} .per-modal .per-res.bad svg{color:#B23B3B;} .per-modal .per-res.warn svg{color:#B86E00;}
+html[data-theme="dark"] .per-modal .per-res.ok svg{color:#6FD39A;} html[data-theme="dark"] .per-modal .per-res.bad svg{color:#FF9A93;} html[data-theme="dark"] .per-modal .per-res.warn svg{color:#F0B45A;}
 .per-modal .per-sub{margin:0 0 8px; color:var(--ink-soft); font-size:.88rem;}
 
 /* ---- Dar ekran: dokunma alanları en az 44 px ---- */

@@ -284,7 +284,11 @@ public class ReportService
             }
         };
         foreach (var r in vm.Rows.Where(r => r.Big))
-            vm.Notes.Add($"{r.Label} {per.PrevLabel} dönemine göre {Fmt.Usd(Math.Abs(r.Diff))} {(r.Diff > 0 ? "arttı" : "azaldı")} ({(r.Pct != null ? Pct(r.Pct) : "önceki dönem 0")}) — {(r.Good == true ? "olumlu" : "dikkat gerektiriyor")}.");
+        {
+            // Gider artışı "dikkat gerektiriyor"; ciro, tahsilat ya da net düşüşü "olumsuz"
+            var (result, tone) = r.Good == true ? ("olumlu", "ok") : r.Dir < 0 ? ("dikkat gerektiriyor", "warn") : ("olumsuz", "bad");
+            vm.Notes.Add(new($"{r.Label} {per.PrevLabel} dönemine göre {Fmt.Usd(Math.Abs(r.Diff))} {(r.Diff > 0 ? "arttı" : "azaldı")} ({(r.Pct != null ? Pct(r.Pct) : "önceki dönem 0")})", result, tone));
+        }
 
         // Köprü: önceki dönem cirosu → farka en çok etki eden 5 müşteri → Diğer müşteriler → seçilen dönem cirosu
         var deltas = d.Orders.Where(x => KindOk(x.R, kind) && (InCur(x.R.Date) || InPrev(x.R.Date))).GroupBy(x => x.C.Id)
@@ -305,9 +309,9 @@ public class ReportService
             vm.Bridge.Add(new BridgeStep { Name = per.CmpLabel + " cirosu", From = 0, To = C.Ciro, Value = C.Ciro });
             vm.BridgeMismatch = Math.Abs(run - C.Ciro) > 0.01m;
             var ix = 0;
-            foreach (var x in deltas.Take(3)) vm.Notes.Add($"Ciro farkı — {++ix}. etki: {x.n}, {Signed(x.dv)}.");
+            foreach (var x in deltas.Take(3)) vm.Notes.Add(new("Ciro farkı", $"{++ix}. etki: {x.n}, {Signed(x.dv)}", x.dv > 0 ? "ok" : "bad"));
         }
-        if (vm.Notes.Count == 0) vm.Notes.Add($"{per.CmpLabel} ile {per.PrevLabel} arasında önemli bir fark yok.");
+        if (vm.Notes.Count == 0) vm.Notes.Add(new($"{per.CmpLabel} ile {per.PrevLabel} arasında önemli bir fark yok."));
         return vm;
     }
 

@@ -64,7 +64,23 @@ else
             <p class="per-sub">@per.CmpLabel · @per.PrevLabel ile karşılaştırma</p>
             <ul id="perModalList">
                 @foreach (var n in c.Notes)
-                {<li>@n</li>}
+                {
+                    <li>
+                        @n.Text
+                        @if (n.Result != "")
+                        {
+                            <text>— </text><strong class="per-res @n.Tone">@n.Result
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    @if (n.Tone == "ok")
+                                    {<path d="M4 12.5l5.5 5.5L20 6.5" />}
+                                    else if (n.Tone == "bad")
+                                    {<path d="M5.5 5.5l13 13M18.5 5.5l-13 13" />}
+                                    else
+                                    {<path d="M12 3.5L22 20.5H2zM12 10v5M12 17.6v.4" />}
+                                </svg></strong>
+                        }
+                    </li>
+                }
             </ul>
         </template>
     </div>

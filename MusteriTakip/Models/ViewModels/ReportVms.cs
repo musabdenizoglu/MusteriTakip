@@ -231,13 +231,16 @@ public class BridgeStep
     public int? CustomerId { get; set; }
 }
 
+/// <summary>Dönem Raporu maddesi: açıklama + kalın yazılan sonuç. Tone: "ok" (✓ yeşil), "bad" (✗ kırmızı), "warn" (dikkat), "" (işaretsiz).</summary>
+public record PeriodNote(string Text, string Result = "", string Tone = "");
+
 /// <summary>Önceki dönemle karşılaştırma, "Ciro farkını ne değiştirdi?" ve Dönem Raporu.</summary>
 public class PeriodCompareVm
 {
     public List<PeriodRow> Rows { get; set; } = new();
     public List<BridgeStep> Bridge { get; set; } = new();
     public bool BridgeMismatch { get; set; }
-    public List<string> Notes { get; set; } = new();
+    public List<PeriodNote> Notes { get; set; } = new();
     public int MissingRate { get; set; }
 }
 
