@@ -1,7 +1,6 @@
 /* ============================================================
-   Klasik tablo görünümü (deneme) — ızgara çizgili, sade tablo
-   Açma/kapama: Alt+T  (tercih tarayıcıda hatırlanır)
-   Tümüyle <html data-tbl="klasik"> altında; kapatınca hiçbir etkisi yok.
+   Tablo görünümü — ızgara çizgili, sade tablo
+   Programın tek tablo görünümüdür; <html data-tbl="klasik"> düzen dosyalarında sabittir.
    ============================================================ */
 html[data-tbl="klasik"]{
   --tk-line:#DADDE1;

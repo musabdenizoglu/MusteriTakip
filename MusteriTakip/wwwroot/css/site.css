@@ -4154,7 +4154,6 @@ html body .records-head.head-btns-row > .kasa-head-btns .qa .qa-t{white-space:no
 /* Giderler: başlık artık tam satır değil (sağında çöp kutusu); alt çizgi başlık satırının altına taşındı */
 html body .exp-head.head-btns-row{flex-wrap:nowrap !important;}
 html body .exp-head.head-btns-row > h2{flex:1 1 auto !important; border-bottom:0 !important; padding-bottom:0 !important; margin:0 !important;}
-html:not([data-tbl="klasik"]) body .exp-head.head-btns-row{border-bottom:1px solid var(--line); padding-bottom:12px !important;}
 
 /* ==== Ayraçlar: bütün tablolarda tek tip (1px, var(--line)), satır boyunca tam yükseklik ==== */
 /* Ana sayfa: resim/simge hücresi sabit 60px yükseklikteydi → sol ayracı satırı doldurmuyordu.
@@ -4217,8 +4216,6 @@ html body .home-recent > .home-recent-head > .quick-search{flex:1 1 auto; displa
 html body .home-recent > .home-recent-head > .quick-search > label{flex:0 0 auto !important; margin:0 !important; white-space:nowrap}
 html body .home-recent > .home-recent-head > .quick-search > input#homeRecentSearch{flex:0 1 340px !important; width:340px; min-width:120px !important; margin:0 !important}
 @media (max-width:700px){ html body .home-recent > .home-recent-head > .quick-search{flex-wrap:wrap !important} }
-/* Klasik tablo kapalıyken şerit, sağ üstteki küçült/aç butonunun altına girmesin */
-html:not([data-tbl="klasik"]) body .home-recent > .home-recent-head{padding-right:40px !important}
 /* Başlık solda; Hızlı Arama şeridin sağında */
 html body .home-recent > .home-recent-head > .quick-search{flex:0 1 auto !important; margin-left:auto !important}
 
