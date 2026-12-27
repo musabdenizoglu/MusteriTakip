@@ -1,0 +1,204 @@
+@model YearEndPageVm
+@{
+    var r = Model.R; var y = r.Year;
+    string Cls(decimal v) => v < 0 ? "bad" : "";
+    string Money(decimal v, string unit) => ReportService.Money(v, unit);
+    // Geçen yıla göre: fazla (yeşil ✓) / az (kırmızı ✗). Geçen yıl 0 ise ya da yıllardan biri zararsa yüzde anlamsızdır, tutar yazılır.
+    (string Text, string Tone) Cmp(YearCmp c, string unit)
+    {
+        if (!c.HasPrev) return ("geçen yıl kaydı yok", "");
+        if (c.Pct is not { } p) return ($"geçen yıl {Money(c.Prev, unit)} idi", "");
+        if (p == 0) return ("geçen yılla aynı", "");
+        return ($"{(p > 0 ? "✓" : "✗")} geçen yıldan %{Math.Abs(p).ToString("#,##0.#", Fmt.Tr)} {(p > 0 ? "fazla" : "az")}", p > 0 ? "ok" : "bad");
+    }
+    var net = Cmp(r.NetCmp, "usd"); var gold = Cmp(r.GoldCmp, "gr");
+    var usdOwe = r.Balances.Where(b => b.UsdOwes).Sum(b => b.UsdClose); var goldOwe = r.Balances.Where(b => b.GoldOwes).Sum(b => b.GoldClose);
+    var usdCred = -r.Balances.Where(b => b.UsdCredit).Sum(b => b.UsdClose); var goldCred = -r.Balances.Where(b => b.GoldCredit).Sum(b => b.GoldClose);
+    var owes = r.Balances.Count(b => b.UsdOwes || b.GoldOwes); var creds = r.Balances.Count(b => b.UsdCredit || b.GoldCredit);
+    string Both(decimal u, decimal g) => u == 0 && g == 0 ? "yok" : string.Join(" · ", new[] { u != 0 ? Fmt.Usd(u) : null, g != 0 ? Fmt.Gr(g) : null }.Where(x => x != null));
+    var issues = r.Checks.Sum(c => c.Items.Count);
+}
+<article class="card ye" data-year="@y" data-can-close="@(Model.CanClose ? "1" : null)">
+    <header class="ye-head">
+        <h1>@y Yıl Sonu Raporu</h1>
+        <div class="ye-tools">
+            @if (Model.Years.Count > 1)
+            {
+                <select id="yeYear" aria-label="Rapor yılı" autocomplete="off">
+                    @foreach (var x in Model.Years)
+                    {<option value="@x" selected="@(x == y)">@x</option>}
+                </select>
+            }
+            <button type="button" class="btn secondary sm" id="yePrint">Yazdır</button>
+        </div>
+    </header>
+    @if (Model.IsClosed)
+    {
+        <p class="ye-state">✓ @y yılı kapalı.
+            @if (Model.Saved)
+            {<text>Bu, @r.CreatedAt.ToLocalTime().ToString("d MMMM yyyy HH:mm", Fmt.Tr) tarihinde yıl kapatılırken saklanan rapordur.</text>}
+            else
+            {<text>Rapor bugünkü kayıtlardan hesaplandı.</text>}
+        </p>
+        @if (Model.Changed)
+        {
+            <p class="ye-note warn">Yıl kapatıldıktan sonra @y kayıtlarında değişiklik yapılmış.
+                @if (Model.Saved)
+                {<button type="button" class="ye-link" data-live="1">Güncel rakamları göster</button>}
+                else
+                {<button type="button" class="ye-link" data-live="0">Kapanıştaki raporu göster</button>}
+            </p>
+        }
+    }
+    else if (r.Partial)
+    {
+        <p class="ye-state">Yıl henüz bitmedi. Geçen yılla karşılaştırma aynı günlerle yapılıyor: @r.CmpLabel ile @r.PrevLabel.</p>
+    }
+
+    <section>
+        <h2>1. Bu yıl ne kazandım?</h2>
+        <dl class="ye-list">
+            <div><dt>Ciro <small>@r.Orders sipariş</small></dt><dd>@Fmt.Usd(r.Ciro)</dd></div>
+            <div><dt>Maliyet</dt><dd>− @Fmt.Usd(r.Cost)</dd></div>
+            <div><dt>Gider @if (r.MissingRate > 0)
+                {<small>@r.MissingRate giderin kuru yok, 0 $ sayıldı</small>}</dt><dd>− @Fmt.Usd(r.Gider)</dd></div>
+            <div class="sum"><dt>Net kâr <span class="ye-cmp @net.Tone">@net.Text</span></dt><dd class="@Cls(r.NetProfit)">@Fmt.Usd(r.NetProfit)</dd></div>
+            <div class="sum"><dt>Altın kârı <span class="ye-cmp @gold.Tone">@gold.Text</span></dt><dd class="@Cls(r.GoldProfit)">@Fmt.Gr(r.GoldProfit)</dd></div>
+        </dl>
+    </section>
+
+    <section>
+        <h2>2. Elime ne geçti?</h2>
+        <dl class="ye-list">
+            <div><dt>Tahsilat <small>kasaya giren nakit</small></dt><dd>@Fmt.Usd(r.Tahsilat)</dd></div>
+            <div><dt>Gelen has</dt><dd>@Fmt.Gr(r.Has)</dd></div>
+            <div><dt>Gelen hurda <small>has karşılığı</small></dt><dd>@Fmt.Gr(r.Hurda)</dd></div>
+        </dl>
+    </section>
+
+    <section>
+        <h2>3. Yılın öne çıkanları</h2>
+        @if (r.BestMonth == null && r.TopCustomers.Count == 0 && r.TopExpenses.Count == 0)
+        {
+            <p class="ye-empty">Gösterilecek kayıt yok.</p>
+        }
+        @if (r.BestMonth != null && r.WorstMonth != null)
+        {
+            <dl class="ye-list">
+                <div><dt>En iyi ay: <b>@r.BestMonth.Name</b> <small>net kâr</small></dt><dd class="@Cls(r.BestMonth.Value)">@Fmt.Usd(r.BestMonth.Value)</dd></div>
+                <div><dt>En zayıf ay: <b>@r.WorstMonth.Name</b> <small>net kâr</small></dt><dd class="@Cls(r.WorstMonth.Value)">@Fmt.Usd(r.WorstMonth.Value)</dd></div>
+            </dl>
+        }
+        <div class="ye-two">
+            @if (r.TopCustomers.Count > 0)
+            {
+                <div>
+                    <h3>En çok kazandıran müşteriler <small>kâr</small></h3>
+                    <ol class="ye-top">
+                        @foreach (var c in r.TopCustomers)
+                        {
+                            <li><span>@if (Model.Link(c.Id, c.Name) is { } id)
+                                {<a asp-controller="Customers" asp-action="Details" asp-route-id="@id">@c.Name</a>}
+                                else
+                                {@c.Name}</span><b>@Fmt.Usd(c.Value)</b></li>
+                        }
+                    </ol>
+                </div>
+            }
+            @if (r.TopExpenses.Count > 0)
+            {
+                <div>
+                    <h3>En büyük giderler</h3>
+                    <ol class="ye-top">
+                        @foreach (var e in r.TopExpenses)
+                        {<li><span>@e.Name</span><b>@Fmt.Usd(e.Value)</b></li>}
+                    </ol>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section>
+        <h2>4. @(y + 1) yılına ne devrediyor?</h2>
+        <dl class="ye-list">
+            <div><dt>Bana borçlu <small>@owes müşteri</small></dt><dd>@Both(usdOwe, goldOwe)</dd></div>
+            <div><dt>Ben borçluyum <small>fazla ödeme yapan @creds müşteri</small></dt><dd>@Both(usdCred, goldCred)</dd></div>
+        </dl>
+        <p class="ye-hint">31 Aralık @y bakiyeleridir.@(r.Later > 0 ? $" {y + 1} ve sonrası tarihli {r.Later} kayıt dahil değildir." : "")</p>
+        @if (r.Balances.Count > 0)
+        {
+            <details class="ye-more">
+                <summary>Müşteri listesini göster (@r.Balances.Count)</summary>
+                @foreach (var unit in new[] { "usd", "gr" })
+                {
+                    var g = unit == "gr";
+                    var rows = r.Balances.Where(b => g ? b.AnyGold : b.AnyUsd).ToList();
+                    if (g) { rows = rows.OrderByDescending(b => b.GoldClose).ToList(); }
+                    if (rows.Count == 0) { continue; }
+                    <h3>@(g ? "Altın (gr)" : "Dolar ($)")</h3>
+                    <table class="ye-table">
+                        <thead><tr><th>Müşteri</th><th>Yıl başı</th><th>Yıl içi borç</th><th>Ödenen</th><th>Devreden</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in rows)
+                            {
+                                var close = g ? b.GoldClose : b.UsdClose;
+                                <tr>
+                                    <td>@if (Model.Link(b.Id, b.Name) is { } id)
+                                        {<a asp-controller="Customers" asp-action="Details" asp-route-id="@id">@b.Name</a>}
+                                        else
+                                        {@b.Name}</td>
+                                    <td data-l="Yıl başı">@Money(g ? b.GoldOpen : b.UsdOpen, unit)</td>
+                                    <td data-l="Yıl içi borç">@Money(g ? b.GoldDebt : b.UsdDebt, unit)</td>
+                                    <td data-l="Ödenen">@Money(g ? b.GoldPaid : b.UsdPaid, unit)</td>
+                                    <td data-l="Devreden"><b>@Money(close, unit)</b>@(close < 0 ? " (alacaklı)" : "")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </details>
+        }
+    </section>
+
+    @if (!Model.IsClosed || issues > 0)
+    {
+        <section>
+            <h2>5. @(Model.IsClosed ? "Kontrol" : "Sıfırlamadan önce")</h2>
+            @if (issues == 0)
+            {
+                <p class="ye-good">✓ Kayıtlarda düzeltilmesi gereken bir şey yok.</p>
+            }
+            @foreach (var c in r.Checks)
+            {
+                <div class="ye-note warn">
+                    <b>⚠ @c.Title: @c.Items.Count</b>
+                    <ul>
+                        @foreach (var i in c.Items)
+                        {
+                            <li>@i.Name @if (Model.Link(i.Id, i.Name) is { } id)
+                                {<a class="ye-fix" asp-controller="Customers" asp-action="Details" asp-route-id="@id" asp-route-year="@(Model.IsClosed ? y.ToString() : null)">Düzelt</a>}
+                                else if (c.Title.Contains("gider"))
+                                {<a class="ye-fix" asp-controller="Expenses" asp-action="Index" asp-route-year="@(Model.IsClosed ? y.ToString() : null)">Düzelt</a>}
+                                else
+                                {<a class="ye-fix" asp-controller="Reports" asp-action="Index" asp-route-tab="kontrol">Kontrole git</a>}</li>
+                        }
+                    </ul>
+                </div>
+            }
+        </section>
+    }
+
+    @if (Model.CanClose)
+    {
+        <footer class="ye-close">
+            <p>Kapatınca tablolar @(y + 1) için boş başlar, kalan bakiyeler devreder. Hiçbir kayıt silinmez. Önce otomatik yedek alınır; Admin Paneli'nden geri alınabilir.</p>
+            <button type="button" class="btn save-record" id="yeClose" data-next="@(y + 1)" data-days="@Model.DaysLeft" data-issues="@issues">@y yılını kapat, @(y + 1) yılına başla</button>
+        </footer>
+    }
+    else if (Model.IsClosed && y == Model.ClosedYear)
+    {
+        <footer class="ye-close">
+            <p>Kapatmayı geri almak için: <a href="@(Url.Action("Index", "Settings") + "?open=store")">Admin Paneli → Devri geri al</a></p>
+        </footer>
+    }
+</article>

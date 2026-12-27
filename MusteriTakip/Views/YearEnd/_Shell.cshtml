@@ -1,0 +1,9 @@
+@model YearEndPageVm
+@* Yıl sonu raporunun iskeleti (masaüstü ve telefon ortak). Yıl değişince ve yıl kapatılınca yalnız #yeBody tazelenir (yearend.js). *@
+<div id="yePage" data-body-url="@Url.Action("Body", "YearEnd")" data-close-url="@Url.Action("Close", "YearEnd")">
+    @Html.AntiForgeryToken()
+    <p class="ye-msg" id="yeMsg" role="status" hidden></p>
+    <div id="yeBody">
+        <partial name="_Body" model="Model" />
+    </div>
+</div>

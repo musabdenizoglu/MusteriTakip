@@ -30,6 +30,7 @@
                 <a href="@(Url.Action("Index", "Reports") + s.Query(key))" data-tab="@key" class="@(key == s.Tab ? "on" : null)" aria-current="@(key == s.Tab ? "page" : null)">@label</a>
             }
         </nav>
+        <a class="btn secondary sm rep-yearend" asp-controller="YearEnd" asp-action="Index">Yıl Sonu Raporu</a>
     </div>
     <div id="repPanel" aria-live="polite">
         <partial name="_Panel" model="Model" />

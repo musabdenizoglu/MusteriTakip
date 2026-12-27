@@ -1,0 +1,99 @@
+/* ==== Yıl Sonu Raporu (Views/YearEnd) — masaüstü, telefon ve yazdırma ortak ==== */
+.ye{max-width:860px; margin:0 auto 24px; padding:22px 26px; --ok:#1B7A43; --bad:#B23B3B;}
+html[data-theme="dark"] .ye{--ok:#6FD39A; --bad:#FF9A93;}
+.ye-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:2px solid var(--line); padding-bottom:12px;}
+.ye .ye-head h1{margin:0; font-size:1.4rem; color:var(--ink);}
+.ye-tools{display:flex; align-items:center; gap:8px;}
+.ye-tools select{width:auto; min-width:92px; height:44px; margin:0; padding:4px 12px; font-weight:600;}
+.ye-tools .btn{height:44px; margin:0;}
+.ye-state{margin:12px 0 0; font-size:.88rem; color:var(--ink-soft); line-height:1.5;}
+.ye section{margin-top:24px;}
+.ye section h2{margin:0 0 6px; font-size:1.08rem; color:var(--ink);}
+.ye h3{margin:14px 0 4px; font-size:.92rem; font-weight:600; color:var(--ink);}
+.ye small{font-size:.82em; font-weight:400; color:var(--ink-soft);}
+.ye-list{margin:0;}
+.ye-list > div{display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:8px 2px; border-bottom:1px solid var(--line);}
+.ye-list dt{min-width:0; color:var(--ink);}
+.ye-list dd{margin:0; font-weight:600; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--ink);}
+.ye-list .sum dt{font-weight:700;}
+.ye-list .sum dd{font-size:1.2rem; font-weight:700;}
+.ye-list dd.bad{color:var(--bad);}
+.ye-cmp{display:inline-block; margin-left:8px; font-size:.86rem; font-weight:600; color:var(--ink-soft);}
+.ye-cmp.ok{color:var(--ok);} .ye-cmp.bad{color:var(--bad);}
+.ye-two{display:grid; grid-template-columns:1fr 1fr; gap:0 28px;}
+.ye-top{margin:0; padding:0; list-style:none; counter-reset:ye;}
+.ye-top li{counter-increment:ye; display:flex; justify-content:space-between; gap:12px; padding:7px 2px; border-bottom:1px solid var(--line); font-size:.92rem;}
+.ye-top li span{min-width:0; overflow-wrap:anywhere;}
+.ye-top li span::before{content:counter(ye) ". "; color:var(--ink-soft);}
+.ye-top li b{white-space:nowrap; font-variant-numeric:tabular-nums;}
+.ye a{color:var(--teal-dark); font-weight:600; text-decoration:none;}
+.ye a:hover{text-decoration:underline;}
+.ye-hint, .ye-empty{margin:8px 0 0; font-size:.84rem; color:var(--ink-soft);}
+.ye-good{margin:4px 0 0; color:var(--ok); font-weight:600;}
+.ye-more > summary{min-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; font-size:.92rem; color:var(--teal-dark); list-style:none;}
+.ye-more > summary::-webkit-details-marker{display:none;}
+.ye-more > summary::before{content:"▸"; transition:transform .15s;}
+.ye-more[open] > summary::before{transform:rotate(90deg);}
+.ye-table{width:100%; border-collapse:collapse; font-size:.88rem;}
+.ye-table th, .ye-table td{padding:7px 6px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; color:var(--ink);}
+.ye-table th{font-weight:600; color:var(--ink-soft);}
+.ye-table :is(th, td):first-child{text-align:left;}
+.ye-note{margin:10px 0 0; padding:9px 13px; border-radius:8px; background:rgba(201,138,43,.14); color:#7A4E0B; font-size:.88rem; line-height:1.5;}
+html[data-theme="dark"] .ye-note{color:#F0C26B;}
+.ye-note ul{margin:4px 0 0; padding-left:20px;}
+.ye-note a, .ye-link{color:inherit !important; text-decoration:underline !important; font-weight:600;}
+.ye-link{padding:0; border:0; background:none; font:inherit; font-weight:600; cursor:pointer;}
+.ye-close{margin-top:26px; padding-top:16px; border-top:2px solid var(--line);}
+.ye-close p{margin:0 0 12px; font-size:.88rem; color:var(--ink-soft); line-height:1.5;}
+.ye-close .btn{min-height:48px;}
+.ye-msg{max-width:860px; box-sizing:border-box; margin:0 auto 12px; padding:11px 16px; border-radius:8px; background:rgba(46,158,91,.14); color:#17653A; line-height:1.5; overflow-wrap:anywhere;}
+.ye-msg.bad{background:rgba(178,59,59,.13); color:#9A2F2F;}
+html[data-theme="dark"] .ye-msg{color:#6FD39A;} html[data-theme="dark"] .ye-msg.bad{color:#FF9A93;}
+#yePage :is(a, button, summary, select):focus-visible{outline:2px solid var(--fm-blue, var(--teal)); outline-offset:2px;}
+
+@media screen and (max-width:640px){
+  #yeBody .ye{padding:16px 14px;}
+  #yeBody .ye-two{display:block;}
+  #yeBody .ye-cmp{display:block; margin:2px 0 0;}
+  #yeBody .ye-list dd{flex:none; max-width:65%; white-space:normal;}
+  #yeBody .ye-close .btn{width:100%;}
+  #yeBody .ye-note a, #yeBody .ye-link{display:inline-flex; align-items:center; min-height:44px;}
+  #yeBody .ye-table thead{display:none;}
+  #yeBody .ye-table, #yeBody .ye-table tbody, #yeBody .ye-table tr{display:block;}
+  #yeBody .ye-table tr{padding:8px 0; border-bottom:1px solid var(--line);}
+  #yeBody .ye-table td{display:flex; justify-content:space-between; gap:12px; padding:3px 2px; border:0;}
+  #yeBody .ye-table td[data-l]::before{content:attr(data-l); color:var(--ink-soft);}
+  #yeBody .ye-table td[data-l="Devreden"]{justify-content:flex-start;}
+  #yeBody .ye-table td[data-l="Devreden"]::before{margin-right:auto;}
+}
+
+/* ---- Yazdırma: A4 dikey ----
+   #printArea ekranda gizlidir; kurallar @media print dışında ki yearend.js yazdırmadan önce yüksekliği ölçebilsin.
+   Ölçüler pt: ekrandaki yazı boyutu ayarından etkilenmez. --k: tek sayfaya sığdırma oranı (yearend.js). */
+@page{size:A4 portrait; margin:12mm;}
+#printArea .ye{--k:1; --ink:#000; --ink-soft:#444; --line:#bbb; --teal-dark:#000; --ok:#1B7A43; --bad:#B23B3B; max-width:none; margin:0; padding:0; border:0 !important; box-shadow:none !important; background:none !important; color:#000; font-size:calc(10pt * var(--k)); line-height:1.3;}
+#printArea .ye small{font-size:.86em !important;}
+#printArea .ye-head{padding-bottom:.4em;}
+#printArea .ye .ye-head h1{font-size:1.6em;}
+#printArea .ye-state{margin-top:.5em; font-size:.85em; line-height:1.35;}
+#printArea .ye section{margin-top:1.05em;}
+#printArea .ye section h2{margin:0 0 .15em; font-size:1.2em;}
+#printArea .ye h3{margin:.6em 0 .1em; font-size:1em;}
+#printArea .ye-list > div{padding:.3em .1em;}
+#printArea .ye-list .sum dd{font-size:1.2em;}
+#printArea .ye-cmp{font-size:.95em;}
+#printArea .ye-top li{padding:.28em .1em; font-size:1em;}
+#printArea :is(.ye-hint, .ye-empty){margin-top:.4em; font-size:.85em;}
+#printArea .ye-note{margin-top:.5em; padding:.45em .8em; font-size:.92em; line-height:1.35; color:#7A4E0B;}
+#printArea .ye-note ul{margin-top:.15em;}
+#printArea .ye-table{font-size:.92em;}
+#printArea .ye-table :is(th, td){padding:.32em .4em;}
+#printArea .ye-table thead{display:table-header-group;}
+#printArea .ye-plist.new-page{break-before:page; margin-top:0;}
+#printArea :is(.ye-list > div, .ye-top li, .ye-table tr, .ye-note li){break-inside:avoid;}
+#printArea :is(h2, h3){break-after:avoid;}
+@media print{
+  /* Telefon sürümünün #mainScreen kuralı (mobile-pages.css) site.css'teki gizlemeyi ezer */
+  html.mb body.mb-body > *:not(#printArea), html.mb body #mainScreen.mb-screen{display:none !important;}
+  html.mb body.mb-body{min-height:0; padding:0;}
+}

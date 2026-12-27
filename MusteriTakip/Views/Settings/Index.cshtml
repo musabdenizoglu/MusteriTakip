@@ -71,9 +71,8 @@
             <div class="gs-body">
                 @{ var devirDone = Model.ClosedYear >= Model.DevirYear; }
                 <div class="store-row">
-                    <button type="button" class="btn secondary" id="yearEndBtn" disabled="@devirDone" data-info="@Url.Action("YearEndInfo")"
-                            title="@(devirDone ? Model.DevirYear + " devri yapıldı" : Model.DevirYear + " yılını kapat: tablolar yeni yıla sıfırlanır, kalan bakiyeler devir olarak listelenir")">🗓 Sene sonu devri (@Model.DevirYear)</button>
-                    <form method="post" asp-action="YearEnd" id="yearEndForm" hidden></form>
+                    <a class="btn secondary" id="yearEndBtn" asp-controller="YearEnd" asp-action="Index"
+                       title="@(devirDone ? Model.DevirYear + " yılı kapatıldı; raporunu aç" : "Önce yıl sonu raporu açılır; yıl raporun altından kapatılır")">🗓 @(devirDone ? $"Yıl sonu raporu ({Model.DevirYear})" : $"Sene sonu devri ({Model.DevirYear})")</a>
                     <select id="archYear" aria-label="Arşivlenecek yıl">
                         @if (Model.ArchiveYears.Count == 0)
                         {
@@ -95,7 +94,7 @@
                         <form method="post" asp-action="YearEndUndo" class="inline" data-confirm="@Model.ClosedYear sene sonu devri geri alınsın mı? Hiçbir kayıt silinmez; @Model.ClosedYear kayıtları yeniden açık dönemde görünür."><button type="submit" class="btn secondary sm" id="yearEndUndoBtn">↶ Devri geri al</button></form>
                     </div>
                 }
-                <p class="field-hint"><b>Sene sonu devri:</b> yılı kapatır. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıl için sıfırlanır; kalan bakiyeler "@Model.DevirYear yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir. Hiçbir kayıt silinmez, geçmiş yıllar "Yıl" seçimiyle görülür. Basınca önce otomatik yedek alınır.<br>
+                <p class="field-hint"><b>Sene sonu devri:</b> önce yılın raporunu açar; yıl raporun altındaki düğmeyle kapatılır. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıl için sıfırlanır; kalan bakiyeler "@Model.DevirYear yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir. Hiçbir kayıt silinmez, geçmiş yıllar "Yıl" seçimiyle görülür. Kapatırken önce otomatik yedek alınır.<br>
                     <b>Yılı arşivle:</b> seçilen yılın kayıtlarını bir arşiv dosyasına yazar; tablolar sıfırlanmaz, kayıt silinmez.<br>
                     İki işlemde de dosya arşiv klasörüne (program bu bilgisayarda çalışıyorsa burada, sunucudaysa sunucuda) kaydedilir ve yedek e-posta adresine gönderilir. Müşteri şifreleri, giriş bilgileri ve izinleri bu dosyalara yazılmaz.</p>
             </div>
@@ -407,27 +406,6 @@
                 setTimeout(function () { location.href = location.pathname + '?open=store'; }, 600);
             } catch (e) { btn.disabled = false; toast('Arşiv dosyası kaydedilemedi.'); }
         }, 'Arşivle');
-    });
-    // ---------- SENE SONU DEVRİ: iki aşamalı onay ----------
-    $id('yearEndBtn').addEventListener('click', async function () {
-        var btn = this; if (btn.disabled) return;
-        var i = null;
-        try { i = await (await fetch(btn.dataset.info, { credentials: 'same-origin' })).json(); } catch (e) { toast('Bilgi alınamadı.'); return; }
-        if (i.done) { toast(i.year + ' yılının devri zaten yapılmış.'); return; }
-        var y = i.year, ny = y + 1;
-        var msg1 = y + ' yılı kapatılacak. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler ' + ny + ' için sıfırlanır. '
-            + 'Kalan bakiyeler "' + y + ' yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir (' + i.debtors + ' borçlu, ' + i.creditors + ' alacaklı müşteri). '
-            + (i.later ? ny + ' tarihli ' + i.later + ' kayıt açık dönemde kalır. ' : '')
-            + (new Date().getFullYear() === y ? 'DİKKAT: Henüz ' + y + ' bitmedi. Devirden sonra ' + y + ' tarihiyle girilen kayıtlar kapanmış yıla yazılır ve açık dönemde görünmez (devir tutarı yine de güncellenir). En doğrusu devri yılın son işinden sonra yapmaktır. ' : '')
-            + 'Hiçbir kayıt silinmez; geçmiş yıl "Yıl" seçiminden görülür. Devam edilsin mi?';
-        ask(msg1, function () {
-            setTimeout(function () {
-                ask('Son onay: önce otomatik yedek alınacak (arşiv klasörüne kaydedilir ve e-postayla gönderilir), sonra ' + y + ' yılı kapatılacak. "Devri geri al" ile geri alınabilir. Sene sonu devri yapılsın mı?', function () {
-                    btn.disabled = true; toast('Yedek alınıyor, sene sonu devri yapılıyor…');
-                    $id('yearEndForm').submit();
-                }, 'Devri yap');
-            }, 250);
-        }, 'Devam');
     });
     $id('archRestoreBtn').addEventListener('click', function () { $id('archFile').click(); });
     $id('archFile').addEventListener('change', function (e) {

@@ -1,0 +1,15 @@
+@model YearEndPageVm
+@{
+    // Telefon sürümü: masaüstüyle aynı içerik (_Shell); müşteri tablosu telefonda kart görünümüne döner (yearend.css).
+    Layout = "_MobileLayout";
+    ViewData["Title"] = "Yıl Sonu Raporu";
+    ViewData["MbBack"] = Url.Action("Index", "Reports");
+}
+<link rel="stylesheet" href="~/css/yearend.css" asp-append-version="true" />
+<section class="mb-page">
+    <partial name="_Shell" model="Model" />
+</section>
+
+@section Scripts {
+    <script src="~/js/yearend.js" asp-append-version="true"></script>
+}

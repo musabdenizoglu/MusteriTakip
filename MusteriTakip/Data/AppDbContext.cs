@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpenseTag> ExpenseTags => Set<ExpenseTag>();
     public DbSet<AppSetting> Settings => Set<AppSetting>();
+    public DbSet<YearReport> YearReports => Set<YearReport>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -64,6 +65,12 @@ public class AppDbContext : DbContext
         });
 
         b.Entity<ExpenseTag>(e => e.HasIndex(x => x.Name).IsUnique());
+
+        b.Entity<YearReport>(e =>
+        {
+            e.HasKey(x => x.Year);
+            e.Property(x => x.Year).ValueGeneratedNever();
+        });
 
         b.Entity<ActivityLog>(e =>
         {

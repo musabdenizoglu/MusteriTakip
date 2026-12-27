@@ -382,6 +382,16 @@ public class Expense : ISoftDelete
     public DateTime? DeletedAt { get; set; }
 }
 
+/// <summary>Kapatılan yılın Yıl Sonu Raporu, kapanış anındaki haliyle. Devir geri alınırsa silinir.</summary>
+public class YearReport
+{
+    public int Year { get; set; }
+    /// <summary>YearEndVm (JSON).</summary>
+    [Required]
+    public string Json { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}
+
 /// <summary>Hareket kaydı: programa yapılan girişler ve programda yapılan işlemler (Müşteri Yönetimi → Hareket kayıtları).</summary>
 public class ActivityLog
 {

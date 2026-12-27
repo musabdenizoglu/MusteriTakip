@@ -81,6 +81,26 @@ public class BackupService
             foreach (var p in oldPaths) _img.Delete(p);
         }
 
+        // ---- Yıl sonu raporları: tümüyle geri yüklemede yedektekiler gelir (eski yedekte yoksa rapor kayıtlardan hesaplanır) ----
+        if (replaceAll)
+        {
+            _db.YearReports.RemoveRange(await _db.YearReports.ToListAsync());
+            await _db.SaveChangesAsync();
+            if (root.TryGetProperty("settings", out var yst) && yst.ValueKind == JsonValueKind.Object
+                && yst.TryGetProperty("yearReports", out var yrs) && yrs.ValueKind == JsonValueKind.Array)
+                foreach (var g in yrs.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object
+                             && x.TryGetProperty("year", out var yv) && yv.ValueKind == JsonValueKind.Number && yv.TryGetInt32(out _)
+                             && !string.IsNullOrEmpty(Str(x, "json"))).GroupBy(x => x.GetProperty("year").GetInt32()))
+                {
+                    var x = g.First();
+                    _db.YearReports.Add(new YearReport
+                    {
+                        Year = g.Key, Json = Str(x, "json")!,
+                        CreatedAt = x.TryGetProperty("createdAt", out var ca) && ca.ValueKind == JsonValueKind.String && ca.TryGetDateTime(out var cad) ? cad : DateTime.UtcNow
+                    });
+                }
+        }
+
         // ---- Ayarlar ve gider etiketleri ----
         var settings = await _db.Settings.FirstOrDefaultAsync(x => x.Id == 1);
         if (settings == null) { settings = new AppSetting { Id = 1, WatermarkBrand = "ARTE DESIGN" }; _db.Settings.Add(settings); }
@@ -567,7 +587,8 @@ public class BackupService
                 altinFirePayi = settings.AltinFirePayi,
                 shopName = settings.ShopName,
                 expTags = tags,
-                closedYear = settings.ClosedYear
+                closedYear = settings.ClosedYear,
+                yearReports = await _db.YearReports.AsNoTracking().OrderBy(r => r.Year).Select(r => new { year = r.Year, createdAt = r.CreatedAt, json = r.Json }).ToListAsync()
             }
         };
         return JsonSerializer.SerializeToUtf8Bytes(data, new JsonSerializerOptions { WriteIndented = false });

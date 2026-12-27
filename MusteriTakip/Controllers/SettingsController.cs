@@ -349,70 +349,6 @@ public class SettingsController : Controller
         }
     }
 
-    /// <summary>Sene sonu devri onay penceresi için bilgi: kapatılacak yıl, kayıt sayıları, devredecek müşteri sayısı.</summary>
-    [HttpGet]
-    public async Task<IActionResult> YearEndInfo()
-    {
-        var s = await _settings.GetAsync();
-        var year = PeriodService.DevirYear();
-        var end = new DateOnly(year, 12, 31);
-        var cs = await _ledger.LoadCustomersAsync();
-        int debtors = 0, creditors = 0;
-        foreach (var c in cs)
-        {
-            var usd = c.Records.Where(r => r.Date <= end).Sum(r => r.Price ?? 0m) - c.Payments.Where(p => p.Date <= end).Sum(LedgerService.PayUsd);
-            var gold = c.Records.Where(r => r.Date <= end).Sum(LedgerService.RecGoldOut) - c.Payments.Where(p => p.Date <= end).Sum(LedgerService.GoldPaid);
-            if (usd > 0.004m || gold > 0.0004m) debtors++;
-            else if (usd < -0.004m || gold < -0.0004m) creditors++;
-        }
-        var later = cs.Sum(c => c.Records.Count(r => r.Date > end) + c.Payments.Count(p => p.Date > end));
-        return Json(new { year, closed = s.ClosedYear, done = s.ClosedYear >= year, debtors, creditors, later });
-    }
-
-    /// <summary>
-    /// Sene sonu devri: yıl kapatılır. Müşteri sayfalarında sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıla
-    /// sıfırlanır; kalan bakiyeler "2026 yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak görünür (hesaplanır, kayıt silinmez).
-    /// Önce otomatik yedek alınır (müşteri şifresi, giriş bilgileri ve izinleri olmadan): arşiv klasörüne kaydedilir ve e-postayla gönderilir.
-    /// </summary>
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> YearEnd()
-    {
-        var s = await _settings.GetAsync();
-        var year = PeriodService.DevirYear();
-        if (s.ClosedYear >= year) { TempData["Error"] = $"{s.ClosedYear} yılının devri zaten yapılmış."; return Back("store"); }
-        var prev = s.ClosedYear;
-        string name;
-        byte[] json;
-        try
-        {
-            // Her müşterinin son model numaraları saklanır. Devir kodları etkilemez: numaranın yılı siparişin tarihinden gelir
-            await _codes.BackfillCountersAsync();
-            s.PrevClosedYear = prev;
-            s.ClosedYear = year;
-            await _db.SaveChangesAsync();
-            // Otomatik yedek (resimsiz; giriş bilgileri ve izinler hariç). Yedekte kapatılan yıl da yazılıdır.
-            json = await _backup.ExportAsync(includeImages: false, includePortal: false);
-            name = $"musteri-takip-sene-sonu-devri-{year}_{DateTime.Now:yyyyMMdd-HHmmss}.json";
-            await BackupService.SaveToDirAsync(ArchiveDir, name, json);
-        }
-        catch (Exception ex)
-        {
-            // Yedek alınamadıysa devir yapılmaz
-            s.ClosedYear = prev;
-            s.PrevClosedYear = null;
-            await _db.SaveChangesAsync();
-            var inner = ex; while (inner.InnerException != null) inner = inner.InnerException;
-            TempData["Error"] = "Sene sonu devri yapılamadı (yedek alınamadı); hiçbir şey değişmedi. " + inner.Message;
-            return Back("store");
-        }
-        var (_, mailMsg) = await _bkMail.SendFileAsync($"{year} sene sonu devri yedeği", name, json,
-            $"{year} yılı kapatıldı. Bu dosya devir anındaki tam yedektir (resimsiz). Geri yüklemek için zip'i açıp içindeki .json dosyasını Admin Paneli → Arşiv ve Yedekleme → Yedeği yükle ile seçin.");
-        await _act.LogAsync(ActivityCat.Other, $"Sene sonu devri yapıldı: {year} yılı kapatıldı, yedek: {name}");
-        TempData["Ok"] = $"{year} sene sonu devri yapıldı. Tablolar {year + 1} için sıfırlandı; kalan bakiyeler devir satırı olarak listelenir. " +
-                         $"Yedek arşiv klasörüne kaydedildi ({name}). {mailMsg}";
-        return Back("store");
-    }
-
     /// <summary>Son sene sonu devrini geri alır: kapatılan yıl yeniden açık döneme katılır (hiçbir kayıt değişmez).</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> YearEndUndo()
@@ -422,6 +358,7 @@ public class SettingsController : Controller
         // Devirden önce kapalı olan yıl varsa ona dönülür (yoksa hiçbir yıl kapalı kalmaz)
         s.ClosedYear = s.PrevClosedYear < cy ? s.PrevClosedYear : null;
         s.PrevClosedYear = null;
+        _db.YearReports.RemoveRange(await _db.YearReports.Where(r => r.Year == cy).ToListAsync());   // saklanan yıl sonu raporu
         await _db.SaveChangesAsync();
         await _act.LogAsync(ActivityCat.Other, $"Sene sonu devri geri alındı: {cy} yılı yeniden açıldı");
         TempData["Ok"] = $"{cy} sene sonu devri geri alındı; {cy} kayıtları yeniden açık dönemde görünür." +
@@ -636,6 +573,7 @@ public class SettingsController : Controller
         _db.OrderRecords.RemoveRange(await _db.OrderRecords.IgnoreQueryFilters().ToListAsync());
         _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().ToListAsync());
         _db.Expenses.RemoveRange(await _db.Expenses.IgnoreQueryFilters().ToListAsync());
+        _db.YearReports.RemoveRange(await _db.YearReports.ToListAsync());
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
         foreach (var p in imgs) _img.Delete(p);
@@ -655,6 +593,7 @@ public class SettingsController : Controller
         _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().ToListAsync());
         _db.Customers.RemoveRange(await _db.Customers.IgnoreQueryFilters().ToListAsync());
         _db.Expenses.RemoveRange(await _db.Expenses.IgnoreQueryFilters().ToListAsync());
+        _db.YearReports.RemoveRange(await _db.YearReports.ToListAsync());
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
         foreach (var p in imgs) _img.Delete(p);

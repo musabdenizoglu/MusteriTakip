@@ -120,10 +120,10 @@ public class ReportService
         return row;
     }
 
-    static CashRow CashOf(ReportData d, string label, Func<DateOnly, bool> inPer, string kind = "") =>
+    internal static CashRow CashOf(ReportData d, string label, Func<DateOnly, bool> inPer, string kind = "") =>
         Cash(new CashRow { Label = label }, d.AllRecords.Select(x => x.R), d.Pays.Select(x => x.P), d.Expenses, inPer, kind);
 
-    static GoldRow GoldOf(ReportData d, string label, Func<DateOnly, bool> inPer) =>
+    internal static GoldRow GoldOf(ReportData d, string label, Func<DateOnly, bool> inPer) =>
         Gold(new GoldRow { Label = label }, d.AllRecords.Select(x => x.R), d.Pays.Select(x => x.P), inPer);
 
     static Func<DateOnly, bool> MonthOf(int y, int m) => d => d.Year == y && d.Month == m;
@@ -217,7 +217,7 @@ public class ReportService
         return vm;
     }
 
-    static bool AnyIn(ReportData d, Func<DateOnly, bool> inPer) =>
+    internal static bool AnyIn(ReportData d, Func<DateOnly, bool> inPer) =>
         d.AllRecords.Any(x => inPer(x.R.Date)) || d.Pays.Any(x => inPer(x.P.Date)) || d.Expenses.Any(e => inPer(e.Date));
 
     // ---------------- 2) Nakit ----------------
@@ -353,7 +353,7 @@ public class ReportService
     };
 
     /// <summary>Kasa ve Bakiye Kontrolü: tüm kayıtlar, dönemden bağımsız.</summary>
-    static ReconVm Recon(ReportData d)
+    internal static ReconVm Recon(ReportData d)
     {
         var vm = new ReconVm();
         // Kasa ile müşteri bakiyeleri karşılaştırılırken eski borçlar da sayılır (bakiyenin parçasıdır)

@@ -199,6 +199,12 @@ IF COL_LENGTH('Settings', 'AltinFirePayi') IS NULL
 -- Altın kârı: siparişte işçilik payı (milyem)
 IF COL_LENGTH('OrderRecords', 'AltinIscilikMilyem') IS NULL
     ALTER TABLE OrderRecords ADD AltinIscilikMilyem decimal(18,0) NULL;
+-- Yıl Sonu Raporu: kapatılan yılın raporu, kapanış anındaki haliyle
+IF OBJECT_ID('YearReports') IS NULL
+    CREATE TABLE YearReports (
+        Year int NOT NULL CONSTRAINT PK_YearReports PRIMARY KEY,
+        Json nvarchar(max) NOT NULL,
+        CreatedAt datetime2 NOT NULL);
 -- Şifre deneme sınırı: 3 hatalı denemede hesap 15 dakika kilitlenir
 IF COL_LENGTH('Users', 'LoginFails') IS NULL
     ALTER TABLE Users ADD LoginFails int NOT NULL CONSTRAINT DF_Users_LoginFails DEFAULT 0, LoginLockedUntil datetime2 NULL;
