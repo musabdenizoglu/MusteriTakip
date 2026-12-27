@@ -107,7 +107,7 @@ export function create(o) {
     const shPlane = new T.Mesh(new T.PlaneGeometry(SE * 2, SE * 2), shMat);
     shPlane.rotation.x = -Math.PI / 2; shPlane.scale.y = -1; shMat.side = T.DoubleSide; shPlane.visible = false; scene.add(shPlane);
     let shA = 0.5;
-    function setDark(d) { shMat.uniforms.uC.value.set(d ? '#000000' : '#4A3B2A').convertLinearToSRGB(); shA = d ? 0.72 : 0.5; kick(); }
+    function setDark(d) { shMat.uniforms.uC.value.set(d ? '#000000' : '#3A3A3E').convertLinearToSRGB(); shA = d ? 0.72 : 0.5; kick(); }
 
     function floorY() {
         let m = 9; const r = tv;
