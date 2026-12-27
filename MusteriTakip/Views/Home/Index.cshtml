@@ -43,18 +43,17 @@
         </div>
     </div>
     <div class="card activity-card home-recent">
-        @* Başlık şeridi: başlık + (Hızlı Arama etiketi, arama kutusu, görünüm butonu) aynı çerçevede *@
+        @* Başlık şeridi: başlık + (Hızlı Arama etiketi, arama kutusu) aynı çerçevede *@
         <div class="home-recent-head">
             <h2 id="homeRecentTitle">Son Eklenen Kayıtlar</h2>
             <div class="quick-search">
                 <label for="homeRecentSearch">Hızlı Arama</label>
                 <input type="text" id="homeRecentSearch" placeholder="Müşteri, model, kod veya tarih…" title="Virgülle birden fazla arama yapabilirsiniz" value="@Model.Search" autocomplete="off">
-                <button type="button" id="homeRecentModeBtn" class="btn secondary sm">Zaman çizgisi görünümü</button>
             </div>
         </div>
 
-        @* Klasik liste (HTML: buildHomeRecentRow / buildHomeRecentEvRow) — ilk 40 kayıt; aramada hepsi taranır *@
-        <div id="homeRecentList" data-mode="classic">
+        @* Liste (HTML: buildHomeRecentRow / buildHomeRecentEvRow) — ilk 40 kayıt; aramada hepsi taranır *@
+        <div id="homeRecentList">
             @foreach (var it in Model.Recent)
             {
                 var search = (it.CustName + " " + it.Model + " " + it.Kind + " " + it.Code + " " + it.CustCode + " " + Fmt.Date(it.Date) + " " + it.Date.ToString("yyyy-MM-dd") + " " + Fmt.EditSearch(it.EditedAt)).ToLower(Fmt.Tr);
@@ -104,44 +103,6 @@
             }
         </div>
 
-        @* Zaman çizgisi (HTML: renderHomeRecentListTimeline) — tarihe göre, ay başlıklarıyla *@
-        <template id="homeTimelineTpl">
-            <ol class="tl-list">
-                @{ var lastMonth = ""; var tl = Model.Recent.OrderByDescending(i => i.Date).ThenByDescending(i => i.CreatedAt).Take(60); }
-                @foreach (var it in tl)
-                {
-                    var mo = it.Date.ToString("yyyy-MM");
-                    if (mo != lastMonth)
-                    {
-                        lastMonth = mo;
-                        <li class="tl-month">@Fmt.Month(it.Date.Year, it.Date.Month)</li>
-                    }
-                    var search = (it.CustName + " " + it.Model + " " + it.Code + " " + it.Kind + " " + (it.Ev == "exp" ? "gider " : it.Ev == "pay" ? "ödeme " : "") + Fmt.Date(it.Date) + " " + it.Date.ToString("yyyy-MM-dd") + " " + Fmt.EditSearch(it.EditedAt)).ToLower(Fmt.Tr);
-                    var href = it.Ev == "exp" ? Url.Action("Index", "Expenses") : it.Ev == "pay" ? $"{detailsUrl}/{it.CustomerId}?tab=cari" : $"{detailsUrl}/{it.CustomerId}";
-                    <li class="tl-item @it.Ev" data-s="@search" data-rec="@(it.Ev == "rec" ? it.RecordId : null)" data-href="@href">
-                        <i class="tl-dot"></i>
-                        @if (it.Ev == "rec")
-                        {
-                            <div class="tl-body"><b>@(string.IsNullOrEmpty(it.Model) ? "—" : it.Model)</b>@if (it.Kind != "")
-                                {<text> </text><span class="tl-tag">@it.Kind</span>}<small><span class="tl-cust" title="Müşteri sayfasını aç" data-href="@detailsUrl/@it.CustomerId">@it.CustName</span> ·@Fmt.Date(it.Date)@(it.Code != "" ? " · " + it.Code : "")</small></div>
-                            <span class="tl-amt">@it.TlAmt</span>
-                        }
-                        else if (it.Ev == "exp")
-                        {
-                            <div class="tl-body"><b>Gider</b> <span class="tl-tag exp">@it.TlTag</span><small>@(it.Model != it.CustName ? it.Model + " · " : "")@Fmt.Date(it.Date)</small></div>
-                            <span class="tl-amt exp">@it.TlAmt@if (it.TlAmtSub != null)
-                                {<small class="tl-amt-sub">@it.TlAmtSub</small>}</span>
-                        }
-                        else
-                        {
-                            <div class="tl-body"><b>Ödeme</b> <span class="tl-tag pay">@it.TlTag</span><small><span class="tl-cust" title="Müşteri hesap hareketlerini aç" data-href="@detailsUrl/@(it.CustomerId)?tab=cari">@it.CustName</span> ·@Fmt.Date(it.Date)</small></div>
-                            <span class="tl-amt pay">@it.TlAmt@if (it.TlAmtSub != null)
-                                {<small class="tl-amt-sub">@it.TlAmtSub</small>}</span>
-                        }
-                    </li>
-                }
-            </ol>
-        </template>
         <div class="empty-note" id="homeRecentEmptyNote" style="@(Model.Recent.Count == 0 ? "" : "display:none;")"></div>
     </div>
 </div>
@@ -151,43 +112,28 @@
 
 @section Scripts {
     <script>
-        // Ana sayfa listesi: klasik liste ⇄ zaman çizgisi, anlık arama, satıra tıklayınca ilgili sayfa
+        // Ana sayfa listesi: anlık arama, satıra tıklayınca ilgili sayfa
         (function () {
-            var list = document.getElementById('homeRecentList'), tpl = document.getElementById('homeTimelineTpl');
-            var btn = document.getElementById('homeRecentModeBtn'), title = document.getElementById('homeRecentTitle');
+            var list = document.getElementById('homeRecentList');
             var inp = document.getElementById('homeRecentSearch'), empty = document.getElementById('homeRecentEmptyNote');
-            var classicHtml = list.innerHTML, timelineHtml = tpl.innerHTML;
-            function mode() { try { return localStorage.getItem('mt_home_recent') === 'timeline' ? 'timeline' : 'classic'; } catch (e) { return 'classic'; } }
             // Türkçe küçük harfe çevirir; Türkçe karakterler korunur ("sms" yazınca "ŞMS" bulunmaz)
             function norm(t) { return String(t || '').toLocaleLowerCase('tr-TR'); }
             function terms() { return norm(inp.value).split(',').map(function (s) { return s.trim(); }).filter(Boolean); }
             function render() {
-                var m = mode(), q = terms();
-                title.textContent = m === 'classic' ? 'Son Eklenen Kayıtlar' : 'Zaman Çizgisi';
-                btn.textContent = m === 'classic' ? 'Zaman çizgisi görünümü' : 'Klasik liste görünümü';
-                list.innerHTML = m === 'classic' ? classicHtml : timelineHtml;
+                var q = terms();
                 var rows = list.querySelectorAll('[data-s]'), shown = 0;
                 rows.forEach(function (r) {
-                    var ok = q.length ? q.every(function (t) { return norm(r.dataset.s).indexOf(t) >= 0; }) : (m === 'timeline' || shown < 40);
+                    var ok = q.length ? q.every(function (t) { return norm(r.dataset.s).indexOf(t) >= 0; }) : shown < 40;
                     mtHide(r, !ok); if (ok) shown++;
                 });
-                if (m === 'timeline') {
-                    // boş kalan ay başlıklarını gizle
-                    list.querySelectorAll('.tl-month').forEach(function (h) {
-                        var n = h.nextElementSibling, any = false;
-                        while (n && !n.classList.contains('tl-month')) { if (!n.hidden) any = true; n = n.nextElementSibling; }
-                        mtHide(h, !any);
-                    });
-                }
-                // Arama sonucu boş → "Sonuç bulunamadı"; hiç kayıt yoksa asıl mesaj. İki görünümde de
-                // liste boşken tablo gizlenir, bilgilendirme mesajı kartın ortasında durur.
+                // Arama sonucu boş → "Sonuç bulunamadı"; hiç kayıt yoksa asıl mesaj. Liste
+                // boşken tablo gizlenir, bilgilendirme mesajı kartın ortasında durur.
                 var nf = q.length > 0 && rows.length > 0 && !shown;
                 var none = nf || !rows.length;
                 mtHide(list, none);
                 mtEmptyNf('homeRecentEmptyNote', nf);
                 empty.style.display = none ? 'block' : 'none';
             }
-            btn.addEventListener('click', function () { try { localStorage.setItem('mt_home_recent', mode() === 'classic' ? 'timeline' : 'classic'); } catch (e) { } render(); });
             inp.addEventListener('input', render);
             list.addEventListener('click', function (e) {
                 if (e.target.closest('.thumb.clickable, .note-info')) return; // resim büyütme / not

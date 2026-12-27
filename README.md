@@ -104,7 +104,7 @@ Bu uygulamadan alınan yedek de aynı biçimdedir.
 - Genel Kasa bakiyesi = tahsilat − gider ($). Gider $ = gider ₺ ÷ kur.
 
 ## Sayfalar
-Ana Sayfa (bu ay özeti, alacaklar, zaman çizgisi) · Yeni Sipariş · Müşteri Kaydı · Müşteriler ·
+Ana Sayfa (bu ay özeti, alacaklar, son eklenen kayıtlar) · Yeni Sipariş · Müşteri Kaydı · Müşteriler ·
 Müşteri sayfası (sipariş geçmişi, hesap hareketleri, WhatsApp özeti, ekstre/PDF) · Genel Kasa (filtre, Excel'e aktar) ·
 Giderler · Raporlar (tek dönem seçimi; Özet, Nakit ($), Altın (gr), Kontrol sekmeleri; Excel) · Ayarlar · Çöp Kutusu · Yedekleme.
 

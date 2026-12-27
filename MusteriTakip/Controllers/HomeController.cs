@@ -42,18 +42,6 @@ public class HomeController : Controller
         var kasa = LedgerService.Kasa(customers, expenses, per);
         var rests = customers.Select(c => (c, rest: LedgerService.CustomerTotals(c).Rest)).ToList();
 
-        var timeline = LedgerService.Movements(customers, null).Where(m => per.Contains(m.Date)).ToList();
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var terms = q.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(t => t.ToLower(Fmt.Tr)).ToList();
-            timeline = timeline.Where(m => terms.Any(t =>
-                m.CustomerName.ToLower(Fmt.Tr).Contains(t) ||
-                m.Description.ToLower(Fmt.Tr).Contains(t) ||
-                (m.Code ?? "").ToLower(Fmt.Tr).Contains(t) ||
-                Fmt.Date(m.Date).Contains(t))).ToList();
-        }
-
         var vm = new DashboardVm
         {
             MonthTitle = Fmt.Month(today.Year, today.Month),
@@ -67,7 +55,6 @@ public class HomeController : Controller
             CustomerCount = customers.Count,
             DebtorCount = rests.Count(x => x.rest > 0.004m),
             TopDebtors = rests.Where(x => x.rest > 0.004m).OrderByDescending(x => x.rest).Take(5).ToList(),
-            Timeline = timeline.Take(200).ToList(),
             Search = q,
             Recent = BuildRecent(customers, expenses).Where(i => per.Contains(i.Date)).ToList(),
             OpenYear = per.Active ? per.OpenYear : null
@@ -95,7 +82,7 @@ public class HomeController : Controller
                     SortAt = r.UpdatedAt is { } u && u > r.CreatedAt ? u : r.CreatedAt,
                     Image = r.ImagePath, Note = r.Note, EditNote = r.EditNote, Code = r.Code ?? "", CustCode = cc, Model = r.Model,
                     Kind = kind, KindCls = Ui.RecKindCls(r),
-                    TlTag = kind, TlAmt = Fmt.Usd(r.Price)
+                    TlAmt = Fmt.Usd(r.Price)
                 });
             }
             foreach (var p in c.Payments)
@@ -107,7 +94,6 @@ public class HomeController : Controller
                     Ev = "pay", CustomerId = c.Id, CustName = c.Name, Date = p.Date, CreatedAt = p.CreatedAt,
                     Code = Ui.PayCode(p, c), CodeCls = Ui.PayCls(p), CustCode = cc, Model = Ui.PayMain(p),
                     Kind = "Ödeme", Badge = Ui.PayBadge(p),
-                    TlTag = Ui.IsHurda(p) ? "Hurda" : p.PayType switch { OdemeTuru.Gram => "Has", OdemeTuru.Tl => "Nakit-₺", _ => "Nakit-$" },
                     TlAmt = isGr ? "+" + Fmt.Gr(p.Gram) : "+" + Fmt.Usd(p.Amount),
                     TlAmtSub = isGr ? Fmt.Usd(p.Amount) : (p.PayType == OdemeTuru.Tl && (p.Tl ?? 0) > 0 ? Fmt.Tl(p.Tl) : null)
                 });
@@ -121,7 +107,7 @@ public class HomeController : Controller
             {
                 Ev = "exp", CustName = label, Date = x.Date, CreatedAt = x.CreatedAt,
                 Model = string.IsNullOrWhiteSpace(x.Note) ? label : x.Note!.Trim(), Kind = "Gider", Badge = "−",
-                TlTag = label, TlAmt = "−" + (u != null ? Fmt.Usd(u) : Fmt.Tl(x.Amount)), TlAmtSub = u != null ? Fmt.Tl(x.Amount) : null
+                TlAmt = "−" + (u != null ? Fmt.Usd(u) : Fmt.Tl(x.Amount)), TlAmtSub = u != null ? Fmt.Tl(x.Amount) : null
             });
         }
         foreach (var i in items) if (i.SortAt == default) i.SortAt = i.CreatedAt;

@@ -2065,10 +2065,6 @@ html body .rd-list .rd-price dd,html body .rd-list .rd-profit dd,html body .rd-l
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .rd-list .rd-price dd{color:#d6ac57;} :root:not([data-theme="light"]) .rd-list .rd-profit dd{color:#4cc38a;} :root:not([data-theme="light"]) .rd-list .rd-cost dd{color:#fff;} :root:not([data-theme="light"]) .rd-list .rd-loss dd{color:#ff7b6b;}}
 :root[data-theme="dark"] .rd-list .rd-price dd{color:#d6ac57;} :root[data-theme="dark"] .rd-list .rd-profit dd{color:#4cc38a;} :root[data-theme="dark"] .rd-list .rd-cost dd{color:#fff;} :root[data-theme="dark"] .rd-list .rd-loss dd{color:#ff7b6b;}
 
-/* Zaman çizgisi: müşteri adı tıklanınca müşteri sayfası açılır */
-#homeRecentList .tl-cust{cursor:pointer;}
-#homeRecentList .tl-cust:hover{color:var(--teal);text-decoration:underline;}
-
 /* ==== rdHeadCss ==== */
 html body .rd-head{margin:0 34px 14px 0;}
 html body .rd-head h2{margin:0 0 4px !important;font-size:1.15rem;}
@@ -3395,22 +3391,6 @@ html[data-skin="kurumsal"]:not([data-theme="dark"]) body #fmSide, html[data-skin
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body input:not([type=checkbox]):not([type=radio]), html[data-skin="kurumsal"]:not([data-theme="dark"]) body textarea, html[data-skin="kurumsal"]:not([data-theme="dark"]) body select{background-color:#F6F9FC;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body .card, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .kasa-sum-card, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .modal, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .modal-card{background:#E9EFF7 !important;}
 
-/* ==== tlTimelineCss ==== */
-#homeRecentList .tl-list{list-style:none; margin:6px 0 0 8px; padding:0 0 0 16px; border-left:2px solid var(--line);}
-#homeRecentList .tl-month{position:relative; padding:14px 0 4px; font-size:.78rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft);}
-#homeRecentList .tl-item{position:relative; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:9px 12px 9px 14px; margin:2px 0; border-radius:10px; cursor:pointer; transition:background .15s;}
-#homeRecentList .tl-item:hover{background:color-mix(in srgb,var(--teal) 9%,transparent);}
-#homeRecentList .tl-dot{position:absolute; left:-25px; top:50%; width:12px; height:12px; margin-top:-6px; border-radius:50%; background:var(--teal); box-shadow:0 0 0 4px var(--panel);}
-#homeRecentList .tl-item.pay .tl-dot{background:#1e8a5e;}
-#homeRecentList .tl-body{min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px;}
-#homeRecentList .tl-body b{font-size:.95rem; color:var(--ink);}
-#homeRecentList .tl-body small{flex-basis:100%; color:var(--ink-soft); font-size:.78rem;}
-#homeRecentList .tl-tag{font-size:.72rem; font-weight:700; padding:1px 8px; border-radius:99px; background:color-mix(in srgb,var(--teal) 14%,transparent); color:var(--teal-dark);}
-#homeRecentList .tl-tag.pay{background:rgba(30,138,94,.14); color:#1e8a5e;}
-#homeRecentList .tl-amt{font-weight:800; font-variant-numeric:tabular-nums; color:var(--ink); white-space:nowrap;}
-#homeRecentList .tl-amt.pay{color:#1e8a5e;}
-#homeRecentList .tl-empty{padding:24px; text-align:center; color:var(--ink-soft);}
-
 /* ==== kurumsalDStyleCss ==== */
 /* Konsept D: yuvarlak köşeli, soluk kesik çizgili kart çerçevesi */
 /* Bütün kartlar: kesik çizgi (açık mod) */
@@ -3421,11 +3401,10 @@ html[data-skin="kurumsal"]:not([data-theme="dark"]) body #activeCustBox{padding:
 /* Konsept D fiyat yazısı: Georgia, kalın, sakin koyu ton */
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body{--font-num:Georgia,'Palatino Linotype',serif;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body #monthCard .m-stat b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .kasa-stat .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .amt-wrap > span:first-child, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-usd, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-tl,
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body #homeRecentList .tl-amt, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .st-sum b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cl-bal, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .bal-badge, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #custBalanceBlock .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .profit-chip b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .month-table td.n, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .m-val,
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body .st-sum b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cl-bal, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .bal-badge, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #custBalanceBlock .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .profit-chip b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .month-table td.n, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .m-val,
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .pc-in .profit-sub, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cust-insight .ci-c b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #activeCustBox .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .amt-tl, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .exp-amt span{
   font-family:var(--font-num) !important; font-weight:700 !important; font-variant-numeric:tabular-nums;}
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body #monthCard .m-stat b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #homeRecentList .tl-amt:not(.pay), html[data-skin="kurumsal"]:not([data-theme="dark"]) body .st-sum b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cust-insight .ci-c b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-usd{color:var(--ink) !important;}
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body #homeRecentList .tl-amt.pay{color:#1e8a5e !important;}
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body #monthCard .m-stat b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .st-sum b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cust-insight .ci-c b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-usd{color:var(--ink) !important;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body #recordsList .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .records .price-col .price{color:var(--ink) !important;}
 
 /* ==== kurumsalDBtnCss ==== */
@@ -3443,7 +3422,6 @@ html[data-skin="kurumsal"]:not([data-theme="dark"]) body #resetEntriesBtn, html[
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body #resetEntriesBtn:hover, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #resetAllBtn:hover{background:var(--danger) !important; color:#fff !important; filter:none;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(.btn, .qa, .save-record):hover{filter:brightness(.97); box-shadow:0 6px 20px rgba(0,0,0,.22) !important;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body .qa{display:inline-flex; align-items:center; gap:8px;}
-#homeRecentModeBtn{display:block; width:auto !important; margin:0 0 10px auto !important;}
 
 .rec-row > .hsel-cell{align-self:center; flex:0 0 auto; padding-right:6px;}
 #recSelBar{margin-bottom:6px;}
@@ -3593,7 +3571,6 @@ html body #expenseList .hist-row > .exp-note-col, html body #expenseList .hist-r
 html body .home-recent .quick-search{display:flex; flex-wrap:wrap; align-items:center; column-gap:12px; row-gap:6px;}
   html body .home-recent .quick-search > label{flex:0 0 100%; margin:0 !important;}
   html body .home-recent .quick-search > input#homeRecentSearch{flex:0 1 340px; width:340px; max-width:100%; min-width:0; margin:0 !important;}
-  html body .home-recent .quick-search > #homeRecentModeBtn{margin:0 0 0 auto !important; align-self:center !important; height:41px !important; position:static !important; transform:none !important;}
 
 /* ==== kasaSearchNarrow ==== */
 html body #panelKasa .kasa-filter-row .quick-search{flex:0 1 340px !important; width:340px; max-width:100%;}
@@ -3981,10 +3958,6 @@ html body #kasaList .hist-row > .hist-amount{min-width:0}
 }
 
 /* ==== homeEvCss ==== */
-#homeRecentList .tl-item.exp .tl-dot{background:#c0392b;}
-#homeRecentList .tl-tag.exp{background:rgba(192,57,43,.14); color:#d0625a;}
-#homeRecentList .tl-amt.exp{color:#d0625a;}
-html body #homeRecentList .tl-amt.exp{color:#d0625a !important;}
 html body #homeRecentList .ev-row .thumb{display:flex; align-items:center; justify-content:center; background:none !important; overflow:visible !important;}
 html body #homeRecentList .ev-ic{flex:0 0 34px; width:34px !important; min-width:34px; height:34px !important; aspect-ratio:1/1; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.8rem; color:#fff; background:#4cc38a; box-shadow:0 3px 8px rgba(0,0,0,.18);}
 html body #homeRecentList .ev-ic.ev-exp{background:#c0392b; font-size:1.1rem;}
@@ -4055,18 +4028,6 @@ html[data-theme="dark"] .k-eur{--k:#F28AC0;}
 /* ==== fmNarrowFix ==== */
 /* Kurumsal üst bar parçaları (menü düğmesi, yedek etiketi, kullanıcı menüsü) sadece geniş ekranda ve Kurumsal temada kullanılır */
 @media (max-width:900px){ html body #fmBurger, html body .fm-icons, html body #fmSide{display:none !important;} }
-
-/* ==== tlAmtSubCss ==== */
-#homeRecentList .tl-amt{display:flex; flex-direction:column; align-items:flex-end; line-height:1.2;}
-#homeRecentList .tl-amt .tl-amt-sub{font-size:.72rem; font-weight:600; color:var(--ink-soft) !important; margin-top:1px;}
-
-/* ==== tlPriceColor ==== */
-/* Zaman çizgisi: sipariş (Kalıp/Altın) ve gider tutarları kasa hareketlerindeki sipariş tutarıyla aynı renk (temaya göre) */
-html:not(.zz) body #homeRecentList .tl-item .tl-amt:not(.pay){color:#8a5710 !important;}
-html[data-theme="dark"]:not(.zz) body #homeRecentList .tl-item .tl-amt:not(.pay){color:var(--amber) !important;}
-html[data-skin="kurumsal"]:not([data-theme="dark"]):not(.zz) body #homeRecentList .tl-item .tl-amt:not(.pay){color:#0072bc !important;}
-html[data-skin="kurumsal"][data-theme="dark"]:not(.zz) body #homeRecentList .tl-item .tl-amt:not(.pay){color:#2f8fd6 !important;}
-html:not(.zz) body #homeRecentList .tl-item .tl-amt:not(.pay) .tl-amt-sub{color:var(--ink-soft) !important;}
 
 /* ---------- Yeni Sipariş: müşteri seçme penceresi (#pickCustModal) ---------- */
 html:not(.zz) body #pickCustModal .confirm-card{overflow:visible !important; max-height:none;}
@@ -4249,19 +4210,16 @@ html body input.sw-in:disabled + i.sw-ui{opacity:.5}
 html body #pmGoldClose .gc-chk{gap:10px}
 /* Altın borcuna sayılsın tiki: biraz daha büyük */
 html body #pmGoldClose .gc-chk input#dnGoldChk{width:19px !important;height:19px !important;min-height:0 !important;cursor:pointer}
-/* Ana sayfa "Son Eklenen Kayıtlar" şeridi: başlık solda, Hızlı Arama etiketi + kutu + görünüm butonu aynı çerçevenin içinde */
+/* Ana sayfa "Son Eklenen Kayıtlar" şeridi: başlık solda, Hızlı Arama etiketi + kutu aynı çerçevenin içinde */
 html body .home-recent > .home-recent-head{display:flex !important; align-items:center; flex-wrap:wrap; column-gap:16px; row-gap:6px; box-sizing:border-box}
 html body .home-recent > .home-recent-head > h2{margin:0 !important; padding:0 !important; border:0 !important; font-size:1.22rem !important; font-weight:800 !important; white-space:nowrap}
 html body .home-recent > .home-recent-head > .quick-search{flex:1 1 auto; display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:10px; margin:0 !important; min-width:0}
 html body .home-recent > .home-recent-head > .quick-search > label{flex:0 0 auto !important; margin:0 !important; white-space:nowrap}
 html body .home-recent > .home-recent-head > .quick-search > input#homeRecentSearch{flex:0 1 340px !important; width:340px; min-width:120px !important; margin:0 !important}
-html body .home-recent > .home-recent-head > .quick-search > #homeRecentModeBtn{display:inline-flex !important; align-items:center; margin:0 !important; height:38px !important; white-space:nowrap; flex:0 0 auto;
-  background:var(--fm-blue, #0072BC) !important; background-image:none !important; border:1px solid var(--fm-blue, #0072BC) !important; color:#fff !important}
-html body .home-recent > .home-recent-head > .quick-search > #homeRecentModeBtn:hover{background:var(--fm-blue-d, #005A96) !important; border-color:var(--fm-blue-d, #005A96) !important; color:#fff !important}
 @media (max-width:700px){ html body .home-recent > .home-recent-head > .quick-search{flex-wrap:wrap !important} }
 /* Klasik tablo kapalıyken şerit, sağ üstteki küçült/aç butonunun altına girmesin */
 html:not([data-tbl="klasik"]) body .home-recent > .home-recent-head{padding-right:40px !important}
-/* Başlık solda; Hızlı Arama ve görünüm butonu şeridin sağında */
+/* Başlık solda; Hızlı Arama şeridin sağında */
 html body .home-recent > .home-recent-head > .quick-search{flex:0 1 auto !important; margin-left:auto !important}
 
 /* ===== Sene sonu devri: yıl seçimi ve devir satırları ===== */

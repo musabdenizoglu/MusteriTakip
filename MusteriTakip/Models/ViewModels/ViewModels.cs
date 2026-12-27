@@ -215,7 +215,6 @@ public class DashboardVm
     public int CustomerCount { get; set; }
     public int DebtorCount { get; set; }
     public List<(Customer c, decimal rest)> TopDebtors { get; set; } = new();
-    public List<Movement> Timeline { get; set; } = new();
     public string? Search { get; set; }
     /// <summary>Ana sayfa "Son Eklenen Kayıtlar" (sipariş + ödeme + gider, en yeni üstte).</summary>
     public List<RecentItem> Recent { get; set; } = new();
@@ -248,8 +247,7 @@ public class RecentItem
     public string Kind { get; set; } = "";
     public string KindCls { get; set; } = "";
     public string Badge { get; set; } = "";
-    // Zaman çizgisi görünümü
-    public string TlTag { get; set; } = "";
+    // Telefon görünümündeki tutar ve altındaki ikinci tutar
     public string TlAmt { get; set; } = "";
     public string? TlAmtSub { get; set; }
 }
