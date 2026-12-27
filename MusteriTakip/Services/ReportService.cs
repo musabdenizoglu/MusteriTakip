@@ -18,18 +18,16 @@ public class ReportData
     public List<(Customer C, Payment P)> Pays { get; init; } = new();
     /// <summary>Kayıt olan yıllar (en yeni üstte; bu yıl her zaman var).</summary>
     public List<int> Years { get; init; } = new();
-    /// <summary>Kayıt olan aylar ("yyyy-MM", en yeni üstte).</summary>
-    public List<string> MonthKeys { get; init; } = new();
 }
 
 /// <summary>
-/// Raporlar sayfasının bütün hesapları. Kurallar tek yerde:
-/// Kâr = Ciro − Maliyet (maliyet: LedgerService.RecordCost — Altın: mum + gümüş + altın $ + sipariş masrafları;
-/// Kalıp: mum + gümüş + sipariş masrafları; çizim ücreti maliyet değildir, kârda kalır);
-/// altın kârı (gr) dolar kârından ayrı gösterilir (LedgerService.GoldProfit — siparişteki satış/gerçek milyem farkı; dolara çevrilmez,
-/// hurda alımları ve nakitle altın borcu kapatma dahil değildir);
-/// eski borç kayıtları ciroya, sipariş sayısına ve kâra dahil edilmez; tahsilat kasaya giren nakittir (LedgerService.PayCash);
+/// Raporlar sayfasının bütün hesapları. Tek kaydın değeri her zaman LedgerService'ten gelir; burada yalnız toplanır:
+/// Kâr = Ciro − Maliyet (LedgerService.RecordCost; çizim ücreti maliyet değildir, kârda kalır);
+/// altın kârı (gr) dolar kârından ayrıdır ve dolara çevrilmez (LedgerService.GoldProfit — işçilik milyeminden doğar);
+/// eski borç kayıtları ciroya, sipariş sayısına ve kâra girmez, kalan bakiyeye ve altın çıkışına girer;
+/// tahsilat kasaya giren nakittir (PayCash), altın borcuna sayılan kısmı PayCash − PayUsd;
 /// gider dolar karşılığıyla alınır (kuru girilmemiş gider 0 $ sayılır ve uyarı gösterilir).
+/// Alacaklar her zaman bugünkü bakiyedir, seçilen dönemden etkilenmez.
 /// Veri yalnız okunur. SQLite decimal toplamayı sunucuda yapamadığı ve maliyet C# kodunda hesaplandığı için
 /// gruplama, tek seferde yüklenen veri üzerinde bellekte yapılır.
 /// </summary>
@@ -52,7 +50,7 @@ public class ReportService
     {
         var all = cs.SelectMany(c => c.Records.Select(r => (c, r))).ToList();
         var pays = cs.SelectMany(c => c.Payments.Select(p => (c, p))).ToList();
-        var dates = all.Select(x => x.r.Date).Concat(pays.Select(x => x.p.Date)).Concat(ex.Select(e => e.Date)).ToList();
+        var dates = all.Select(x => x.r.Date).Concat(pays.Select(x => x.p.Date)).Concat(ex.Select(e => e.Date));
         return new ReportData
         {
             Customers = cs,
@@ -60,300 +58,243 @@ public class ReportService
             AllRecords = all,
             Orders = all.Where(x => !x.r.IsDebt).ToList(),
             Pays = pays,
-            Years = dates.Select(d => d.Year).Append(Dates.Today.Year).Distinct().OrderByDescending(y => y).ToList(),
-            MonthKeys = dates.Select(Key).Distinct().OrderByDescending(k => k, StringComparer.Ordinal).ToList()
+            Years = dates.Select(d => d.Year).Append(Dates.Today.Year).Distinct().OrderByDescending(y => y).ToList()
         };
     }
 
     // ---------------- Ortak hesaplar ----------------
 
-    public static decimal Cost(OrderRecord r) => LedgerService.RecordCost(r) ?? 0m;
-    public static decimal Profit(OrderRecord r) => (r.Price ?? 0m) - Cost(r);
-    /// <summary>Altın kârı (gr): eski borç kayıtlarında 0.</summary>
-    public static decimal GoldProfit(OrderRecord r) => LedgerService.GoldProfit(r);
-    public static decimal Gider(Expense e) => LedgerService.ExpenseUsd(e) ?? 0m;
-    public static string Key(DateOnly d) => d.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    static readonly StringComparer ByName = StringComparer.Create(Fmt.Tr, false);
 
-    public static (int y, int m)? ParseKey(string? k) =>
-        k is { Length: 7 } && int.TryParse(k[..4], out var y) && int.TryParse(k[5..], out var m) && m is >= 1 and <= 12 ? (y, m) : null;
-
-    public static string KeyLabel(string k) => ParseKey(k) is { } p ? Fmt.Month(p.y, p.m) : k;
-
-    public static string PrevKey(string k)
-    {
-        var p = ParseKey(k)!.Value;
-        return Key(new DateOnly(p.y, p.m, 1).AddMonths(-1));
-    }
-
-    public static string Pct(decimal? v) => v is not { } x ? "—" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.Abs(x).ToString("#,##0.0", Fmt.Tr) + "%";
-    public static string Signed(decimal v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Fmt.Usd(Math.Abs(v));
-
+    static decimal Cost(OrderRecord r) => LedgerService.RecordCost(r) ?? 0m;
+    static decimal Gider(Expense e) => LedgerService.ExpenseUsd(e) ?? 0m;
     static int Days(DateOnly d) => Math.Max(0, Dates.Today.DayNumber - d.DayNumber);
 
-    int YearOr(int? y, ReportData d) => y is { } v && d.Years.Contains(v) ? v : Dates.Today.Year;
+    public static string Pct(decimal? v) => v is not { } x ? "—" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.Abs(x).ToString("#,##0.0", Fmt.Tr) + "%";
+    public static string Money(decimal v, string unit) => unit == "gr" ? Fmt.Gr(v) : unit == "tl" ? Fmt.Tl(v) : Fmt.Usd(v);
+    public static string Signed(decimal v, string unit = "usd") => (v > 0 ? "+" : v < 0 ? "−" : "") + Money(Math.Abs(v), unit);
 
-    /// <summary>En büyük n kalem + "Diğer" (yalnız artı değerler); renkler sırayla cat-1…, Diğer gri.</summary>
-    public static List<RepSlice> TopN(IEnumerable<RepSlice> items, int n)
+    static bool KindOk(OrderRecord r, string kind) => kind == "" || r.Kind == (kind == "altin" ? IslemTuru.Altin : IslemTuru.Kalip);
+
+    /// <summary>Verilen kayıtların nakit toplamları. Sipariş türü süzgeci yalnız sipariş kaynaklı değerleri etkiler.</summary>
+    static T Cash<T>(T row, IEnumerable<OrderRecord> recs, IEnumerable<Payment> pays, IEnumerable<Expense> exps, Func<DateOnly, bool> inPer, string kind = "") where T : CashRow
     {
-        var pos = items.Where(x => x.Value > 0.004m).OrderByDescending(x => x.Value).ToList();
-        var total = pos.Sum(x => x.Value);
-        var list = pos.Count > n + 1 ? pos.Take(n).ToList() : pos;
-        if (pos.Count > n + 1)
-            list.Add(new RepSlice { Name = "Diğer", Value = pos.Skip(n).Sum(x => x.Value), Count = pos.Skip(n).Sum(x => x.Count), Color = "cat-other" });
-        for (var i = 0; i < list.Count; i++)
+        foreach (var r in recs)
         {
-            if (list[i].Color != "cat-other") list[i].Color = "cat-" + (i % 7 + 1);
-            list[i].Pct = total > 0 ? list[i].Value / total * 100m : 0m;
+            if (r.IsDebt || !inPer(r.Date) || !KindOk(r, kind)) continue;
+            row.Orders++; row.Ciro += r.Price ?? 0m; row.Cost += Cost(r);
         }
-        return list;
+        foreach (var p in pays)
+        {
+            if (!inPer(p.Date)) continue;
+            var cash = LedgerService.PayCash(p);
+            row.Tahsilat += cash; row.ToGold += cash - LedgerService.PayUsd(p);
+        }
+        foreach (var e in exps)
+        {
+            if (!inPer(e.Date)) continue;
+            row.Gider += Gider(e);
+            if (!(e.Rate > 0)) row.MissingRate++;
+        }
+        return row;
     }
 
-    T Base<T>(T vm, ReportData d, int year) where T : RepCardVm
+    static T Gold<T>(T row, IEnumerable<OrderRecord> recs, IEnumerable<Payment> pays, Func<DateOnly, bool> inPer) where T : GoldRow
     {
-        vm.Years = d.Years;
-        vm.Year = year;
+        foreach (var r in recs)
+        {
+            if (!inPer(r.Date)) continue;
+            var g = LedgerService.RecGoldOut(r);
+            row.Out += g;
+            if (r.IsDebt) row.OutDebt += g;
+            row.Profit += LedgerService.GoldProfit(r);
+        }
+        foreach (var p in pays)
+        {
+            if (!inPer(p.Date)) continue;
+            var g = LedgerService.GoldPaid(p);
+            if (p.PayType != OdemeTuru.Gram) row.CashEq += g;
+            else if (Ui.IsHurda(p)) row.Hurda += g;
+            else row.Has += g;
+        }
+        return row;
+    }
+
+    static CashRow CashOf(ReportData d, string label, Func<DateOnly, bool> inPer, string kind = "") =>
+        Cash(new CashRow { Label = label }, d.AllRecords.Select(x => x.R), d.Pays.Select(x => x.P), d.Expenses, inPer, kind);
+
+    static GoldRow GoldOf(ReportData d, string label, Func<DateOnly, bool> inPer) =>
+        Gold(new GoldRow { Label = label }, d.AllRecords.Select(x => x.R), d.Pays.Select(x => x.P), inPer);
+
+    static Func<DateOnly, bool> MonthOf(int y, int m) => d => d.Year == y && d.Month == m;
+
+    /// <summary>Bugünkü bakiye ve son ödeme bilgisi (tüm kayıtlardan).</summary>
+    static BalanceRow Balance(Customer c)
+    {
+        var t = LedgerService.CustomerTotals(c);
+        DateOnly? lastPay = c.Payments.Count > 0 ? c.Payments.Max(p => p.Date) : null;
+        var since = lastPay ?? (c.Records.Count > 0 ? c.Records.Min(r => r.Date) : Dates.Today);
+        return new BalanceRow { Id = c.Id, Name = c.Name, Rest = Math.Round(t.Rest, 2), GoldRest = Math.Round(t.GoldRest, 3), LastPay = lastPay, Days = Days(since) };
+    }
+
+    static ReceivableVm Receivable(IEnumerable<BalanceRow> all, bool gold)
+    {
+        var rows = all.Select(b => (b.Id, b.Name, Value: gold ? b.GoldRest : b.Rest, Debt: gold ? b.GoldDebtor : b.UsdDebtor, Credit: gold ? b.GoldCreditor : b.UsdCreditor)).ToList();
+        var debt = rows.Where(x => x.Debt).OrderByDescending(x => x.Value).ThenBy(x => x.Name, ByName).ToList();
+        var cred = rows.Where(x => x.Credit).ToList();
+        return new ReceivableVm
+        {
+            Unit = gold ? "gr" : "usd",
+            Total = debt.Sum(x => x.Value), Count = debt.Count,
+            Credit = -cred.Sum(x => x.Value), CreditCount = cred.Count,
+            Top = debt.Take(5).Select(x => (x.Id, x.Name, x.Value)).ToList()
+        };
+    }
+
+    // ---------------- Seçim ----------------
+
+    /// <summary>Adresteki seçimi çözer; hiçbir şey seçilmediyse bu ay.</summary>
+    public async Task<RepState> StateAsync(RepQuery q)
+    {
+        var d = await DataAsync();
+        var today = Dates.Today;
+        var year = q.Year is >= 2000 and <= 2100 ? q.Year.Value : today.Year;
+        var month = q.Month == "all" ? 0
+            : int.TryParse(q.Month, NumberStyles.None, CultureInfo.InvariantCulture, out var m) && m is >= 1 and <= 12 ? m
+            : q.Year != null && string.IsNullOrEmpty(q.Month) ? 0 : today.Month;
+        return new RepState
+        {
+            Per = RepPeriod.Create(year, month, today),
+            Years = d.Years.Append(year).Distinct().OrderByDescending(y => y).ToList(),
+            Tab = RepState.Tabs.Any(t => t.Key == q.Tab) ? q.Tab! : "ozet",
+            Kind = q.Kind is "altin" or "kalip" ? q.Kind : "",
+            Unit = q.Unit == "tl" ? "tl" : "usd",
+            Days = q.Days is 30 or 90 ? q.Days.Value : 60
+        };
+    }
+
+    public async Task<ReportsPageVm> PageAsync(RepQuery q)
+    {
+        var s = await StateAsync(q);
+        var d = await DataAsync();
+        var vm = new ReportsPageVm { S = s };
+        switch (s.Tab)
+        {
+            case "nakit": vm.Cash = CashTab(d, s); break;
+            case "altin": vm.Gold = GoldTab(d, s); break;
+            case "kontrol": vm.Control = ControlTab(d, s.Days); break;
+            default: vm.Summary = SummaryTab(d, s); break;
+        }
         return vm;
     }
 
-    // ---------------- Yıl — aylık özet ----------------
+    // ---------------- 1) Özet ----------------
 
-    public async Task<MonthlyCardVm> MonthlyAsync(int? year)
+    static SummaryVm SummaryTab(ReportData d, RepState s)
     {
-        var d = await DataAsync();
-        var y = YearOr(year, d);
-        var recs = d.AllRecords.Where(x => x.R.Date.Year == y).ToList();
-        var pays = d.Pays.Where(x => x.P.Date.Year == y).Select(x => x.P).ToList();
-        var exps = d.Expenses.Where(e => e.Date.Year == y).ToList();
-        var months = Enumerable.Range(1, 12).Select(m =>
+        var per = s.Per;
+        var bal = d.Customers.Select(Balance).ToList();
+        var vm = new SummaryVm
         {
-            var ord = recs.Where(x => x.R.Date.Month == m && !x.R.IsDebt).Select(x => x.R).ToList();
-            return new MonthRow
-            {
-                Month = m,
-                Jobs = ord.Count,
-                Ciro = ord.Sum(r => r.Price ?? 0m),
-                Cost = ord.Sum(Cost),
-                Tahsilat = pays.Where(p => p.Date.Month == m).Sum(LedgerService.PayCash),
-                GiderUsd = exps.Where(e => e.Date.Month == m).Sum(Gider),
-                GoldOut = recs.Where(x => x.R.Date.Month == m).Sum(x => LedgerService.RecGoldOut(x.R)),
-                GoldIn = pays.Where(p => p.Date.Month == m).Sum(LedgerService.GoldPaid),
-                GoldProfit = ord.Sum(GoldProfit)
-            };
-        }).ToList();
-        var vm = Base(new MonthlyCardVm { Months = months }, d, y);
-        vm.MissingRate = exps.Count(e => !(e.Rate > 0));
+            Cash = CashOf(d, per.Label, per.Contains),
+            Gold = GoldOf(d, per.Label, per.Contains),
+            Usd = Receivable(bal, false),
+            Gr = Receivable(bal, true),
+            Issues = Recon(d).Issues,
+            Empty = !AnyIn(d, per.Contains),
+            HasFuture = per.Partial && AnyIn(d, x => x > per.CmpTo && x <= per.To)
+        };
+        if (per.NotStarted) return vm;
+        bool InCur(DateOnly x) => x >= per.From && x <= per.CmpTo;
+        bool InPrev(DateOnly x) => x >= per.PrevFrom && x <= per.PrevTo;
+        var c = CashOf(d, "", InCur); var cp = CashOf(d, "", InPrev);
+        var g = GoldOf(d, "", InCur); var gp = GoldOf(d, "", InPrev);
+        vm.Profit = new PeriodRow { Label = "Kâr", Cur = c.Profit, Prev = cp.Profit };
+        vm.Tahsilat = new PeriodRow { Label = "Tahsilat", Cur = c.Tahsilat, Prev = cp.Tahsilat };
+        vm.GoldProfit = new PeriodRow { Label = "Altın kârı", Cur = g.Profit, Prev = gp.Profit, Unit = "gr" };
+        vm.Has = new PeriodRow { Label = "Gelen has", Cur = g.Has, Prev = gp.Has, Unit = "gr" };
+        vm.Hurda = new PeriodRow { Label = "Gelen hurda", Cur = g.Hurda, Prev = gp.Hurda, Unit = "gr" };
         return vm;
     }
 
-    // ---------------- Kâr raporu ----------------
+    static bool AnyIn(ReportData d, Func<DateOnly, bool> inPer) =>
+        d.AllRecords.Any(x => inPer(x.R.Date)) || d.Pays.Any(x => inPer(x.P.Date)) || d.Expenses.Any(e => inPer(e.Date));
 
-    public async Task<ProfitCardVm> ProfitAsync(int? year, string? kind)
+    // ---------------- 2) Nakit ----------------
+
+    static CashVm CashTab(ReportData d, RepState s)
     {
-        var d = await DataAsync();
-        var y = YearOr(year, d);
-        var k = kind is "Altın" or "Kalıp" ? kind : "";
-        var ord = d.Orders.Where(x => x.R.Date.Year == y && (k == "" || Fmt.KindText(x.R.Kind) == k)).Select(x => x.R).ToList();
-        var months = Enumerable.Range(1, 12).Select(m =>
+        var per = s.Per; var y = per.Year;
+        var rows = d.Customers.Select(c =>
+            Cash(new CashCustRow { Id = c.Id, Label = c.Name, Bal = Balance(c) }, c.Records, c.Payments, Array.Empty<Expense>(), per.Contains, s.Kind)).ToList();
+        return new CashVm
         {
-            var o = ord.Where(r => r.Date.Month == m).ToList();
-            return new MonthRow { Month = m, Jobs = o.Count, Ciro = o.Sum(r => r.Price ?? 0m), Cost = o.Sum(Cost), GoldProfit = o.Sum(GoldProfit) };
-        }).ToList();
-        var split = k != "" ? new List<NameValue>() : ord.GroupBy(r => r.Kind)
-            .Select(g => new NameValue { Name = Fmt.KindText(g.Key) is { Length: > 0 } t ? t : "Diğer", Value = g.Sum(r => r.Price ?? 0m), Extra = g.Sum(Profit), GoldProfit = g.Sum(GoldProfit), Count = g.Count() })
-            .OrderByDescending(x => x.Value).ToList();
-        return Base(new ProfitCardVm { Kind = k, Months = months, KindSplit = split }, d, y);
+            Total = CashOf(d, per.Label, per.Contains, s.Kind),
+            Months = Enumerable.Range(1, 12).Select(m => CashOf(d, Fmt.Month(y, m), MonthOf(y, m), s.Kind)).ToList(),
+            YearTotal = CashOf(d, "Toplam", x => x.Year == y, s.Kind),
+            // Dönemde hareketi olmayan ama bugün borcu (ya da fazla ödemesi) olan müşteri de listede kalır
+            Customers = rows.Where(r => r.Orders > 0 || r.Tahsilat != 0 || r.Bal.UsdDebtor || r.Bal.UsdCreditor)
+                .OrderByDescending(r => r.Ciro).ThenByDescending(r => r.Bal.Rest).ThenBy(r => r.Label, ByName).ToList(),
+            Receivable = Receivable(rows.Select(r => r.Bal), false),
+            Kinds = s.Kind != "" ? new() : d.Orders.Where(x => per.Contains(x.R.Date)).GroupBy(x => x.R.Kind)
+                .Select(g => Cash(new CashRow { Label = Fmt.KindText(g.Key) is { Length: > 0 } t ? t : "Diğer" }, g.Select(x => x.R), Array.Empty<Payment>(), Array.Empty<Expense>(), _ => true))
+                .OrderByDescending(r => r.Ciro).ToList(),
+            Exp = ExpenseTypes(d, per, s.Unit),
+            Compare = per.NotStarted ? null : Compare(d, per, s.Kind),
+            Years = d.Years.OrderBy(v => v).Select(v => CashOf(d, v.ToString(), x => x.Year == v, s.Kind)).Where(r => r.Orders > 0).ToList(),
+            Empty = !d.Orders.Any(x => per.Contains(x.R.Date)) && !d.Pays.Any(x => per.Contains(x.P.Date) && LedgerService.PayCash(x.P) != 0) && !d.Expenses.Any(e => per.Contains(e.Date))
+        };
     }
 
-    // ---------------- Gider türleri ----------------
-
-    public async Task<ExpenseTypesCardVm> ExpenseTypesAsync(int? year, string? unit)
+    static ExpenseTypesVm ExpenseTypes(ReportData d, RepPeriod per, string unit)
     {
-        var d = await DataAsync();
-        var y = YearOr(year, d);
-        var u = unit == "tl" ? "tl" : "usd";
-        var exps = d.Expenses.Where(e => e.Date.Year == y).ToList();
-        decimal V(Expense e) => u == "tl" ? e.Amount : Gider(e);
-        var tags = exps.GroupBy(LedgerService.ExpenseLabel)
-            .Select(g => new NameValue { Name = g.Key, Value = g.Sum(Gider), Extra = g.Sum(e => e.Amount), Count = g.Count() })
-            .OrderByDescending(x => u == "tl" ? x.Extra : x.Value).ToList();
-        // Grafik: 7'den fazla tür varsa en büyük 6 tür + Diğer
-        var names = tags.Select(t => t.Name).ToList();
+        var tl = unit == "tl";
+        decimal V(Expense e) => tl ? e.Amount : Gider(e);
+        // Grafik ve renkler yılın tamamına göre: 7'den fazla tür varsa en büyük 6 tür + Diğer
+        var year = d.Expenses.Where(e => e.Date.Year == per.Year).ToList();
+        var names = year.GroupBy(LedgerService.ExpenseLabel).OrderByDescending(g => g.Sum(V)).Select(g => g.Key).ToList();
         var shown = names.Count > 7 ? names.Take(6).ToList() : names;
-        var series = shown.Select((n, i) => new RepSeries
+        RepSeries Series(string n, string color, Func<Expense, bool> f) =>
+            new() { Name = n, Color = color, Data = Enumerable.Range(1, 12).Select(m => year.Where(e => e.Date.Month == m && f(e)).Sum(V)).ToList() };
+        var series = shown.Select((n, i) => Series(n, "cat-" + (i + 1), e => LedgerService.ExpenseLabel(e) == n)).ToList();
+        if (names.Count > shown.Count) series.Add(Series("Diğer türler", "cat-other", e => !shown.Contains(LedgerService.ExpenseLabel(e))));
+        return new ExpenseTypesVm
         {
-            Name = n,
-            Color = "cat-" + (i % 7 + 1),
-            Data = Enumerable.Range(1, 12).Select(m => exps.Where(e => e.Date.Month == m && LedgerService.ExpenseLabel(e) == n).Sum(V)).ToList()
-        }).ToList();
-        if (names.Count > 7)
+            Series = series,
+            Tags = year.Where(e => per.Contains(e.Date)).GroupBy(LedgerService.ExpenseLabel)
+                .Select(g => new ExpTag { Name = g.Key, Usd = g.Sum(Gider), Tl = g.Sum(e => e.Amount), Count = g.Count(), Color = shown.IndexOf(g.Key) is >= 0 and var i ? "cat-" + (i + 1) : "cat-other" })
+                .OrderByDescending(t => tl ? t.Tl : t.Usd).ThenBy(t => t.Name, ByName).ToList()
+        };
+    }
+
+    static PeriodCompareVm Compare(ReportData d, RepPeriod per, string kind)
+    {
+        bool InCur(DateOnly x) => x >= per.From && x <= per.CmpTo;
+        bool InPrev(DateOnly x) => x >= per.PrevFrom && x <= per.PrevTo;
+        var C = CashOf(d, per.CmpLabel, InCur, kind); var P = CashOf(d, per.PrevLabel, InPrev, kind);
+        var vm = new PeriodCompareVm
         {
-            var rest = names.Skip(6).ToHashSet();
-            series.Add(new RepSeries
+            MissingRate = C.MissingRate + P.MissingRate,
+            Rows = new()
             {
-                Name = "Diğer",
-                Color = "cat-other",
-                Data = Enumerable.Range(1, 12).Select(m => exps.Where(e => e.Date.Month == m && rest.Contains(LedgerService.ExpenseLabel(e))).Sum(V)).ToList()
-            });
-        }
-        var vm = Base(new ExpenseTypesCardVm { Unit = u, Tags = tags, Series = series }, d, y);
-        vm.MissingRate = exps.Count(e => !(e.Rate > 0));
-        return vm;
-    }
-
-    // ---------------- En çok iş yapılan müşteriler ----------------
-
-    public async Task<TopCustomersCardVm> TopAsync(int? year)
-    {
-        var d = await DataAsync();
-        var y = YearOr(year, d);
-        var items = d.Orders.Where(x => x.R.Date.Year == y).GroupBy(x => x.C.Id)
-            .Select(g => new NameValue
-            {
-                Id = g.Key,
-                Name = g.First().C.Name,
-                Value = g.Sum(x => x.R.Price ?? 0m),
-                Extra = g.Sum(x => Profit(x.R)),
-                GoldProfit = g.Sum(x => GoldProfit(x.R)),
-                Count = g.Count()
-            })
-            .OrderByDescending(x => x.Value).Take(10).ToList();
-        return Base(new TopCustomersCardVm { Items = items }, d, y);
-    }
-
-    // ---------------- Müşteri bazlı kârlılık ----------------
-
-    public async Task<CustProfitCardVm> CustProfitAsync(int? year)
-    {
-        var d = await DataAsync();
-        var y = YearOr(year, d);
-        var rows = d.Orders.Where(x => x.R.Date.Year == y).GroupBy(x => x.C.Id)
-            .Select(g => new CustProfitRow
-            {
-                Id = g.Key,
-                Name = g.First().C.Name,
-                Orders = g.Count(),
-                Ciro = g.Sum(x => x.R.Price ?? 0m),
-                Cost = g.Sum(x => Cost(x.R)),
-                GoldProfit = g.Sum(x => GoldProfit(x.R))
-            })
-            .OrderByDescending(r => r.Profit).ThenBy(r => r.Name, StringComparer.Create(Fmt.Tr, false)).ToList();
-        return Base(new CustProfitCardVm { Rows = rows }, d, y);
-    }
-
-    // ---------------- Dağılım ----------------
-
-    public async Task<DistributionCardVm> DistributionAsync(int? year)
-    {
-        var d = await DataAsync();
-        var y = YearOr(year, d);
-        var cust = d.Orders.Where(x => x.R.Date.Year == y).GroupBy(x => x.C.Id)
-            .Select(g => new RepSlice { Name = g.First().C.Name, Value = g.Sum(x => x.R.Price ?? 0m), Count = g.Count(), CustomerId = g.Key }).ToList();
-        var exps = d.Expenses.Where(e => e.Date.Year == y).ToList();
-        var ex = exps.GroupBy(LedgerService.ExpenseLabel)
-            .Select(g => new RepSlice { Name = g.Key, Value = g.Sum(Gider), Count = g.Count(), ExpYear = y }).ToList();
-        var vm = Base(new DistributionCardVm
-        {
-            Customers = TopN(cust, 5),
-            CustomersTotal = cust.Where(x => x.Value > 0).Sum(x => x.Value),
-            Expenses = TopN(ex, 5),
-            ExpensesTotal = ex.Where(x => x.Value > 0).Sum(x => x.Value)
-        }, d, y);
-        vm.MissingRate = exps.Count(e => !(e.Rate > 0));
-        return vm;
-    }
-
-    // ---------------- Yıllara göre ciro ve kâr ----------------
-
-    public async Task<YearsCardVm> YearsAsync()
-    {
-        var d = await DataAsync();
-        var rows = d.Years.OrderBy(y => y).Select(y =>
-        {
-            var o = d.Orders.Where(x => x.R.Date.Year == y).Select(x => x.R).ToList();
-            return new YearRow { Year = y, Orders = o.Count, Ciro = o.Sum(r => r.Price ?? 0m), Cost = o.Sum(Cost), GoldProfit = o.Sum(GoldProfit) };
-        }).ToList();
-        return Base(new YearsCardVm { Rows = rows }, d, Dates.Today.Year);
-    }
-
-    // ---------------- Açık bakiyeler ----------------
-
-    public async Task<OpenBalancesCardVm> OpenBalancesAsync()
-    {
-        var d = await DataAsync();
-        var rows = new List<OpenBalanceRow>();
-        foreach (var c in d.Customers)
-        {
-            var t = LedgerService.CustomerTotals(c);
-            var rest = Math.Round(t.Rest, 2);
-            var gold = Math.Round(t.GoldRest, 3);
-            if (rest <= 0.005m && gold <= 0.0005m) continue;
-            DateOnly? lastPay = c.Payments.Count > 0 ? c.Payments.Max(p => p.Date) : null;
-            var since = lastPay ?? (c.Records.Count > 0 ? c.Records.Min(r => r.Date) : Dates.Today);
-            rows.Add(new OpenBalanceRow { Id = c.Id, Name = c.Name, Rest = rest, GoldRest = gold, LastPay = lastPay, Days = Days(since) });
-        }
-        rows = rows.OrderByDescending(r => r.Rest).ThenByDescending(r => r.GoldRest).ToList();
-        return Base(new OpenBalancesCardVm { Rows = rows }, d, Dates.Today.Year);
-    }
-
-    // ---------------- Uzun süredir sipariş vermeyenler ----------------
-
-    public async Task<InactiveCardVm> InactiveAsync(int? days)
-    {
-        var d = await DataAsync();
-        var lim = days is 30 or 90 ? days.Value : 60;
-        var rows = d.Orders.GroupBy(x => x.C.Id)
-            .Select(g =>
-            {
-                var c = g.First().C;
-                var last = g.Max(x => x.R.Date);
-                return new InactiveRow { Id = c.Id, Name = c.Name, LastOrder = last, Days = Days(last), Orders = g.Count(), Rest = LedgerService.CustomerTotals(c).Rest };
-            })
-            .Where(r => r.Days > lim)
-            .OrderByDescending(r => r.Days).ThenBy(r => r.Name, StringComparer.Create(Fmt.Tr, false)).ToList();
-        return Base(new InactiveCardVm { Days = lim, Rows = rows }, d, Dates.Today.Year);
-    }
-
-    // ---------------- Dönem karşılaştırması ----------------
-
-    public async Task<PeriodCardVm> PeriodAsync(string? month)
-    {
-        var d = await DataAsync();
-        var vm = Base(new PeriodCardVm { Keys = d.MonthKeys }, d, Dates.Today.Year);
-        if (d.MonthKeys.Count == 0) return vm;
-        var cur = month != null && d.MonthKeys.Contains(month) ? month : d.MonthKeys[0];
-        var prev = PrevKey(cur);
-        vm.Cur = cur; vm.Prev = prev; vm.CurLabel = KeyLabel(cur); vm.PrevLabel = KeyLabel(prev);
-
-        (decimal ciro, decimal tah, decimal gider, Dictionary<int, (string n, decimal v)> cust) Agg(string k)
-        {
-            var o = d.Orders.Where(x => Key(x.R.Date) == k).ToList();
-            var cust = o.GroupBy(x => x.C.Id).ToDictionary(g => g.Key, g => (g.First().C.Name, g.Sum(x => x.R.Price ?? 0m)));
-            return (o.Sum(x => x.R.Price ?? 0m),
-                d.Pays.Where(x => Key(x.P.Date) == k).Sum(x => LedgerService.PayCash(x.P)),
-                d.Expenses.Where(e => Key(e.Date) == k).Sum(Gider),
-                cust);
-        }
-        var C = Agg(cur); var P = Agg(prev);
-        vm.MissingRate = d.Expenses.Count(e => (Key(e.Date) == cur || Key(e.Date) == prev) && !(e.Rate > 0));
-        vm.Rows = new()
-        {
-            new PeriodRow { Label = "Ciro", Prev = P.ciro, Cur = C.ciro },
-            new PeriodRow { Label = "Tahsilat", Prev = P.tah, Cur = C.tah },
-            new PeriodRow { Label = "Gider", Prev = P.gider, Cur = C.gider, Dir = -1 },
-            new PeriodRow { Label = "Net (Tahsilat − Gider)", Prev = P.tah - P.gider, Cur = C.tah - C.gider }
+                new PeriodRow { Label = "Ciro", Prev = P.Ciro, Cur = C.Ciro },
+                new PeriodRow { Label = "Tahsilat", Prev = P.Tahsilat, Cur = C.Tahsilat },
+                new PeriodRow { Label = "Gider", Prev = P.Gider, Cur = C.Gider, Dir = -1 },
+                new PeriodRow { Label = "Net (Tahsilat − Gider)", Prev = P.Net, Cur = C.Net }
+            }
         };
         foreach (var r in vm.Rows.Where(r => r.Big))
-            vm.Notes.Add($"{r.Label} {vm.PrevLabel} dönemine göre {Fmt.Usd(Math.Abs(r.Diff))} {(r.Diff > 0 ? "arttı" : "azaldı")} ({(r.Pct != null ? Pct(r.Pct) : "önceki ay 0")}) — {(r.Good == true ? "olumlu" : "dikkat gerektiriyor")}.");
+            vm.Notes.Add($"{r.Label} {per.PrevLabel} dönemine göre {Fmt.Usd(Math.Abs(r.Diff))} {(r.Diff > 0 ? "arttı" : "azaldı")} ({(r.Pct != null ? Pct(r.Pct) : "önceki dönem 0")}) — {(r.Good == true ? "olumlu" : "dikkat gerektiriyor")}.");
 
-        // Köprü: önceki ay cirosu → farka en çok etki eden 5 müşteri → Diğer müşteriler → seçilen ay cirosu
-        var deltas = C.cust.Keys.Union(P.cust.Keys)
-            .Select(id => (id, n: C.cust.TryGetValue(id, out var a) ? a.n : P.cust[id].n, dv: (C.cust.TryGetValue(id, out var c1) ? c1.v : 0m) - (P.cust.TryGetValue(id, out var p1) ? p1.v : 0m)))
+        // Köprü: önceki dönem cirosu → farka en çok etki eden 5 müşteri → Diğer müşteriler → seçilen dönem cirosu
+        var deltas = d.Orders.Where(x => KindOk(x.R, kind) && (InCur(x.R.Date) || InPrev(x.R.Date))).GroupBy(x => x.C.Id)
+            .Select(g => (id: g.Key, n: g.First().C.Name, dv: g.Sum(x => InCur(x.R.Date) ? x.R.Price ?? 0m : -(x.R.Price ?? 0m))))
             .Where(x => Math.Abs(x.dv) > 0.004m)
             .OrderByDescending(x => Math.Abs(x.dv)).ToList();
         if (deltas.Count > 0)
         {
-            var run = P.ciro;
-            vm.Bridge.Add(new BridgeStep { Name = vm.PrevLabel + " cirosu", From = 0, To = P.ciro, Value = P.ciro });
+            var run = P.Ciro;
+            vm.Bridge.Add(new BridgeStep { Name = per.PrevLabel + " cirosu", From = 0, To = P.Ciro, Value = P.Ciro });
             void Step(string n, decimal dv, int? id)
             {
                 var a = run; run += dv;
@@ -361,21 +302,56 @@ public class ReportService
             }
             foreach (var x in deltas.Take(5)) Step(x.n, x.dv, x.id);
             if (deltas.Count > 5) Step("Diğer müşteriler", deltas.Skip(5).Sum(x => x.dv), null);
-            vm.Bridge.Add(new BridgeStep { Name = vm.CurLabel + " cirosu", From = 0, To = C.ciro, Value = C.ciro });
-            vm.BridgeMismatch = Math.Abs(run - C.ciro) > 0.01m;
+            vm.Bridge.Add(new BridgeStep { Name = per.CmpLabel + " cirosu", From = 0, To = C.Ciro, Value = C.Ciro });
+            vm.BridgeMismatch = Math.Abs(run - C.Ciro) > 0.01m;
             var ix = 0;
             foreach (var x in deltas.Take(3)) vm.Notes.Add($"Ciro farkı — {++ix}. etki: {x.n}, {Signed(x.dv)}.");
         }
-        if (vm.Notes.Count == 0) vm.Notes.Add($"{vm.CurLabel} ile {vm.PrevLabel} arasında önemli bir fark yok.");
+        if (vm.Notes.Count == 0) vm.Notes.Add($"{per.CmpLabel} ile {per.PrevLabel} arasında önemli bir fark yok.");
         return vm;
     }
 
-    // ---------------- Kasa ve bakiye kontrolü ----------------
+    // ---------------- 3) Altın ----------------
 
-    public async Task<ReconCardVm> ReconAsync()
+    static GoldVm GoldTab(ReportData d, RepState s)
     {
-        var d = await DataAsync();
-        var vm = Base(new ReconCardVm(), d, Dates.Today.Year);
+        var per = s.Per; var y = per.Year;
+        var rows = d.Customers.Select(c => Gold(new GoldCustRow { Id = c.Id, Label = c.Name, Bal = Balance(c) }, c.Records, c.Payments, per.Contains)).ToList();
+        return new GoldVm
+        {
+            Total = GoldOf(d, per.Label, per.Contains),
+            Months = Enumerable.Range(1, 12).Select(m => GoldOf(d, Fmt.Month(y, m), MonthOf(y, m))).ToList(),
+            YearTotal = GoldOf(d, "Toplam", x => x.Year == y),
+            Customers = rows.Where(r => r.Any || r.Bal.GoldDebtor || r.Bal.GoldCreditor)
+                .OrderByDescending(r => r.Out).ThenByDescending(r => r.Bal.GoldRest).ThenBy(r => r.Label, ByName).ToList(),
+            Receivable = Receivable(rows.Select(r => r.Bal), true),
+            Years = d.Years.OrderBy(v => v).Select(v => GoldOf(d, v.ToString(), x => x.Year == v)).Where(r => r.Any).ToList()
+        };
+    }
+
+    // ---------------- 4) Kontrol ----------------
+
+    static ControlVm ControlTab(ReportData d, int days) => new()
+    {
+        Recon = Recon(d),
+        Days = days,
+        Inactive = d.Orders.GroupBy(x => x.C.Id)
+            .Select(g =>
+            {
+                var c = g.First().C;
+                var last = g.Max(x => x.R.Date);
+                return new InactiveRow { Id = c.Id, Name = c.Name, LastOrder = last, Days = Days(last), Orders = g.Count(), Rest = LedgerService.CustomerTotals(c).Rest };
+            })
+            .Where(r => r.Days > days)
+            .OrderByDescending(r => r.Days).ThenBy(r => r.Name, ByName).ToList(),
+        Debtors = d.Customers.Select(Balance).Where(b => b.UsdDebtor || b.GoldDebtor)
+            .OrderByDescending(b => b.Days).ThenByDescending(b => b.Rest).ThenBy(b => b.Name, ByName).ToList()
+    };
+
+    /// <summary>Kasa ve Bakiye Kontrolü: tüm kayıtlar, dönemden bağımsız.</summary>
+    static ReconVm Recon(ReportData d)
+    {
+        var vm = new ReconVm();
         // Kasa ile müşteri bakiyeleri karşılaştırılırken eski borçlar da sayılır (bakiyenin parçasıdır)
         vm.CiroAll = d.AllRecords.Sum(x => x.R.Price ?? 0m);
         vm.TahsilatCash = d.Pays.Sum(x => LedgerService.PayCash(x.P));
@@ -398,105 +374,16 @@ public class ReportService
             if (c.Records.Count == 0 && c.Payments.Count > 0) noRec.Add(c.Name);
         }
         var noRate = d.Expenses.Where(e => !(e.Rate > 0)).OrderByDescending(e => e.Date).Select(e => $"{LedgerService.ExpenseLabel(e)} ({Fmt.Date(e.Date)})").ToList();
-        vm.MissingRate = noRate.Count;
         vm.Checks = new()
         {
             new() { Title = "Alacaklı müşteri (fazla ödeme)", Items = credits, Hint = "Ödemesi borcundan fazla; iade ya da yeni siparişe mahsup edilebilir." },
             new() { Title = "45 günden uzun süredir hareketi olmayan borçlu", Items = stale, Hint = "Hatırlatma mesajı göndermeyi düşünün." },
-            new() { Title = "Olası mükerrer ödeme (aynı gün, aynı tutar)", Items = dups, Hint = "İki kez girilmiş olabilir; kontrol edin." },
-            new() { Title = "Tutarı 0 ya da boş ödeme", Items = zero, Hint = "Eksik girilmiş kayıt olabilir." },
+            new() { IsError = true, Title = "Olası mükerrer ödeme (aynı gün, aynı tutar)", Items = dups, Hint = "İki kez girilmiş olabilir; kontrol edin." },
+            new() { IsError = true, Title = "Tutarı 0 ya da boş ödeme", Items = zero, Hint = "Eksik girilmiş kayıt olabilir." },
             new() { Title = "Siparişi olmayıp sadece ödemesi olan müşteri", Items = noRec, Hint = "Önceki dönemden devir ya da hatalı müşteri seçimi olabilir." },
-            new() { Title = "Dolar karşılığı eksik gider", Items = noRate, Hint = "Raporlarda bu giderler 0 $ sayılıyor; Giderler sayfasından kuru girin." }
+            new() { IsError = true, Title = "Dolar karşılığı eksik gider", Items = noRate, Hint = "Raporlarda bu giderler 0 $ sayılıyor; Giderler sayfasından kuru girin." }
         };
         return vm;
-    }
-
-    // ---------------- Aylık / yıllık rapor ----------------
-
-    public async Task<BreakdownCardVm> BreakdownAsync(string name, int? year, string? month, string? value)
-    {
-        var d = await DataAsync();
-        var vm = new BreakdownCardVm(name == "monthrep" ? "monthrep" : "yearrep");
-        vm.Value = BreakdownCardVm.Values.Any(v => v.Key == value) ? value! : "ciro";
-        Func<DateOnly, bool> inPer;
-        int expYear;
-        if (vm.IsMonth)
-        {
-            vm.MonthKeys = d.MonthKeys;
-            var today = Key(Dates.Today);
-            vm.Month = month != null && ParseKey(month) != null ? month : (d.MonthKeys.Contains(today) || d.MonthKeys.Count == 0 ? today : d.MonthKeys[0]);
-            if (!vm.MonthKeys.Contains(vm.Month)) vm.MonthKeys = vm.MonthKeys.Append(vm.Month).OrderByDescending(k => k, StringComparer.Ordinal).ToList();
-            var m = vm.Month;
-            inPer = dt => Key(dt) == m;
-            vm.PeriodLabel = KeyLabel(m);
-            expYear = ParseKey(m)!.Value.y;
-            Base(vm, d, expYear);
-        }
-        else
-        {
-            var y = YearOr(year, d);
-            inPer = dt => dt.Year == y;
-            vm.PeriodLabel = y.ToString();
-            expYear = y;
-            Base(vm, d, y);
-        }
-
-        List<RepSlice> items;
-        switch (vm.Value)
-        {
-            case "odeme":
-                items = d.Pays.Where(x => inPer(x.P.Date)).GroupBy(x => x.C.Id)
-                    .Select(g => new RepSlice { Name = g.First().C.Name, CustomerId = g.Key, Value = g.Sum(x => LedgerService.PayCash(x.P)), Extra = g.Sum(x => LedgerService.GoldPaid(x.P)), Count = g.Count() })
-                    .Where(x => x.Value != 0 || x.Extra != 0).ToList();
-                break;
-            case "kar":
-                items = d.Orders.Where(x => inPer(x.R.Date)).GroupBy(x => x.C.Id)
-                    .Select(g => new RepSlice { Name = g.First().C.Name, CustomerId = g.Key, Value = g.Sum(x => Profit(x.R)), Extra = g.Sum(x => GoldProfit(x.R)), Count = g.Count() }).ToList();
-                break;
-            case "gider":
-                var exps = d.Expenses.Where(e => inPer(e.Date)).ToList();
-                vm.MissingRate = exps.Count(e => !(e.Rate > 0));
-                items = exps.GroupBy(LedgerService.ExpenseLabel)
-                    .Select(g => new RepSlice { Name = g.Key, ExpYear = expYear, Value = g.Sum(Gider), Extra = g.Sum(e => e.Amount), Count = g.Count() }).ToList();
-                break;
-            default:
-                items = d.Orders.Where(x => inPer(x.R.Date)).GroupBy(x => x.C.Id)
-                    .Select(g => new RepSlice { Name = g.First().C.Name, CustomerId = g.Key, Value = g.Sum(x => x.R.Price ?? 0m), Count = g.Count() }).ToList();
-                break;
-        }
-        items = items.OrderByDescending(x => x.Value).ThenBy(x => x.Name, StringComparer.Create(Fmt.Tr, false)).ToList();
-        vm.Total = items.Sum(x => x.Value);
-        var posTotal = items.Where(x => x.Value > 0).Sum(x => x.Value);
-        foreach (var x in items) x.Pct = posTotal > 0 && x.Value > 0 ? x.Value / posTotal * 100m : 0m;
-        vm.Donut = TopN(items.Select(x => new RepSlice { Name = x.Name, Value = x.Value, Count = x.Count, CustomerId = x.CustomerId, ExpYear = x.ExpYear }), 5);
-        // Listedeki renkler halkadakiyle aynı olsun
-        foreach (var x in items)
-            x.Color = vm.Donut.FirstOrDefault(s => s.Name == x.Name && s.Color != "cat-other")?.Color ?? "cat-other";
-        vm.Items = items;
-        return vm;
-    }
-
-    // ---------------- Tüm sayfa ----------------
-
-    public async Task<ReportsPageVm> PageAsync(int? year)
-    {
-        await DataAsync();
-        return new ReportsPageVm
-        {
-            Period = await PeriodAsync(null),
-            Recon = await ReconAsync(),
-            Open = await OpenBalancesAsync(),
-            Inactive = await InactiveAsync(60),
-            Top = await TopAsync(year),
-            CustProfit = await CustProfitAsync(year),
-            Profit = await ProfitAsync(year, null),
-            ExpTypes = await ExpenseTypesAsync(year, null),
-            Dist = await DistributionAsync(year),
-            Monthly = await MonthlyAsync(year),
-            YearsCard = await YearsAsync(),
-            MonthRep = await BreakdownAsync("monthrep", null, null, null),
-            YearRep = await BreakdownAsync("yearrep", year, null, null)
-        };
     }
 
     // ---------------- Müşteri özeti (müşteri sayfası) ----------------
@@ -532,117 +419,128 @@ public class ReportService
 
     // ---------------- Excel'e aktar ----------------
 
-    /// <summary>Kartın tablosunu Excel dosyası olarak verir (custprofit, open, monthly, exptypes). Bilinmeyen adda null.</summary>
-    public async Task<(byte[] bytes, string file)?> ExcelAsync(string name, int? year)
+    /// <summary>Nakit ya da Altın sekmesi: seçili dönemin rakamları, aylık tablo ve müşteri tablosu ayrı sayfalarda (ekrandaki verinin aynısı).</summary>
+    public async Task<(byte[] bytes, string file)?> ExcelAsync(RepQuery q)
     {
+        var s = await StateAsync(q);
+        var d = await DataAsync();
+        if (s.Tab is not ("nakit" or "altin")) return null;
         using var wb = new XLWorkbook();
-        string file;
-        switch (name)
-        {
-            case "custprofit":
-            {
-                var vm = await CustProfitAsync(year);
-                var ws = wb.AddWorksheet("Müşteri kârlılığı");
-                Head(ws, "Müşteri", "Sipariş", "Ciro ($)", "Maliyet ($)", "Kâr ($)", "Kâr oranı (%)", "Altın kârı (gr)");
-                var i = 2;
-                foreach (var r in vm.Rows.Append(vm.Total))
-                {
-                    ws.Cell(i, 1).Value = r.Name; ws.Cell(i, 2).Value = r.Orders;
-                    Usd(ws.Cell(i, 3), r.Ciro); Usd(ws.Cell(i, 4), r.Cost); Usd(ws.Cell(i, 5), r.Profit);
-                    if (r.Ratio is { } q) { ws.Cell(i, 6).Value = Math.Round(q, 1); ws.Cell(i, 6).Style.NumberFormat.Format = "0.0"; }
-                    Gr(ws.Cell(i, 7), r.GoldProfit);
-                    i++;
-                }
-                Foot(ws, i - 1, 7);
-                file = $"Musteri-Karliligi-{vm.Year}.xlsx";
-                break;
-            }
-            case "open":
-            {
-                var vm = await OpenBalancesAsync();
-                var ws = wb.AddWorksheet("Açık bakiyeler");
-                Head(ws, "Müşteri", "Kalan ($)", "Kalan altın (gr)", "Son ödeme", "Gecikme grubu");
-                var i = 2;
-                foreach (var r in vm.Rows)
-                {
-                    ws.Cell(i, 1).Value = r.Name; Usd(ws.Cell(i, 2), r.Rest);
-                    ws.Cell(i, 3).Value = r.GoldRest; ws.Cell(i, 3).Style.NumberFormat.Format = "#,##0.000";
-                    if (r.LastPay is { } lp) { ws.Cell(i, 4).Value = lp.ToDateTime(TimeOnly.MinValue); ws.Cell(i, 4).Style.DateFormat.Format = "dd.MM.yyyy"; }
-                    else ws.Cell(i, 4).Value = "Ödeme yok";
-                    ws.Cell(i, 5).Value = r.Group;
-                    i++;
-                }
-                ws.Cell(i, 1).Value = "Toplam"; Usd(ws.Cell(i, 2), vm.TotalRest);
-                ws.Cell(i, 3).Value = vm.TotalGold; ws.Cell(i, 3).Style.NumberFormat.Format = "#,##0.000";
-                Foot(ws, i, 5);
-                file = $"Acik-Bakiyeler-{Dates.Today:yyyy-MM-dd}.xlsx";
-                break;
-            }
-            case "monthly":
-            {
-                var vm = await MonthlyAsync(year);
-                var ws = wb.AddWorksheet($"{vm.Year} aylık özet");
-                Head(ws, "Ay", "Sipariş", "Ciro ($)", "Maliyet ($)", "Kâr ($)", "Tahsilat ($)", "Gider ($)", "Tahsilat − Gider ($)", "Altın çıkış (gr)", "Altın ödeme (gr)", "Altın kârı (gr)");
-                var i = 2;
-                foreach (var m in vm.Months)
-                {
-                    ws.Cell(i, 1).Value = Fmt.Month(vm.Year, m.Month); ws.Cell(i, 2).Value = m.Jobs;
-                    Usd(ws.Cell(i, 3), m.Ciro); Usd(ws.Cell(i, 4), m.Cost); Usd(ws.Cell(i, 5), m.Profit);
-                    Usd(ws.Cell(i, 6), m.Tahsilat); Usd(ws.Cell(i, 7), m.GiderUsd); Usd(ws.Cell(i, 8), m.Net);
-                    Gr(ws.Cell(i, 9), m.GoldOut); Gr(ws.Cell(i, 10), m.GoldIn); Gr(ws.Cell(i, 11), m.GoldProfit);
-                    i++;
-                }
-                ws.Cell(i, 1).Value = "Toplam";
-                for (var col = 2; col <= 11; col++)
-                {
-                    ws.Cell(i, col).FormulaA1 = $"SUM({ws.Cell(2, col).Address}:{ws.Cell(i - 1, col).Address})";
-                    ws.Cell(i, col).Style.NumberFormat.Format = col == 2 ? "0" : col >= 9 ? "#,##0.000" : "#,##0.00";
-                }
-                Foot(ws, i, 11);
-                file = $"Aylik-Ozet-{vm.Year}.xlsx";
-                break;
-            }
-            case "exptypes":
-            {
-                var vm = await ExpenseTypesAsync(year, null);
-                var ws = wb.AddWorksheet($"{vm.Year} gider türleri");
-                Head(ws, "Gider türü", "Adet", "Dolar karşılığı ($)", "Tutar (₺)");
-                var i = 2;
-                foreach (var t in vm.Tags)
-                {
-                    ws.Cell(i, 1).Value = t.Name; ws.Cell(i, 2).Value = t.Count; Usd(ws.Cell(i, 3), t.Value); Usd(ws.Cell(i, 4), t.Extra);
-                    i++;
-                }
-                ws.Cell(i, 1).Value = "Toplam"; ws.Cell(i, 2).Value = vm.Tags.Sum(t => t.Count);
-                Usd(ws.Cell(i, 3), vm.Tags.Sum(t => t.Value)); Usd(ws.Cell(i, 4), vm.Tags.Sum(t => t.Extra));
-                Foot(ws, i, 4);
-                if (vm.MissingRate > 0) ws.Cell(i + 2, 1).Value = $"Uyarı: {vm.MissingRate} giderde kur girilmemiş; dolar karşılığı 0 sayıldı.";
-                file = $"Gider-Turleri-{vm.Year}.xlsx";
-                break;
-            }
-            default:
-                return null;
-        }
+        if (s.Tab == "nakit") CashExcel(wb, CashTab(d, s), s); else GoldExcel(wb, GoldTab(d, s), s);
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
-        return (ms.ToArray(), file);
+        var per = s.Per.Month == 0 ? s.Per.Year.ToString() : $"{s.Per.Year}-{s.Per.Month:00}";
+        var kind = s.Tab == "nakit" && s.Kind != "" ? "-" + s.Kind : "";
+        return (ms.ToArray(), $"{(s.Tab == "nakit" ? "Nakit" : "Altin")}-Raporu-{per}{kind}.xlsx");
+    }
 
-        static void Head(IXLWorksheet ws, params string[] h)
+    const string XUsd = "#,##0.00", XGr = "#,##0.000", XInt = "0", XPct = "0.0", XDate = "dd.MM.yyyy";
+
+    static void CashExcel(XLWorkbook wb, CashVm vm, RepState s)
+    {
+        var t = vm.Total;
+        var kind = s.Kind == "" ? "" : $" — yalnız {s.KindLabel} siparişleri";
+        var facts = new List<(string, object?, string)>
         {
-            for (var c = 0; c < h.Length; c++) ws.Cell(1, c + 1).Value = h[c];
-            var r = ws.Range(1, 1, 1, h.Length);
-            r.Style.Font.Bold = true;
-            r.Style.Fill.BackgroundColor = XLColor.FromHtml("#E9EFF7");
-            ws.SheetView.FreezeRows(1);
-        }
-        static void Usd(IXLCell c, decimal v) { c.Value = Math.Round(v, 2); c.Style.NumberFormat.Format = "#,##0.00"; }
-        static void Gr(IXLCell c, decimal v) { c.Value = Math.Round(v, 3); c.Style.NumberFormat.Format = "#,##0.000"; }
-        static void Foot(IXLWorksheet ws, int row, int cols)
+            ("Dönem", s.Per.Label, ""),
+            ("Sipariş türü (Sipariş, Ciro, Maliyet, Kâr)", s.Kind == "" ? "Tümü" : s.KindLabel, ""),
+            ("Sipariş" + kind, t.Orders, XInt), ("Ciro ($)" + kind, t.Ciro, XUsd), ("Maliyet ($)" + kind, t.Cost, XUsd), ("Kâr ($, giderler düşülmemiştir)" + kind, t.Profit, XUsd),
+            ("Tahsilat ($)", t.Tahsilat, XUsd), ("Gider ($)", t.Gider, XUsd), ("Tahsilat − Gider ($)", t.Net, XUsd),
+            ("Tahsilatın altın borcuna sayılan kısmı ($)", t.ToGold, XUsd),
+            ($"Toplam dolar alacağı ($, bugün {Fmt.Date(Dates.Today)})", vm.Receivable.Total, XUsd),
+            ("Müşterilerin fazla ödemesi ($, alacaktan düşülmedi)", vm.Receivable.Credit, XUsd)
+        };
+        if (t.MissingRate > 0) facts.Add(("Uyarı", $"{t.MissingRate} giderde kur girilmemiş; dolar karşılığı 0 sayıldı.", ""));
+        Facts(wb.AddWorksheet("Rakamlar"), facts);
+
+        Table(wb.AddWorksheet($"Aylık {s.Per.Year}"),
+            new[] { "Ay", "Sipariş", "Ciro ($)", "Maliyet ($)", "Kâr ($)", "Tahsilat ($)", "Altın borcuna sayılan ($)", "Gider ($)", "Tahsilat − Gider ($)" },
+            new[] { "", XInt, XUsd, XUsd, XUsd, XUsd, XUsd, XUsd, XUsd },
+            vm.Months.Append(vm.YearTotal).Select(m => new object?[] { m.Label, m.Orders, m.Ciro, m.Cost, m.Profit, m.Tahsilat, m.ToGold, m.Gider, m.Net }));
+
+        Table(wb.AddWorksheet("Müşteriler"),
+            new[] { "Müşteri", "Sipariş", "Ciro ($)", "Maliyet ($)", "Kâr ($)", "Kâr oranı (%)", "Tahsilat ($)", "Kalan ($, bugün)", "Son ödeme", "Gecikme grubu" },
+            new[] { "", XInt, XUsd, XUsd, XUsd, XPct, XUsd, XUsd, XDate, "" },
+            vm.Customers.Select(r => new object?[] { r.Label, r.Orders, r.Ciro, r.Cost, r.Profit, r.Ratio, r.Tahsilat, r.Bal.Rest, LastPay(r.Bal), r.Bal.UsdDebtor ? r.Bal.Group : null })
+                .Append(new object?[] { "Toplam (Kalan: yalnız borçlular)", t.Orders, t.Ciro, t.Cost, t.Profit, t.Ciro != 0 ? t.Profit / t.Ciro * 100m : null, t.Tahsilat, vm.Receivable.Total, null, null }));
+
+        Table(wb.AddWorksheet("Gider türleri"),
+            new[] { "Gider türü", "Adet", "Dolar karşılığı ($)", "Tutar (₺)" }, new[] { "", XInt, XUsd, XUsd },
+            vm.Exp.Tags.Select(x => new object?[] { x.Name, x.Count, x.Usd, x.Tl })
+                .Append(new object?[] { "Toplam", vm.Exp.Tags.Sum(x => x.Count), vm.Exp.Tags.Sum(x => x.Usd), vm.Exp.Tags.Sum(x => x.Tl) }));
+    }
+
+    static void GoldExcel(XLWorkbook wb, GoldVm vm, RepState s)
+    {
+        var t = vm.Total;
+        Facts(wb.AddWorksheet("Rakamlar"), new()
         {
-            var r = ws.Range(row, 1, row, cols);
-            r.Style.Font.Bold = true;
-            r.Style.Border.TopBorder = XLBorderStyleValues.Thin;
-            ws.Columns(1, cols).AdjustToContents();
+            ("Dönem", s.Per.Label, ""),
+            ("Altın çıkış (gr)", t.Out, XGr), ("  bunun eski borç kayıtlarından gelen kısmı (gr)", t.OutDebt, XGr),
+            ("Gelen has (gr)", t.Has, XGr), ("Gelen hurda (gr, has karşılığı)", t.Hurda, XGr), ("Fiilen gelen altın: has + hurda (gr)", t.In, XGr),
+            ("Nakitle kapatılan (gr)", t.CashEq, XGr), ("Altın borcundan düşen toplam (gr)", t.Settled, XGr),
+            ("Altın kârı (gr)", t.Profit, XGr),
+            ($"Kalan altın alacağı (gr, bugün {Fmt.Date(Dates.Today)})", vm.Receivable.Total, XGr),
+            ("Müşterilerin fazla ödemesi (gr, alacaktan düşülmedi)", vm.Receivable.Credit, XGr)
+        });
+
+        Table(wb.AddWorksheet($"Aylık {s.Per.Year}"),
+            new[] { "Ay", "Altın çıkış (gr)", "Has (gr)", "Hurda (gr has)", "Gelen: has + hurda (gr)", "Nakitle kapatılan (gr)", "Altın kârı (gr)" },
+            new[] { "", XGr, XGr, XGr, XGr, XGr, XGr },
+            vm.Months.Append(vm.YearTotal).Select(m => new object?[] { m.Label, m.Out, m.Has, m.Hurda, m.In, m.CashEq, m.Profit }));
+
+        Table(wb.AddWorksheet("Müşteriler"),
+            new[] { "Müşteri", "Altın çıkış (gr)", "Has (gr)", "Hurda (gr has)", "Nakitle kapatılan (gr)", "Altın kârı (gr)", "Kalan (gr, bugün)", "Son ödeme", "Gecikme grubu" },
+            new[] { "", XGr, XGr, XGr, XGr, XGr, XGr, XDate, "" },
+            vm.Customers.Select(r => new object?[] { r.Label, r.Out, r.Has, r.Hurda, r.CashEq, r.Profit, r.Bal.GoldRest, LastPay(r.Bal), r.Bal.GoldDebtor ? r.Bal.Group : null })
+                .Append(new object?[] { "Toplam (Kalan: yalnız borçlular)", t.Out, t.Has, t.Hurda, t.CashEq, t.Profit, vm.Receivable.Total, null, null }));
+    }
+
+    static object LastPay(BalanceRow b) => b.LastPay is { } d ? d.ToDateTime(TimeOnly.MinValue) : "Ödeme yok";
+
+    static void Put(IXLCell c, object? v, string format)
+    {
+        c.Value = v switch
+        {
+            null => Blank.Value,
+            string x => x,
+            int x => x,
+            decimal x => Math.Round(x, format == XGr ? 3 : format == XPct ? 1 : 2, MidpointRounding.AwayFromZero),
+            DateTime x => x,
+            _ => throw new ArgumentException("Beklenmeyen hücre türü")
+        };
+        if (format != "" && v is not (null or string)) c.Style.NumberFormat.Format = format;
+    }
+
+    static void Facts(IXLWorksheet ws, List<(string Label, object? Value, string Format)> rows)
+    {
+        for (var i = 0; i < rows.Count; i++)
+        {
+            ws.Cell(i + 1, 1).Value = rows[i].Label;
+            Put(ws.Cell(i + 1, 2), rows[i].Value, rows[i].Format);
+            ws.Cell(i + 1, 2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
         }
+        ws.Column(1).Style.Font.Bold = true;
+        ws.Columns(1, 2).AdjustToContents();
+    }
+
+    /// <summary>Başlık + satırlar; son satır toplamdır.</summary>
+    static void Table(IXLWorksheet ws, string[] head, string[] formats, IEnumerable<object?[]> rows)
+    {
+        for (var c = 0; c < head.Length; c++) ws.Cell(1, c + 1).Value = head[c];
+        var h = ws.Range(1, 1, 1, head.Length);
+        h.Style.Font.Bold = true;
+        h.Style.Fill.BackgroundColor = XLColor.FromHtml("#E9EFF7");
+        ws.SheetView.FreezeRows(1);
+        var i = 1;
+        foreach (var r in rows)
+        {
+            i++;
+            for (var c = 0; c < r.Length; c++) Put(ws.Cell(i, c + 1), r[c], formats[c]);
+        }
+        var foot = ws.Range(i, 1, i, head.Length);
+        foot.Style.Font.Bold = true;
+        foot.Style.Border.TopBorder = XLBorderStyleValues.Thin;
+        ws.Columns(1, head.Length).AdjustToContents();
     }
 }

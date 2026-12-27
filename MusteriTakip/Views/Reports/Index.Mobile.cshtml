@@ -1,7 +1,7 @@
 @model ReportsPageVm
 @{
-    // Telefon sürümü: Raporlar. Masaüstüyle aynı kartlar (_Cards); geniş tablolar telefonda kart görünümüne döner,
-    // grafikler ekran genişliğine sığar (reports.css). Her kartın seçicisi yalnız o kartı tazeler (reports.js).
+    // Telefon sürümü: Raporlar. Masaüstüyle aynı içerik (_Shell); geniş tablolar telefonda kart görünümüne döner,
+    // grafikler ekran genişliğine sığar (reports.css). Dönem ve sekme değişince yalnız içerik tazelenir (reports.js).
     Layout = "_MobileLayout";
     ViewData["Title"] = "Raporlar";
 }
@@ -12,9 +12,7 @@
         <a asp-controller="Expenses" asp-action="Index">Giderler</a>
         <a class="on" asp-controller="Reports" asp-action="Index" aria-current="page">Raporlar</a>
     </div>
-    <div id="repPage" class="rep-mobile" data-card-url="@Url.Action("Card", "Reports")">
-        <partial name="_Cards" model="Model" />
-    </div>
+    <partial name="_Shell" model="Model" />
 </section>
 
 @section Scripts {

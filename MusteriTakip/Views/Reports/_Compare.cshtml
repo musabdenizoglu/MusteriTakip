@@ -1,0 +1,71 @@
+@model ReportsPageVm
+@{
+    var per = Model.S.Per; var c = Model.Cash!.Compare;
+    var mx = c?.Bridge.Select(b => b.To).DefaultIfEmpty(0m).Max() ?? 0m;
+    if (mx <= 0) mx = 1;
+    string P(decimal v) => Math.Round(v / mx * 100m, 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+    string Cls(bool? good) => good == null ? "" : good.Value ? "fav" : "unf";
+}
+@if (c == null)
+{
+    <p class="report-empty">@per.Label henüz başlamadı; karşılaştırma yapılmıyor.</p>
+}
+else
+{
+    <div id="periodBody" data-per>
+        <div class="rep-cmp-head">
+            <p class="rep-note">@per.CmpLabel, @per.PrevLabel ile karşılaştırılıyor@(per.Partial ? " (dönem bitmediği için aynı günler)" : "").@(Model.S.Kind != "" ? $" Ciro yalnız {Model.S.KindLabel} siparişleridir." : "")</p>
+            <button type="button" class="btn secondary sm" data-per-report>Dönem Raporu</button>
+        </div>
+        <div class="tbl-scroll">
+            <table class="month-table rep-table rep-cards">
+                <thead><tr><th scope="col">Kalem</th><th scope="col">@per.PrevLabel</th><th scope="col">@per.CmpLabel</th><th scope="col">Fark ($)</th><th scope="col">Fark (%)</th></tr></thead>
+                <tbody>
+                    @foreach (var r in c.Rows)
+                    {
+                        <tr>
+                            <td data-l="Kalem">@r.Label</td><td data-l="@per.PrevLabel">@Fmt.Usd(r.Prev)</td><td data-l="@per.CmpLabel">@Fmt.Usd(r.Cur)</td>
+                            <td data-l="Fark ($)"><span class="@Cls(r.Good)">@ReportService.Signed(r.Diff)</span></td>
+                            <td data-l="Fark (%)"><span><span class="@Cls(r.Good)">@ReportService.Pct(r.Pct)</span>@if (r.Big)
+                                {<span class="flag">önemli</span>}</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (c.Bridge.Count > 0)
+        {
+            <h3>Ciro farkını ne değiştirdi?</h3>
+            <div class="br-list">
+                @foreach (var b in c.Bridge)
+                {
+                    var val = b.Kind == "base" ? Fmt.Usd(b.Value) : ReportService.Signed(b.Value);
+                    <div class="br-row">
+                        @if (b.CustomerId is { } cid)
+                        {<a class="br-name" asp-controller="Customers" asp-action="Details" asp-route-id="@cid" title="@b.Name">@b.Name</a>}
+                        else
+                        {<span class="br-name" title="@b.Name">@b.Name</span>}
+                        <span class="br-track" role="img" aria-label="@b.Name: @val"><span class="br-bar @b.Kind" style="left:@P(b.From); width:@P(b.To - b.From)"></span></span>
+                        <span class="br-val @(b.Kind == "up" ? "fav" : b.Kind == "down" ? "unf" : "")">@val</span>
+                    </div>
+                }
+            </div>
+            @if (c.BridgeMismatch)
+            {<div class="per-foot">Uyarı: köprü toplamı ciro ile tutmuyor.</div>}
+        }
+        else
+        {
+            <p class="per-foot">İki dönemin cirosu müşteri bazında aynı; gösterilecek fark yok.</p>
+        }
+        <partial name="_RepWarn" model="c.MissingRate" />
+        <div class="per-foot">Önemlilik eşiği %15. Tahsilat kasaya giren nakittir, gider dolar karşılığıyla alınır.</div>
+        <template data-per-notes>
+            <h2>Dönem Raporu</h2>
+            <p class="per-sub">@per.CmpLabel · @per.PrevLabel ile karşılaştırma</p>
+            <ul id="perModalList">
+                @foreach (var n in c.Notes)
+                {<li>@n</li>}
+            </ul>
+        </template>
+    </div>
+}

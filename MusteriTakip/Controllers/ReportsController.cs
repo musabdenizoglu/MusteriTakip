@@ -1,38 +1,26 @@
 using Microsoft.AspNetCore.Mvc;
+using MusteriTakip.Models.ViewModels;
 using MusteriTakip.Services;
 
 namespace MusteriTakip.Controllers;
 
-/// <summary>Raporlar: yalnız okuma yapar. Hesaplar ReportService'te; her kart kendi seçicisiyle /Reports/Card üzerinden tazelenir.</summary>
+/// <summary>Raporlar: yalnız okuma yapar. Hesaplar ReportService'te. Tek dönem seçimi ve sekmeler adreste tutulur;
+/// seçim değişince yalnız sekmenin içeriği /Reports/Panel üzerinden tazelenir.</summary>
 public class ReportsController : Controller
 {
     private readonly ReportService _rep;
     public ReportsController(ReportService rep) { _rep = rep; }
 
-    public async Task<IActionResult> Index(int? year) => View(await _rep.PageAsync(year));
+    public async Task<IActionResult> Index(RepQuery q) => View(await _rep.PageAsync(q));
 
-    /// <summary>Tek bir kartı (başlığı ve içeriğiyle) yeniden çizer.</summary>
-    public async Task<IActionResult> Card(string name, int? year, string? month, string? kind, string? unit, string? v, int? days) => name switch
-    {
-        "period" => PartialView("_CardPeriod", await _rep.PeriodAsync(month)),
-        "recon" => PartialView("_CardRecon", await _rep.ReconAsync()),
-        "open" => PartialView("_CardOpen", await _rep.OpenBalancesAsync()),
-        "inactive" => PartialView("_CardInactive", await _rep.InactiveAsync(days)),
-        "top" => PartialView("_CardTop", await _rep.TopAsync(year)),
-        "custprofit" => PartialView("_CardCustProfit", await _rep.CustProfitAsync(year)),
-        "profit" => PartialView("_CardProfit", await _rep.ProfitAsync(year, kind)),
-        "exptypes" => PartialView("_CardExpTypes", await _rep.ExpenseTypesAsync(year, unit)),
-        "dist" => PartialView("_CardDist", await _rep.DistributionAsync(year)),
-        "monthly" => PartialView("_CardMonthly", await _rep.MonthlyAsync(year)),
-        "years" => PartialView("_CardYears", await _rep.YearsAsync()),
-        "monthrep" or "yearrep" => PartialView("_CardBreakdown", await _rep.BreakdownAsync(name, year, month, v)),
-        _ => NotFound()
-    };
+    /// <summary>Yalnız açık sekmenin içeriği (reports.js).</summary>
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Panel(RepQuery q) => PartialView("_Panel", await _rep.PageAsync(q));
 
-    /// <summary>Excel'e aktar: custprofit, open, monthly, exptypes.</summary>
-    public async Task<IActionResult> Excel(string name, int? year)
+    /// <summary>Excel'e aktar: tab = nakit ya da altin, sayfadaki seçimle aynı sorgu.</summary>
+    public async Task<IActionResult> Excel(RepQuery q)
     {
-        var x = await _rep.ExcelAsync(name, year);
+        var x = await _rep.ExcelAsync(q);
         if (x is not { } f) return NotFound();
         return File(f.bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", f.file);
     }

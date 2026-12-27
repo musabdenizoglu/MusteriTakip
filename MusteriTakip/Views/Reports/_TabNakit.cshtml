@@ -1,0 +1,208 @@
+@model ReportsPageVm
+@{
+    var s = Model.S; var per = s.Per; var v = Model.Cash!; var t = v.Total; var y = per.Year;
+    string Inv(decimal d) => Fmt.Input(d);
+    string Neg(decimal d) => d < 0 ? "neg" : "";
+    string Ratio(decimal? r) => r is { } x ? (x < 0 ? "−" : "") + "%" + Math.Abs(x).ToString("0.0", Fmt.Tr) : "—";
+    var kindOnly = s.Kind != "" ? $"yalnız {s.KindLabel}" : null;
+    var yt = v.YearTotal;
+    var yearEmpty = yt.Orders == 0 && yt.Tahsilat == 0 && yt.Gider == 0 && yt.MissingRate == 0;
+    var chart = new
+    {
+        type = "bar", unit = "usd", sel = per.Month - 1,
+        labels = Enumerable.Range(1, 12).Select(Fmt.MonthShort),
+        series = new[]
+        {
+            new { name = "Ciro", color = "cat-1", data = v.Months.Select(m => m.Ciro) },
+            new { name = "Kâr", color = "cat-3", data = v.Months.Select(m => m.Profit) },
+            new { name = "Tahsilat", color = "cat-7", data = v.Months.Select(m => m.Tahsilat) },
+            new { name = "Gider", color = "cat-2", data = v.Months.Select(m => m.Gider) }
+        }
+    };
+    var yearsChart = new
+    {
+        type = "bar", unit = "usd", sel = -1,
+        labels = v.Years.Select(r => r.Label),
+        series = new[] { new { name = "Ciro", color = "cat-1", data = v.Years.Select(r => r.Ciro) }, new { name = "Kâr", color = "cat-3", data = v.Years.Select(r => r.Profit) } }
+    };
+    var cols = new List<(string Key, string Label)> { ("ciro", "Ciro"), ("siparis", "Sipariş"), ("maliyet", "Maliyet"), ("kar", "Kâr"), ("oran", "Kâr oranı"), ("tahsilat", "Tahsilat"), ("kalan", "Kalan $"), ("ad", "Müşteri") };
+}
+<div class="card report-card" id="rep-cash">
+    <div class="report-head">
+        <h2>Nakit ($) · @per.Label</h2>
+        <div class="rep-ctrls">
+            <select name="kind" aria-label="Sipariş türü" data-rep-state autocomplete="off">
+                <option value="" selected="@(s.Kind == "")">Tümü</option>
+                <option value="altin" selected="@(s.Kind == "altin")">Altın siparişleri</option>
+                <option value="kalip" selected="@(s.Kind == "kalip")">Kalıp siparişleri</option>
+            </select>
+            <a class="btn secondary sm rep-xl" href="@(Url.Action("Excel", "Reports") + s.Query("nakit") + (s.Kind != "" ? "&kind=" + s.Kind : ""))" title="Rakamlar, aylık tablo, müşteri tablosu ve gider türleri">Excel'e aktar</a>
+        </div>
+    </div>
+    <div class="rep-body">
+        <p class="field-hint rep-kind-hint">Altın / Kalıp süzgeci yalnız sipariş kaynaklı değerleri (Sipariş, Ciro, Maliyet, Kâr) etkiler; Tahsilat, Gider ve Kalan her zaman tümüdür.</p>
+        @if (v.Empty)
+        {
+            <p class="rep-empty">@per.Label döneminde sipariş, nakit ödeme ya da gider yok.</p>
+        }
+        <dl class="rep-tiles">
+            <div><dt>Ciro</dt><dd>@Fmt.Usd(t.Ciro)</dd><small>@t.Orders sipariş@(kindOnly != null ? " · " + kindOnly : "")</small></div>
+            <div><dt>Maliyet</dt><dd>@Fmt.Usd(t.Cost)</dd><small>@(kindOnly ?? "çizim dahil değil")</small></div>
+            <div><dt>Kâr</dt><dd class="@Neg(t.Profit)">@Fmt.Usd(t.Profit)</dd><small>@(kindOnly != null ? kindOnly + " · " : "")giderler düşülmemiştir</small></div>
+            <div><dt>Tahsilat</dt><dd>@Fmt.Usd(t.Tahsilat)</dd><small>kasaya giren nakit</small></div>
+            <div><dt>Gider</dt><dd>@Fmt.Usd(t.Gider)</dd><small>dolar karşılığı</small></div>
+            <div><dt>Tahsilat − Gider</dt><dd class="@Neg(t.Net)">@Fmt.Usd(t.Net)</dd><small>&nbsp;</small></div>
+        </dl>
+        <p class="rep-info"><span>Tahsilatın altın borcuna sayılan kısmı <small>(tahsilatın içindedir; müşterinin dolar borcundan değil altın borcundan düşer)</small></span><b>@Fmt.Usd(t.ToGold)</b></p>
+        <partial name="_RepWarn" model="t.MissingRate" />
+
+        <h3 class="rep-h3">@y yılı, ay ay@(kindOnly != null ? $" (Ciro ve Kâr {kindOnly})" : "")</h3>
+        @if (yearEmpty)
+        {
+            <p class="report-empty">@y yılında kayıt yok.</p>
+        }
+        else
+        {
+            <div class="chart-legend">
+                @foreach (var x in chart.series)
+                {<span><i style="background:var(--@x.color)"></i>@x.name</span>}
+            </div>
+            <div class="rep-chart" role="img" aria-label="@y yılı aylık ciro, kâr, tahsilat ve gider grafiği; rakamlar aşağıdaki ayrıntı tablosunda">
+                <canvas></canvas>
+                <script type="application/json">@Json.Serialize(chart)</script>
+            </div>
+            <details class="rep-more" id="rep-cash-months">
+                <summary>Ayrıntıyı göster</summary>
+                <partial name="_RepWarn" model="yt.MissingRate" />
+                <div class="tbl-scroll">
+                    <table class="month-table rep-table rep-cards">
+                        <thead><tr><th>Ay</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th><th>Tahsilat</th><th>Altın borcuna sayılan</th><th>Gider</th><th>Tahsilat − Gider</th></tr></thead>
+                        @{ var mi = 0; }
+                        <tbody>
+                            @foreach (var m in v.Months)
+                            {
+                                mi++;
+                                <tr class="@(mi == per.Month ? "rep-sel" : null)">
+                                    <td data-l="Ay">@m.Label@(mi == per.Month ? " (seçili)" : "")</td><td data-l="Sipariş">@m.Orders</td><td data-l="Ciro">@Fmt.Usd(m.Ciro)</td><td data-l="Maliyet">@Fmt.Usd(m.Cost)</td>
+                                    <td data-l="Kâr" class="@Neg(m.Profit)">@Fmt.Usd(m.Profit)</td><td data-l="Tahsilat">@Fmt.Usd(m.Tahsilat)</td><td data-l="Altın borcuna sayılan">@Fmt.Usd(m.ToGold)</td><td data-l="Gider">@Fmt.Usd(m.Gider)</td>
+                                    <td data-l="Tahsilat − Gider" class="@Neg(m.Net)">@Fmt.Usd(m.Net)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td data-l="">Toplam</td><td data-l="Sipariş">@yt.Orders</td><td data-l="Ciro">@Fmt.Usd(yt.Ciro)</td><td data-l="Maliyet">@Fmt.Usd(yt.Cost)</td>
+                                <td data-l="Kâr" class="@Neg(yt.Profit)">@Fmt.Usd(yt.Profit)</td><td data-l="Tahsilat">@Fmt.Usd(yt.Tahsilat)</td><td data-l="Altın borcuna sayılan">@Fmt.Usd(yt.ToGold)</td><td data-l="Gider">@Fmt.Usd(yt.Gider)</td>
+                                <td data-l="Tahsilat − Gider" class="@Neg(yt.Net)">@Fmt.Usd(yt.Net)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </details>
+        }
+        <p class="field-hint">Kâr = Ciro − Maliyet. Maliyet: mum + gümüş + altın $ (Altın siparişlerinde) + sipariş masrafları. Eski borç kayıtları ciroya, sipariş sayısına ve kâra girmez.</p>
+    </div>
+</div>
+
+<div class="card report-card" id="rep-cust">
+    <div class="report-head">
+        <h2>Müşteriler ($) · @per.Label</h2>
+    </div>
+    <div class="rep-body">
+        @if (v.Customers.Count == 0)
+        {
+            <p class="report-empty">@per.Label döneminde hareketi ya da bugün borcu olan müşteri yok.</p>
+        }
+        else
+        {
+            <partial name="_RepSort" model="@(("repCustT", cols))" />
+            <div class="tbl-scroll">
+                <table class="month-table rep-table rep-cards" id="repCustT" data-sortable data-default="ciro-d">
+                    <thead><tr><th data-k="ad">Müşteri</th><th data-k="siparis">Sipariş</th><th data-k="ciro">Ciro</th><th data-k="maliyet">Maliyet</th><th data-k="kar">Kâr</th><th data-k="oran">Kâr oranı</th><th data-k="tahsilat">Tahsilat</th><th data-k="kalan">Kalan $ (bugün)</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in v.Customers)
+                        {
+                            <tr class="rep-link" data-href="@Url.Action("Details", "Customers", new { id = r.Id })">
+                                <td data-l="Müşteri" data-v="@r.Label"><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Id">@r.Label</a></td>
+                                <td data-l="Sipariş" data-v="@r.Orders">@r.Orders</td>
+                                <td data-l="Ciro" data-v="@Inv(r.Ciro)">@Fmt.Usd(r.Ciro)</td>
+                                <td data-l="Maliyet" data-v="@Inv(r.Cost)">@Fmt.Usd(r.Cost)</td>
+                                <td data-l="Kâr" data-v="@Inv(r.Profit)" class="@Neg(r.Profit)">@Fmt.Usd(r.Profit)</td>
+                                <td data-l="Kâr oranı" data-v="@Fmt.Input(r.Ratio)" class="@Neg(r.Profit)">@Ratio(r.Ratio)</td>
+                                <td data-l="Tahsilat" data-v="@Inv(r.Tahsilat)">@Fmt.Usd(r.Tahsilat)</td>
+                                <td data-l="Kalan $ (bugün)" data-v="@Inv(r.Bal.Rest)">@Fmt.Usd(r.Bal.Rest)@(r.Bal.UsdCreditor ? " (alacaklı)" : "")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td data-l="">Toplam (@v.Customers.Count müşteri)</td><td data-l="Sipariş">@t.Orders</td><td data-l="Ciro">@Fmt.Usd(t.Ciro)</td><td data-l="Maliyet">@Fmt.Usd(t.Cost)</td>
+                            <td data-l="Kâr" class="@Neg(t.Profit)">@Fmt.Usd(t.Profit)</td><td data-l="Kâr oranı">@Ratio(t.Ciro != 0 ? t.Profit / t.Ciro * 100m : null)</td><td data-l="Tahsilat">@Fmt.Usd(t.Tahsilat)</td><td data-l="Toplam alacak (bugün)">@Fmt.Usd(v.Receivable.Total)</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <p class="field-hint">Kalan $, seçilen dönemden bağımsız bugünkü bakiyedir (@Fmt.Date(Dates.Today)); eski borçlar dahildir. Dönemde hareketi olmayan borçlular da listelenir.@if (v.Receivable.CreditCount > 0)
+                {<text> Toplam alacak yalnız borçluların toplamıdır; fazla ödeme yapan @v.Receivable.CreditCount müşterinin <b>@Fmt.Usd(v.Receivable.Credit)</b> alacağı düşülmemiştir.</text>}</p>
+        }
+    </div>
+</div>
+
+<partial name="_ExpTypes" model="Model" />
+
+<div class="card report-card" id="rep-more">
+    <div class="report-head"><h2>Diğer ayrıntılar ($)</h2></div>
+    <div class="rep-body">
+        <details class="rep-more" id="rep-compare">
+            <summary>Önceki dönemle karşılaştırma · Ciro farkını ne değiştirdi?</summary>
+            <partial name="_Compare" model="Model" />
+        </details>
+        @if (s.Kind == "")
+        {
+            <details class="rep-more" id="rep-kinds">
+                <summary>İşlem türüne göre ciro ve kâr · @per.Label</summary>
+                @if (v.Kinds.Count == 0)
+                {
+                    <p class="report-empty">@per.Label döneminde sipariş yok.</p>
+                }
+                else
+                {
+                    <div class="tbl-scroll">
+                        <table class="month-table rep-table rep-cards">
+                            <thead><tr><th>Tür</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th></tr></thead>
+                            <tbody>
+                                @foreach (var k in v.Kinds)
+                                {<tr><td data-l="Tür">@k.Label</td><td data-l="Sipariş">@k.Orders</td><td data-l="Ciro">@Fmt.Usd(k.Ciro)</td><td data-l="Maliyet">@Fmt.Usd(k.Cost)</td><td data-l="Kâr" class="@Neg(k.Profit)">@Fmt.Usd(k.Profit)</td></tr>}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </details>
+        }
+        <details class="rep-more" id="rep-years">
+            <summary>Yıllara göre ciro ve kâr@(kindOnly != null ? $" ({kindOnly})" : "")</summary>
+            @if (v.Years.Count == 0)
+            {
+                <p class="report-empty">Henüz sipariş yok.</p>
+            }
+            else
+            {
+                <div class="chart-legend"><span><i style="background:var(--cat-1)"></i>Ciro</span><span><i style="background:var(--cat-3)"></i>Kâr</span></div>
+                <div class="rep-chart" role="img" aria-label="Yıllara göre ciro ve kâr grafiği; rakamlar aşağıdaki tabloda">
+                    <canvas></canvas>
+                    <script type="application/json">@Json.Serialize(yearsChart)</script>
+                </div>
+                <div class="tbl-scroll">
+                    <table class="month-table rep-table rep-cards">
+                        <thead><tr><th>Yıl</th><th>Sipariş</th><th>Ciro</th><th>Maliyet</th><th>Kâr</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in v.Years)
+                            {<tr><td data-l="Yıl">@r.Label</td><td data-l="Sipariş">@r.Orders</td><td data-l="Ciro">@Fmt.Usd(r.Ciro)</td><td data-l="Maliyet">@Fmt.Usd(r.Cost)</td><td data-l="Kâr" class="@Neg(r.Profit)">@Fmt.Usd(r.Profit)</td></tr>}
+                        </tbody>
+                        <tfoot><tr><td data-l="">Toplam</td><td data-l="Sipariş">@v.Years.Sum(r => r.Orders)</td><td data-l="Ciro">@Fmt.Usd(v.Years.Sum(r => r.Ciro))</td><td data-l="Maliyet">@Fmt.Usd(v.Years.Sum(r => r.Cost))</td><td data-l="Kâr">@Fmt.Usd(v.Years.Sum(r => r.Profit))</td></tr></tfoot>
+                    </table>
+                </div>
+            }
+        </details>
+    </div>
+</div>

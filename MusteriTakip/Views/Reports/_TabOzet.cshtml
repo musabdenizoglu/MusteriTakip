@@ -1,0 +1,75 @@
+@model ReportsPageVm
+@{
+    var s = Model.S; var per = s.Per; var v = Model.Summary!;
+    var home = Url.Action("Index", "Reports");
+    string L(string tab, string sort, string anchor) => home + s.Query(tab, sort, anchor);
+}
+@if (v.Issues > 0)
+{
+    <a class="rep-alert" href="@(home + s.Query("kontrol"))"><span aria-hidden="true">⚠</span> <span>Kontrol sekmesinde düzeltilmesi gereken @v.Issues konu var</span> <b>Aç →</b></a>
+}
+<p class="rep-cmp">
+    <b>@per.Label</b>
+    @if (per.NotStarted)
+    {<span> · Dönem henüz başlamadı, karşılaştırma yapılmıyor.</span>}
+    else
+    {<span> · Farklar: @per.CmpLabel ile @per.PrevLabel@(per.Partial ? " (dönem bitmediği için aynı günler)" : "")@(v.HasFuture ? "; bugünden sonraki tarihli kayıtlar farka girmez" : "")</span>}
+</p>
+@if (v.Empty)
+{
+    <p class="rep-empty">@per.Label döneminde kayıt yok. Alacaklar bugünkü bakiyedir.</p>
+}
+<div class="rep-sum">
+    <section class="card rep-col usd" aria-labelledby="repSumUsd">
+        <h2 id="repSumUsd"><i aria-hidden="true">$</i>Nakit <small>dolar</small></h2>
+        <div class="rep-q">
+            <h3>Bu dönem ne kazandım?</h3>
+            <a class="rep-big" href="@L("nakit", "kar-d", "rep-cust")"><b class="@(v.Cash.Profit < 0 ? "neg" : "")">@Fmt.Usd(v.Cash.Profit)</b><span>Kâr</span></a>
+            <partial name="_RepDelta" model="v.Profit" />
+            <p class="rep-note">Giderler düşülmemiştir.</p>
+        </div>
+        <div class="rep-q">
+            <h3>Elime ne geçti?</h3>
+            <div class="rep-two">
+                <div>
+                    <a class="rep-big" href="@L("nakit", "tahsilat-d", "rep-cust")"><b>@Fmt.Usd(v.Cash.Tahsilat)</b><span>Tahsilat</span></a>
+                    <partial name="_RepDelta" model="v.Tahsilat" />
+                </div>
+                <div>
+                    <a class="rep-big" href="@(home + s.Query("nakit", null, "rep-exptypes"))"><b>@Fmt.Usd(v.Cash.Gider)</b><span>Gider</span></a>
+                </div>
+            </div>
+            <partial name="_RepWarn" model="v.Cash.MissingRate" />
+        </div>
+        <div class="rep-q">
+            <h3>Kim bana borçlu?</h3>
+            <partial name="_RepOwed" model="@((v.Usd, L("nakit", "kalan-d", "rep-cust")))" />
+        </div>
+    </section>
+    <section class="card rep-col gr" aria-labelledby="repSumGr">
+        <h2 id="repSumGr"><i aria-hidden="true">gr</i>Altın <small>gram has</small></h2>
+        <div class="rep-q">
+            <h3>Bu dönem ne kazandım?</h3>
+            <a class="rep-big" href="@L("altin", "kar-d", "rep-gcust")"><b class="@(v.Gold.Profit < 0 ? "neg" : "")">@Fmt.Gr(v.Gold.Profit)</b><span>Altın kârı</span></a>
+            <partial name="_RepDelta" model="v.GoldProfit" />
+            <p class="rep-note">Yalnız işçilik milyeminden gelir; dolara çevrilmez.</p>
+        </div>
+        <div class="rep-q">
+            <h3>Elime ne geçti?</h3>
+            <div class="rep-two">
+                <div>
+                    <a class="rep-big" href="@L("altin", "has-d", "rep-gcust")"><b>@Fmt.Gr(v.Gold.Has)</b><span>Gelen has</span></a>
+                    <partial name="_RepDelta" model="v.Has" />
+                </div>
+                <div>
+                    <a class="rep-big" href="@L("altin", "hurda-d", "rep-gcust")"><b>@Fmt.Gr(v.Gold.Hurda)</b><span>Gelen hurda (has karşılığı)</span></a>
+                    <partial name="_RepDelta" model="v.Hurda" />
+                </div>
+            </div>
+        </div>
+        <div class="rep-q">
+            <h3>Kim bana borçlu?</h3>
+            <partial name="_RepOwed" model="@((v.Gr, L("altin", "kalan-d", "rep-gcust")))" />
+        </div>
+    </section>
+</div>

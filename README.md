@@ -106,6 +106,6 @@ Bu uygulamadan alınan yedek de aynı biçimdedir.
 ## Sayfalar
 Ana Sayfa (bu ay özeti, alacaklar, zaman çizgisi) · Yeni Sipariş · Müşteri Kaydı · Müşteriler ·
 Müşteri sayfası (sipariş geçmişi, hesap hareketleri, WhatsApp özeti, ekstre/PDF) · Genel Kasa (filtre, Excel'e aktar) ·
-Giderler · Raporlar (aylık ciro/kâr/tahsilat/gider, gider türleri, en iyi müşteriler) · Ayarlar · Çöp Kutusu · Yedekleme.
+Giderler · Raporlar (tek dönem seçimi; Özet, Nakit ($), Altın (gr), Kontrol sekmeleri; Excel) · Ayarlar · Çöp Kutusu · Yedekleme.
 
 Canlı dolar / gram altın fiyatları ve fotoğraf filigranı (marka + model kodu) tarayıcıda, HTML sürümündeki gibi çalışır.

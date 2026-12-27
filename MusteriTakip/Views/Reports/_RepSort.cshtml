@@ -1,0 +1,10 @@
+@model (string Table, List<(string Key, string Label)> Cols)
+@* Telefonda tablo başlığı görünmez (kart görünümü): sıralama bu seçiciyle yapılır. Masaüstünde başlığa basılır. *@
+<label class="rep-sort"><span>Sırala</span>
+    <select data-sort-for="@Model.Table" aria-label="Müşterileri sırala" autocomplete="off">
+        @foreach (var (key, label) in Model.Cols)
+        {
+            <option value="@key-@(key == "ad" ? "a" : "d")">@label@(key == "ad" ? " (A–Z)" : " (çoktan aza)")</option>
+        }
+    </select>
+</label>

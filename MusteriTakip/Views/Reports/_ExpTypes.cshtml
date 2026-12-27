@@ -1,0 +1,72 @@
+@model ReportsPageVm
+@{
+    var s = Model.S; var y = s.Per.Year; var v = Model.Cash!.Exp;
+    var tl = s.Unit == "tl";
+    decimal V(ExpTag x) => tl ? x.Tl : x.Usd;
+    string F(decimal d) => tl ? Fmt.Tl(d) : Fmt.Usd(d);
+    var max = v.Tags.Select(V).DefaultIfEmpty(0m).Max();
+    if (max <= 0) max = 1;
+    var totUsd = v.Tags.Sum(x => x.Usd); var totTl = v.Tags.Sum(x => x.Tl);
+    var chart = new { type = "stacked", unit = s.Unit, sel = s.Per.Month - 1, labels = Enumerable.Range(1, 12).Select(Fmt.MonthShort), series = v.Series.Select(x => new { name = x.Name, color = x.Color, data = x.Data }) };
+}
+<div class="card report-card" id="rep-exptypes">
+    <div class="report-head">
+        <h2>Gider türleri (@(tl ? "₺" : "$")) · @s.Per.Label</h2>
+        <div class="rep-ctrls">
+            <select name="unit" aria-label="Gider birimi" data-rep-state autocomplete="off">
+                <option value="usd" selected="@(!tl)">Dolar ($)</option>
+                <option value="tl" selected="@tl">TL (₺)</option>
+            </select>
+        </div>
+    </div>
+    <div class="rep-body">
+        @if (v.Tags.Count == 0)
+        {
+            <p class="report-empty">@s.Per.Label döneminde gider yok.</p>
+        }
+        else
+        {
+            <partial name="_RepWarn" model="Model.Cash.Total.MissingRate" />
+            <ul class="hbar-list">
+                @foreach (var x in v.Tags)
+                {
+                    <li>
+                        <span class="nm"><i class="sw" style="background:var(--@x.Color)"></i><a asp-controller="Expenses" asp-action="Index" asp-route-year="@y" title="@x.Name">@x.Name</a> <small>(@x.Count)</small></span>
+                        <span class="hbar"><i style="width:@(Math.Round(V(x) / max * 100m, 1).ToString(System.Globalization.CultureInfo.InvariantCulture))%;background:var(--@x.Color)"></i></span>
+                        <span class="vl">@F(V(x)) <small>(@(tl ? Fmt.Usd(x.Usd) : Fmt.Tl(x.Tl)))</small></span>
+                    </li>
+                }
+                <li class="hbar-total"><span class="nm">Toplam</span><span></span><span class="vl">@F(tl ? totTl : totUsd) <small>(@(tl ? Fmt.Usd(totUsd) : Fmt.Tl(totTl)))</small></span></li>
+            </ul>
+        }
+        @if (v.Series.Count > 0)
+        {
+            <details class="rep-more" id="rep-exp-months">
+                <summary>@y yılı, ay ay gider türleri</summary>
+                <div class="chart-legend">
+                    @foreach (var x in v.Series)
+                    {<span><i style="background:var(--@x.Color)"></i>@x.Name</span>}
+                </div>
+                <div class="rep-chart" role="img" aria-label="@y aylık gider türleri grafiği; rakamlar aşağıdaki tabloda">
+                    <canvas></canvas>
+                    <script type="application/json">@Json.Serialize(chart)</script>
+                </div>
+                <div class="tbl-scroll">
+                    <table class="month-table rep-table rep-cards">
+                        <thead><tr><th>Ay</th>@foreach (var x in v.Series)
+                            {<th>@x.Name</th>}<th>Toplam</th></tr></thead>
+                        <tbody>
+                            @for (var m = 0; m < 12; m++)
+                            {
+                                <tr class="@(m == s.Per.Month - 1 ? "rep-sel" : null)"><td data-l="Ay">@Fmt.Month(y, m + 1)</td>@foreach (var x in v.Series)
+                                    {<td data-l="@x.Name">@F(x.Data[m])</td>}<td data-l="Toplam">@F(v.Series.Sum(x => x.Data[m]))</td></tr>
+                            }
+                        </tbody>
+                        <tfoot><tr><td data-l="">Toplam</td>@foreach (var x in v.Series)
+                            {<td data-l="@x.Name">@F(x.Data.Sum())</td>}<td data-l="Toplam">@F(v.Series.Sum(x => x.Data.Sum()))</td></tr></tfoot>
+                    </table>
+                </div>
+            </details>
+        }
+    </div>
+</div>

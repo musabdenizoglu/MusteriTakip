@@ -933,38 +933,7 @@
   .report-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px;}
   .report-head h2{margin:0;}
   .report-head input[type=month], .report-year{width:auto; height:38px; padding:6px 10px; font-size:.9rem;}
-  .report-body{display:flex; align-items:center; gap:22px; flex-wrap:wrap; padding:10px 0 6px; min-height:120px;}
-  .report-body svg{flex-shrink:0; overflow:visible;}
-  .report-body .slice{cursor:pointer; transition:opacity .15s;}
-  .report-body.hovering .slice{opacity:.45;}
-  .report-body.hovering .slice.on{opacity:1;}
-  .pie-total-label{font-size:11px; fill:var(--ink-soft);}
-  .pie-total{font-family:var(--font-num); font-size:17px; font-weight:600; fill:var(--ink);}
-  .report-legend{flex:1; min-width:200px; list-style:none; margin:0; padding:0; font-size:.86rem;}
-  .report-legend li{display:flex; align-items:center; gap:8px; padding:5px 4px; border-bottom:1px solid var(--line); border-radius:4px;}
-  .report-legend li.on{background:var(--bg);}
-  .report-legend .sw{width:11px; height:11px; border-radius:3px; flex-shrink:0;}
-  .report-legend .nm{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink);}
-  .report-legend .vl{font-weight:600; color:var(--ink); white-space:nowrap;}
-  .report-legend .pc{color:var(--ink-soft); width:46px; text-align:right; font-size:.8rem;}
-  .report-legend li.other-row{cursor:pointer;}
-  .report-legend li.linkable{cursor:pointer;}
-  .report-legend li.linkable:hover .nm{color:var(--teal-dark); text-decoration:underline;}
-  .report-legend li.other-row:hover, .report-legend li.other-row.open{background:var(--bg);}
-  .report-legend .caret{display:inline-block; width:12px; color:var(--ink-soft); font-size:.8rem;}
-  .report-legend li.other-sub{display:block; padding:0 0 4px; border-bottom:1px solid var(--line);}
-  .report-legend li.other-sub[hidden]{display:none;}
-  .report-legend li.other-sub ul{list-style:none; margin:0; padding:0 0 0 19px; max-height:220px; overflow-y:auto;}
-  .report-legend li.other-sub li{border-bottom:1px dashed var(--line); font-size:.82rem; padding:4px 4px;}
-  .report-legend li.other-sub li:last-child{border-bottom:none;}
-  .report-legend li.other-sub .sw{width:6px; height:6px; border-radius:50%; background:var(--cat-other);}
-  .report-legend li.other-sub .vl{font-weight:500;}
   .report-empty{color:var(--ink-soft); font-size:.9rem; padding:24px 0;}
-  .report-var-label{margin:10px 0 6px; font-size:.82rem;}
-  .report-var{height:40px;}
-  .pie-tip{position:fixed; z-index:140; pointer-events:none; background:var(--panel); color:var(--ink); border:1px solid var(--line);
-    border-radius:8px; padding:7px 10px; font-size:.82rem; box-shadow:0 4px 16px rgba(0,0,0,.15); display:none; white-space:nowrap;}
-  .pie-tip b{display:block; font-weight:600;}
   :root{
     --cat-1:#2a78d6; --cat-2:#eb6834; --cat-3:#1baf7a; --cat-4:#eda100;
     --cat-5:#e87ba4; --cat-6:#008300; --cat-7:#4a3aa7; --cat-other:#a9a79f;
@@ -1334,22 +1303,6 @@ html[data-skin="zumrut"] .spec-table th{background:#F6F8F7;}
   .es .btn{margin-top:4px;}
 
   /* 13: dağılım (halka grafik) */
-  .donut-wrap{display:grid; grid-template-columns:1fr 1fr; gap:22px;}
-  .donut-box + .donut-box{border-left:1px solid var(--line); padding-left:22px;}
-  @media (max-width:900px){ .donut-box + .donut-box{border-left:0; padding-left:0; border-top:1px solid var(--line); padding-top:16px;} }
-  .donut-box h3{margin:0 0 8px; font-size:.9rem; font-weight:600; color:var(--ink-soft); font-family:var(--font-body);}
-  .donut-inner{display:flex; flex-direction:column; align-items:center; gap:14px;}
-  .donut-svg{width:170px; height:170px; flex-shrink:0;}
-  .donut-svg circle{transition:stroke-dasharray .5s ease;}
-  .donut-svg .d-total{font-size:13px; font-weight:700; fill:var(--ink);}
-  .donut-svg .d-lbl{font-size:8px; fill:var(--ink-soft);}
-  .donut-leg{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; font-size:.82rem; min-width:0; width:100%;}
-  .donut-leg li{display:flex; align-items:center; gap:6px; min-width:0;}
-  .donut-leg i{width:10px; height:10px; border-radius:3px; flex-shrink:0;}
-  .donut-leg .nm{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .donut-leg .pc{color:var(--ink-soft); font-variant-numeric:tabular-nums;}
-  .donut-leg b{font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap;}
-  @media (max-width:900px){ .donut-wrap{grid-template-columns:1fr;} }
 
 
   /* Genel Kasa özet kartları daha sıkı: hareket listesine yer kalsın */
@@ -1397,22 +1350,10 @@ html[data-skin="zumrut"] .spec-table th{background:#F6F8F7;}
   /* Raporlar: kâr ve gider türleri */
   .rep-ctrls{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
   .rep-ctrls select{width:auto; height:36px; padding:4px 10px; font-size:.88rem;}
-  .bar-chart{width:100%; height:auto; display:block; margin-top:6px;}
-  .bar-chart text{fill:var(--ink-soft); font-size:11px; font-family:inherit;}
-  .bar-chart .grid{stroke:var(--line); stroke-width:1;}
-  .bar-chart .base{stroke:var(--ink-soft); stroke-width:1;}
-  .bar-chart rect.bar:hover{opacity:.8;}
   .chart-legend{display:flex; flex-wrap:wrap; gap:6px 16px; margin:8px 0 4px; font-size:.82rem; color:var(--ink);}
   .chart-legend span{display:inline-flex; align-items:center; gap:6px;}
   .chart-legend i{width:12px; height:12px; border-radius:3px; display:inline-block;}
   .chart-legend b{font-variant-numeric:tabular-nums;}
-  .chart-table{margin-top:6px;}
-  .chart-table summary{cursor:pointer; font-size:.82rem; color:var(--ink-soft);}
-  .chart-table table{border-collapse:collapse; width:100%; font-size:.8rem; margin-top:6px;}
-  .chart-table th, .chart-table td{border-bottom:1px solid var(--line); padding:4px 6px; text-align:right; font-variant-numeric:tabular-nums;}
-  .chart-table th:first-child, .chart-table td:first-child{text-align:left;}
-  .chart-table tfoot td{font-weight:700;}
-  .chart-empty{color:var(--ink-soft); font-size:.88rem; padding:18px 0;}
   /* Kısayollar */
   .sc-list{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px 10px; align-items:center; margin-top:6px;}
   .sc-list .sc-name{font-size:.9rem;}
@@ -1465,13 +1406,6 @@ html[data-skin="zumrut"] .spec-table th{background:#F6F8F7;}
   .kind-tag.k-debt{background:rgba(178,59,59,.14); color:var(--danger); margin-left:0; margin-right:6px;}
   .rec-btns{flex-wrap:wrap;}
   /* Ek raporlar */
-  .top-cust-row{display:grid; grid-template-columns:26px minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:8px 4px; border-bottom:1px solid var(--line); cursor:pointer; font-size:.9rem;}
-  .top-cust-row:last-child{border-bottom:0;}
-  .top-cust-row:hover{background:var(--bg);}
-  .tc-rank{width:22px; height:22px; border-radius:50%; background:var(--bg); display:grid; place-items:center; font-size:.75rem; font-weight:700; color:var(--ink-soft);}
-  .tc-name{font-weight:600; color:var(--teal-dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .tc-n{color:var(--ink-soft); font-size:.82rem;}
-  .tc-v{font-weight:700; font-variant-numeric:tabular-nums; min-width:96px; text-align:right;}
   .tbl-scroll{overflow-x:auto;}
   .month-table{border-collapse:collapse; width:100%; font-size:.84rem; min-width:560px;}
   .month-table th, .month-table td{padding:6px 8px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
@@ -1689,12 +1623,6 @@ html body .rec-row .date small, html body .hist-row .hist-date small{font-weight
 
 /* ==== exp2Css ==== */
 /* --- Dönem karşılaştırması --- */
-#periodBody .per-note{margin:0 0 12px; font-size:.95rem; line-height:1.5; color:var(--ink);}
-#periodBody table.per-t{width:100%; border-collapse:collapse; font-size:.92rem; margin-bottom:14px;}
-#periodBody .per-t th{font-weight:600; color:var(--ink-soft); text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); font-size:.78rem; text-transform:uppercase; letter-spacing:.3px;}
-#periodBody .per-t th:first-child, #periodBody .per-t td:first-child{text-align:left;}
-#periodBody .per-t td{padding:8px; text-align:right; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums;}
-#periodBody .per-t td:first-child{font-weight:600;}
 #periodBody .fav{color:#1B7A43; font-weight:700;} #periodBody .unf{color:#B23B3B; font-weight:700;}
 #periodBody .flag{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; font-size:.72rem; font-weight:700; background:rgba(201,138,43,.18); color:#8A5A10;}
 html[data-theme="dark"] #periodBody .fav{color:#6FD39A;} html[data-theme="dark"] #periodBody .unf{color:#FF9A93;}
@@ -1846,7 +1774,6 @@ html body .btn:disabled, html body .logout:disabled, html body button[disabled]{
 html body .st-part{color:#8A5A10;} html body .st-unpaid{color:#A82F2F;}
 html body .skip-link{position:absolute; left:8px; top:-60px; z-index:99999; background:var(--panel); color:var(--ink); padding:10px 14px; border:2px solid var(--focus); border-radius:8px;}
 html body .skip-link:focus{top:8px;}
-html body .per-t{display:block; overflow-x:auto; max-width:100%;}
 html body .confirm-actions .btn.danger:hover{color:#fff;}
 @media (pointer:coarse){ html body select, html body input:not([type=checkbox]):not([type=radio]):not([type=range]), html body summary, html body .btn{min-height:44px;} html body summary{display:flex; align-items:center;} }
 @media (prefers-color-scheme: dark){

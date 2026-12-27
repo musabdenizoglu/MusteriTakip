@@ -1,0 +1,78 @@
+@model ReportsPageVm
+@{
+    var v = Model.Control!;
+    var late = v.Debtors.Where(b => b.Days > 30).ToList();
+    var recent = v.Debtors.Where(b => b.Days <= 30).ToList();
+}
+<p class="rep-cmp"><b>Tüm kayıtlar</b><span> · Bu sekme bugünkü duruma bakar; yukarıdaki dönem seçiminden etkilenmez.</span></p>
+<partial name="_Recon" model="v.Recon" />
+<div class="card report-card" id="rep-late">
+    <div class="report-head"><h2>Uzun Süredir Ödeme Yapmayan Borçlular</h2></div>
+    <div class="rep-body">
+        @if (v.Debtors.Count == 0)
+        {
+            <p class="report-empty">Borcu olan müşteri yok.</p>
+        }
+        else
+        {
+            <ul class="rep-ages">
+                @foreach (var g in v.Debtors.GroupBy(b => (b.Group, b.GroupCls)).OrderBy(g => g.Key.GroupCls))
+                {
+                    <li><span class="age-tag @g.Key.GroupCls">@g.Key.Group</span> @g.Count() müşteri · <b>@Fmt.Usd(g.Where(b => b.UsdDebtor).Sum(b => b.Rest))</b> · <b>@Fmt.Gr(g.Where(b => b.GoldDebtor).Sum(b => b.GoldRest))</b></li>
+                }
+            </ul>
+            @if (late.Count == 0)
+            {<p class="report-empty">30 günden uzun süredir ödeme yapmayan borçlu yok.</p>}
+            else
+            {<partial name="_LateRows" model="late" />}
+            @if (recent.Count > 0)
+            {
+                <details class="rep-more" id="rep-late-recent">
+                    <summary>Gecikmesi 30 günü geçmeyen borçlular (@recent.Count)</summary>
+                    <partial name="_LateRows" model="recent" />
+                </details>
+            }
+            <p class="field-hint">Gecikme, son ödemeden (hiç ödeme yoksa ilk kayıttan) bu yana geçen gündür. Borçlar bugünkü bakiyedir.</p>
+        }
+    </div>
+</div>
+<div class="card report-card" id="rep-inactive">
+    <div class="report-head">
+        <h2>Uzun Süredir Sipariş Vermeyen Müşteriler</h2>
+        <div class="rep-ctrls">
+            <select name="days" aria-label="Süre" data-rep-state autocomplete="off">
+                @foreach (var d in new[] { 30, 60, 90 })
+                {
+                    <option value="@d" selected="@(d == v.Days)">@d günden uzun</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="rep-body">
+        @if (v.Inactive.Count == 0)
+        {
+            <p class="report-empty">@v.Days günden uzun süredir sipariş vermeyen müşteri yok.</p>
+        }
+        else
+        {
+            <div class="tbl-scroll">
+                <table class="month-table rep-table rep-cards">
+                    <thead><tr><th>Müşteri</th><th>Son sipariş tarihi</th><th>Kaç gün önce</th><th>Toplam sipariş</th><th>Açık bakiye ($)</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in v.Inactive)
+                        {
+                            <tr class="rep-link" data-href="@Url.Action("Details", "Customers", new { id = r.Id })">
+                                <td data-l="Müşteri"><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Id">@r.Name</a></td>
+                                <td data-l="Son sipariş">@Fmt.Date(r.LastOrder)</td>
+                                <td data-l="Kaç gün önce">@r.Days gün</td>
+                                <td data-l="Toplam sipariş">@r.Orders</td>
+                                <td data-l="Açık bakiye ($)">@Fmt.Usd(r.Rest)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="field-hint">@v.Inactive.Count müşteri. Eski borç kayıtları sipariş sayılmaz.</p>
+        }
+    </div>
+</div>

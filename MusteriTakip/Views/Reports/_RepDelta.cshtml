@@ -1,0 +1,6 @@
+@model PeriodRow
+@* Önceki döneme göre fark (küçük yazı). Önceki değer 0 ise yüzde yerine "—". Yön renkten bağımsız okunur: ▲ / ▼ ve + / −. *@
+@if (Model != null)
+{
+    <small class="rep-delta @(Model.Good == null ? "" : Model.Good.Value ? "fav" : "unf")">@(Model.Diff > 0 ? "▲ " : Model.Diff < 0 ? "▼ " : "")@(Model.Diff == 0 ? "Fark yok" : ReportService.Signed(Model.Diff, Model.Unit)) (@ReportService.Pct(Model.Pct))<span> · önceki @ReportService.Money(Model.Prev, Model.Unit)</span></small>
+}

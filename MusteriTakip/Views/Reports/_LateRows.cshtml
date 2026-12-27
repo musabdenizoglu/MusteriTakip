@@ -1,0 +1,19 @@
+@model List<BalanceRow>
+<div class="tbl-scroll">
+    <table class="month-table rep-table rep-cards">
+        <thead><tr><th>Müşteri</th><th>Kalan ($)</th><th>Kalan altın (gr)</th><th>Son ödeme tarihi</th><th>Kaç gün</th><th>Gecikme grubu</th></tr></thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr class="rep-link" data-href="@Url.Action("Details", "Customers", new { id = r.Id })">
+                    <td data-l="Müşteri"><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Id">@r.Name</a></td>
+                    <td data-l="Kalan ($)">@Fmt.Usd(r.Rest)</td>
+                    <td data-l="Kalan altın (gr)">@Fmt.Gr(r.GoldRest)</td>
+                    <td data-l="Son ödeme">@(r.LastPay is { } lp ? Fmt.Date(lp) : "Ödeme yok")</td>
+                    <td data-l="Kaç gün">@r.Days gün</td>
+                    <td data-l="Gecikme grubu"><span class="age-tag @r.GroupCls">@r.Group</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

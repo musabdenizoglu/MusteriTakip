@@ -508,33 +508,6 @@ public class ExpensesVm
 }
 
 // ---------------- Raporlar ----------------
-public class MonthRow
-{
-    public int Month { get; set; }
-    public int Jobs { get; set; }
-    public decimal Ciro { get; set; }
-    public decimal Cost { get; set; }
-    public decimal Profit => Ciro - Cost;
-    public decimal Tahsilat { get; set; }
-    public decimal GiderUsd { get; set; }
-    public decimal Net => Tahsilat - GiderUsd;
-    public decimal GoldOut { get; set; }
-    public decimal GoldIn { get; set; }
-    /// <summary>Altın kârı (gr): siparişlerdeki milyem farkı. Dolar kârından ayrı.</summary>
-    public decimal GoldProfit { get; set; }
-}
-
-public class NameValue
-{
-    public string Name { get; set; } = "";
-    public decimal Value { get; set; }
-    public int Count { get; set; }
-    public int? Id { get; set; }
-    public decimal Extra { get; set; }
-    /// <summary>Altın kârı (gr) — kâr gösterilen listelerde.</summary>
-    public decimal GoldProfit { get; set; }
-}
-
 // Raporlar sayfasının kart modelleri: ReportVms.cs
 
 // ---------------- Ayarlar / Çöp ----------------

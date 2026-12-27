@@ -1,0 +1,12 @@
+@model ReportsPageVm
+@* Açık sekmenin içeriği. data-* değerleri sunucunun çözdüğü seçimdir; reports.js üstteki seçicileri buna göre eşitler. *@
+<div class="rep-in" data-year="@Model.S.Per.Year" data-month="@Model.S.Per.MonthValue" data-tab="@Model.S.Tab">
+    @if (Model.Cash != null)
+    {<partial name="_TabNakit" model="Model" />}
+    else if (Model.Gold != null)
+    {<partial name="_TabAltin" model="Model" />}
+    else if (Model.Control != null)
+    {<partial name="_TabKontrol" model="Model" />}
+    else
+    {<partial name="_TabOzet" model="Model" />}
+</div>

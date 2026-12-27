@@ -1,9 +1,9 @@
-@model ReconCardVm
+@model ReconVm
 @{
-    var ok = Math.Abs(Model.Unexplained) < 0.01m;
+    var ok = Model.Balanced;
     var zeroDiff = Math.Abs(Model.Diff) < 0.01m;
 }
-<div class="card report-card" id="rep-recon" data-rep="recon">
+<div class="card report-card" id="rep-recon">
     <div class="report-head">
         <h2>Kasa ve Bakiye Kontrolü</h2>
     </div>
@@ -29,7 +29,7 @@
             @if (Math.Abs(Model.GoldEqCash) >= 0.01m)
             {<p class="rc-explain">Altın borcuna sayılan nakit ödemeler (@Fmt.Usd(Model.GoldEqCash)) farkın bir kısmını açıklıyor; kalan @Fmt.Usd(Math.Abs(Model.Unexplained)) için kayıtları kontrol edin.</p>}
         }
-        <p class="rc-explain">Açık Bakiyeler toplamı (@Model.DebtorCount borçlu): <b>@Fmt.Usd(Model.Debt)</b> · alacaklıların fazla ödemesi: <b>@Fmt.Usd(Model.Credit)</b> · net: <b>@Fmt.Usd(Model.CustNet)</b>. Bu kartta eski borç kayıtları da sayılır, çünkü müşteri bakiyesinin parçasıdır.</p>
+        <p class="rc-explain">Toplam dolar alacağı (@Model.DebtorCount borçlu): <b>@Fmt.Usd(Model.Debt)</b> · alacaklıların fazla ödemesi: <b>@Fmt.Usd(Model.Credit)</b> · net: <b>@Fmt.Usd(Model.CustNet)</b>. Bu kartta eski borç kayıtları da sayılır, çünkü müşteri bakiyesinin parçasıdır.</p>
         <ol class="rc-list">
             @foreach (var ch in Model.Checks)
             {

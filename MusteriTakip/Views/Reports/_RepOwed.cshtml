@@ -1,0 +1,25 @@
+@model (ReceivableVm R, string Href)
+@{
+    // Özet: "Kim bana borçlu?" — bugünkü bakiye, seçilen dönemden etkilenmez
+    var r = Model.R;
+    string M(decimal v) => ReportService.Money(v, r.Unit);
+}
+<a class="rep-big" href="@Model.Href"><b>@M(r.Total)</b><span>@(r.Unit == "gr" ? "Toplam altın alacağı" : "Toplam dolar alacağı")</span></a>
+<p class="rep-note">Bugün itibarıyla · @Fmt.Date(Dates.Today) · @r.Count müşteri</p>
+@if (r.Top.Count == 0)
+{
+    <p class="rep-note">Borcu olan müşteri yok.</p>
+}
+else
+{
+    <ol class="rep-top" aria-label="En borçlu müşteriler">
+        @foreach (var (id, name, value) in r.Top)
+        {
+            <li><a asp-controller="Customers" asp-action="Details" asp-route-id="@id"><span>@name</span><b>@M(value)</b></a></li>
+        }
+    </ol>
+}
+@if (r.CreditCount > 0)
+{
+    <p class="rep-note">Fazla ödeme yapan @r.CreditCount müşteri: <b>@M(r.Credit)</b> (toplam alacaktan düşülmedi)</p>
+}
