@@ -195,7 +195,7 @@ public class BackupMailService
 <tr><td style=""padding:2px 12px 2px 0;color:#666"">Gider</td><td>{nE}</td></tr>
 <tr><td style=""padding:2px 12px 2px 0;color:#666"">Dosya</td><td>{H(Mb(size))} (zip)</td></tr>
 </table>
-<p style=""color:#666"">Resimler e-posta yedeğine eklenmez. Geri yüklemek için zip dosyasını açın, içindeki .json dosyasını
+<p style=""color:#666"">Fotoğraflar e-posta yedeğine eklenmez. Geri yüklemek için zip dosyasını açın, içindeki .json dosyasını
 Admin Paneli → Arşiv ve Yedekleme → <b>Yedeği Yükle</b> ile seçin.</p>
 </div>";
     }

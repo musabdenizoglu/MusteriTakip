@@ -16,7 +16,7 @@ html[data-theme="dark"] .ye{--ok:#6FD39A; --bad:#FF9A93;}
 .ye-list dt{min-width:0; color:var(--ink);}
 .ye-list dd{margin:0; font-weight:600; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--ink);}
 .ye-list .sum dt{font-weight:700;}
-.ye-list .sum dd{font-size:1.2rem; font-weight:700;}
+.ye-list .sum dd{font-family:var(--font-num); font-size:1.2rem; font-weight:700;}
 .ye-list dd.bad{color:var(--bad);}
 .ye-cmp{display:inline-block; margin-left:8px; font-size:.86rem; font-weight:600; color:var(--ink-soft);}
 .ye-cmp.ok{color:var(--ok);} .ye-cmp.bad{color:var(--bad);}
@@ -80,7 +80,7 @@ html[data-theme="dark"] .ye-msg{color:#6FD39A;} html[data-theme="dark"] .ye-msg.
 #printArea .ye section h2{margin:0 0 .15em; font-size:1.2em;}
 #printArea .ye h3{margin:.6em 0 .1em; font-size:1em;}
 #printArea .ye-list > div{padding:.3em .1em;}
-#printArea .ye-list .sum dd{font-size:1.2em;}
+#printArea .ye-list .sum dd{font-family:inherit; font-size:1.2em;}
 #printArea .ye-cmp{font-size:.95em;}
 #printArea .ye-top li{padding:.28em .1em; font-size:1em;}
 #printArea :is(.ye-hint, .ye-empty){margin-top:.4em; font-size:.85em;}

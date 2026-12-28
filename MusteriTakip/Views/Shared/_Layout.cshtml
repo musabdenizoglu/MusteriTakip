@@ -38,6 +38,7 @@
     <meta name="theme-color" content="#0072BC" />
     <meta name="format-detection" content="telephone=no" />
     <title>@(ViewData["Title"] != null ? ViewData["Title"] + " · " : "")@shop</title>
+    <partial name="_Favicon" />
     <script>
         // Koyu mod ve daraltılmış menü tarayıcıda hatırlanır — sayfa çizilmeden uygulanır
         (function () {
@@ -174,7 +175,7 @@
     <div class="img-modal" id="imgModal">
         <button type="button" class="modal-close" aria-label="Kapat">✕</button>
         <div class="modal-inner">
-            <div class="img-stage" id="imgStage"><img id="imgModalImg" alt="Sipariş resmi önizleme" draggable="false" /></div>
+            <div class="img-stage" id="imgStage"><img id="imgModalImg" alt="Sipariş fotoğrafı önizleme" draggable="false" /></div>
             <div class="modal-caption" id="imgModalCap"></div>
             <div class="zoom-hint">Tıkla veya fare tekerleği ile yakınlaştır · sürükleyerek gezin · tekrar tıkla sıfırla</div>
         </div>

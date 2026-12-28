@@ -105,7 +105,7 @@ public class YearEndController : Controller
             return StatusCode(500, "Yıl kapatılamadı (yedek alınamadı); hiçbir şey değişmedi. " + inner.Message);
         }
         var (_, mailMsg) = await _bkMail.SendFileAsync($"{year} yıl sonu devri yedeği", name, json,
-            $"{year} yılı kapatıldı. Bu dosya devir anındaki tam yedektir (resimsiz). Geri yüklemek için zip'i açıp içindeki .json dosyasını Admin Paneli → Arşiv ve Yedekleme → Yedeği Yükle ile seçin.");
+            $"{year} yılı kapatıldı. Bu dosya devir anındaki tam yedektir (fotoğrafsız). Geri yüklemek için zip'i açıp içindeki .json dosyasını Admin Paneli → Arşiv ve Yedekleme → Yedeği Yükle ile seçin.");
         await _act.LogAsync(ActivityCat.Other, $"Yıl sonu devri yapıldı: {year} yılı kapatıldı, yedek: {name}");
         return Json(new { msg = $"{year} yılı kapatıldı, {year + 1} başladı. Kalan bakiyeler devir satırı olarak yeni yıla geçti. Yedek arşiv klasörüne kaydedildi ({name}). {mailMsg}" });
     }

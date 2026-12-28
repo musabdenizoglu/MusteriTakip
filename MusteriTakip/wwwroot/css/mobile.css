@@ -155,6 +155,7 @@
   html:not(.pt) body #mainScreen#mainScreen #recordsListHead{display:grid !important; position:static !important; grid-template-columns:40px 112px 114px 120px 200px 0 160px 150px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 12px !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsListHead > span:nth-child(2){padding-right:0 !important}
 
   /* #recordsList (müşteri portalı) */
   html.pt body #mainScreen#mainScreen #recordsList > .rec-row{display:grid !important; grid-template-columns:40px 90px 114px 120px 200px 0 150px 0 220px !important; padding:0 !important; align-items:stretch !important; gap:0 !important}
@@ -179,6 +180,7 @@
   html.pt body #mainScreen#mainScreen #recordsListHead{display:grid !important; position:static !important; grid-template-columns:40px 90px 114px 120px 200px 0 150px 0 220px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
   html.pt body #mainScreen#mainScreen #recordsListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 0 !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
   html.pt body #mainScreen#mainScreen #recordsListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
+  html.pt body #mainScreen#mainScreen #recordsListHead > span:nth-child(2){padding-right:0 !important}
   html.pt body #mainScreen#mainScreen #recordsListHead > .pt-xh{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; text-align:center !important; justify-content:center !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
 
   /* ---------- 10. Mobil sürümü olmayan sayfalar (Müşteri Yönetimi, Admin Paneli…) ----------

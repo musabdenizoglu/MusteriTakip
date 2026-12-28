@@ -112,7 +112,7 @@ public class BackupController : Controller
     }
 
     static string Done(ImportResult r) =>
-        $"Yedek yüklendi: {r.Customers} müşteri, {r.Records} sipariş/borç, {r.Payments} ödeme, {r.Expenses} gider, {r.Images} resim" +
+        $"Yedek yüklendi: {r.Customers} müşteri, {r.Records} sipariş/borç, {r.Payments} ödeme, {r.Expenses} gider, {r.Images} fotoğraf" +
         (r.Users > 0 ? $", {r.Users} kullanıcı" : "") + ".";
 
     static string Inner(Exception ex) { while (ex.InnerException != null) ex = ex.InnerException; return ex.Message; }

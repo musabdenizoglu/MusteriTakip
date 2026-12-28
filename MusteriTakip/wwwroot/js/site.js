@@ -356,8 +356,8 @@ window.mtPerRange = function (p) {
             pop.innerHTML = '<div class="bk-pop-t">Şimdi yedek alınsın mı?</div><div class="bk-pop-s">' + (last ? 'Son yedek: ' + new Date(last).toLocaleString('tr-TR') : 'Henüz yedek alınmadı.') + '</div><div class="bk-pop-a"><button type="button" class="btn secondary" id="bkPopNo">Vazgeç</button><button type="button" class="btn" id="bkPopYes" aria-expanded="false" aria-controls="bkPopPick">Yedek Al</button></div>' +
                 // "Yedek al"a basınca aşağı doğru açılan seçim: resimli / resimsiz
                 '<div class="bk-pop-pick" id="bkPopPick" aria-hidden="true"><div class="bk-pop-pick-in">' +
-                '<button type="button" class="btn" data-bk-img="true" tabindex="-1">Resimlerle</button>' +
-                '<button type="button" class="btn" data-bk-img="false" tabindex="-1">Resimsiz, küçük dosya</button></div></div>';
+                '<button type="button" class="btn" data-bk-img="true" tabindex="-1">Fotoğraflarla</button>' +
+                '<button type="button" class="btn" data-bk-img="false" tabindex="-1">Fotoğrafsız, küçük dosya</button></div></div>';
             document.body.appendChild(pop);
             var r = bk.getBoundingClientRect(), w = Math.min(290, window.innerWidth - 24);
             pop.style.width = w + 'px';
@@ -712,7 +712,7 @@ window.mtPerRange = function (p) {
                 fr.onload = null; if (btn) btn.disabled = false;
                 var old = document.title;
                 try { document.title = fr.contentDocument.title; } catch (e) { }   // PDF dosya adı bu başlıktan gelir
-                toast('Yazdır penceresinde "Hedef: PDF olarak kaydet" seçerek PDF alabilirsiniz.');
+                toast('Yazdır penceresinde “Hedef: PDF olarak kaydet” seçerek PDF alabilirsiniz.');
                 setTimeout(function () {
                     try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Yazdırma bu pencerede açılamadı.'); }
                     document.title = old;
@@ -2001,8 +2001,8 @@ window.mtPerRange = function (p) {
     var NF_SUB = 'Aramanıza uyan kayıt yok. Aramayı değiştirin veya temizleyin.';
     // id: [ikon, başlık, alt yazı, düğme yazısı, tıklanacak öğe, "bulunamadı" başlığı]
     var ES = {
-        homeRecentEmptyNote: ['ring', 'Henüz sipariş yok', 'İlk siparişinizi kaydedin; resmiyle birlikte burada görünür.', 'İlk siparişi ekle', '#fmSide a[data-k="order"]', 'Sonuç bulunamadı'],
-        recordsEmptyNote: ['ring', 'Bu müşteri için sipariş yok', 'Resim, fiyat ve tarih girerek ilk siparişi ekleyin.', '+ İlk siparişi ekle', '#newRecordBtn', 'Sonuç bulunamadı'],
+        homeRecentEmptyNote: ['ring', 'Henüz sipariş yok', 'İlk siparişinizi kaydedin; fotoğrafıyla birlikte burada görünür.', 'İlk siparişi ekle', '#fmSide a[data-k="order"]', 'Sonuç bulunamadı'],
+        recordsEmptyNote: ['ring', 'Bu müşteri için sipariş yok', 'Fotoğraf, fiyat ve tarih girerek ilk siparişi ekleyin.', '+ İlk siparişi ekle', '#newRecordBtn', 'Sonuç bulunamadı'],
         custEmptyNote: ['user', 'Henüz müşteri yok', 'İlk müşterinizi kaydedin; siparişlerini ve ödemelerini takip edin.', 'Yeni Müşteri', '#custNewBtn', 'Kayıtlı müşteri bulunamadı'],
         historyEmptyNote: ['cash', 'Henüz hareket yok', 'Sipariş ve ödeme ekledikçe hesap burada oluşur.', null, null, 'Sonuç bulunamadı'],
         kasaEmptyNote: ['cash', 'Kasa boş', 'Ödeme ve giderler burada tarih sırasıyla listelenir.', null, null, 'Sonuç bulunamadı'],
@@ -2311,7 +2311,7 @@ window.mtPerRange = function (p) {
                     r = true;
                 }
             } catch (e) { r = false; }
-            if (r === true) { dirNeedsPerm = false; renderDir(); markDone(); toast(pre + ' "' + backupDir.name + '" klasörüne kaydedildi: ' + fname); return fname; }
+            if (r === true) { dirNeedsPerm = false; renderDir(); markDone(); toast(pre + ' “' + backupDir.name + '” klasörüne kaydedildi: ' + fname); return fname; }
             dirNeedsPerm = (r === 'noperm'); renderDir();
             dirNote = ' (yedek klasörüne yazılamadı' + (dirNeedsPerm ? ", Admin Paneli'nden izin verin" : '') + ')';
         }
@@ -2433,13 +2433,13 @@ window.mtPerRange = function (p) {
             dirNeedsPerm = !(await dirPermission(h, true));
             try { await idbPut('backupDir', h); } catch (e) { }
             renderDir();
-            toast('Yedekler artık "' + h.name + '" klasörüne kaydedilecek.');
+            toast('Yedekler artık “' + h.name + '” klasörüne kaydedilecek.');
         });
         $id('abDirPermBtn').addEventListener('click', async function () {
             if (!backupDir) return;
             dirNeedsPerm = !(await dirPermission(backupDir, true));
             renderDir();
-            toast(dirNeedsPerm ? 'İzin verilmedi.' : 'İzin verildi. Yedekler "' + backupDir.name + '" klasörüne yazılacak.');
+            toast(dirNeedsPerm ? 'İzin verilmedi.' : 'İzin verildi. Yedekler “' + backupDir.name + '” klasörüne yazılacak.');
         });
         $id('abDirClear').addEventListener('click', async function () {
             backupDir = null; dirNeedsPerm = false;
@@ -2645,7 +2645,7 @@ window.mtPerRange = function (p) {
             if (e.key === 'Delete' || e.key === 'Backspace') { m[scWaiting] = ''; setShortcuts(m); scWaiting = null; renderShortcuts(); return; }
             var combo = comboOf(e); if (!combo) return;
             Object.keys(m).forEach(function (id) {
-                if (id !== scWaiting && m[id] === combo) { m[id] = ''; var a = SC_ACTIONS.filter(function (z) { return z.id === id; })[0]; toast(combo + ' artık "' + (a ? a.name : id) + '" için kullanılmıyor.'); }
+                if (id !== scWaiting && m[id] === combo) { m[id] = ''; var a = SC_ACTIONS.filter(function (z) { return z.id === id; })[0]; toast(combo + ' artık “' + (a ? a.name : id) + '” için kullanılmıyor.'); }
             });
             m[scWaiting] = combo; setShortcuts(m); scWaiting = null; renderShortcuts();
             return;

@@ -16,7 +16,9 @@
 <html lang="tr" data-skin="kurumsal" data-theme="light">
 <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hesap Ekstresi @c.Name @Fmt.Date(Dates.Today)</title>
+    <partial name="_Favicon" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="print-page">
@@ -61,7 +63,7 @@
     </div>
 
     <h2 class="st-h2">Hesap Hareketleri</h2>
-    <table class="st-table">
+    <table class="st-table st-moves">
         <thead><tr><th>Tarih</th><th>Açıklama</th><th class="n">Borç</th><th class="n">Ödeme</th><th class="n">Bakiye</th></tr></thead>
         <tbody>
             @foreach (var r in Model.Rows)
@@ -72,15 +74,15 @@
                         {<i>@r.Description</i>}
                         else
                         {@r.Description}</td>
-                    <td class="n">@(r.Debt > 0 ? Fmt.Usd(r.Debt) : "")</td>
-                    <td class="n">@(r.Pay > 0 ? Fmt.Usd(r.Pay) : "")</td>
-                    <td class="n">@Fmt.Usd(r.Balance)</td>
+                    <td class="n" data-l="Borç">@(r.Debt > 0 ? Fmt.Usd(r.Debt) : "")</td>
+                    <td class="n" data-l="Ödeme">@(r.Pay > 0 ? Fmt.Usd(r.Pay) : "")</td>
+                    <td class="n" data-l="Bakiye">@Fmt.Usd(r.Balance)</td>
                 </tr>
             }
             @if (Model.Rows.Count == 0)
             {<tr><td colspan="5">Hareket yok.</td></tr>}
         </tbody>
-        <tfoot><tr><td colspan="2">@(sel ? "Seçilenlerin toplamı" : (Model.From != null ? "Dönem toplamı" : "Toplam"))</td><td class="n">@Fmt.Usd(debt)</td><td class="n">@Fmt.Usd(pay)</td><td class="n">@Fmt.Usd(rest)</td></tr></tfoot>
+        <tfoot><tr><td colspan="2">@(sel ? "Seçilenlerin toplamı" : (Model.From != null ? "Dönem toplamı" : "Toplam"))</td><td class="n" data-l="Borç">@Fmt.Usd(debt)</td><td class="n" data-l="Ödeme">@Fmt.Usd(pay)</td><td class="n" data-l="Bakiye">@Fmt.Usd(rest)</td></tr></tfoot>
     </table>
 
     @if (!sel)

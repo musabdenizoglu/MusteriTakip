@@ -52,13 +52,13 @@
                         </div>
                     </div>
                     <div class="upload-btn profile-upload">
-                        <label class="thumb" id="custProfileThumb" for="profileFile" title="Profil resmi ekle" data-thumb>
+                        <label class="thumb" id="custProfileThumb" for="profileFile" title="Profil fotoğrafı ekle" data-thumb>
                             <svg class="ph" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21c.8-4.6 4.3-7.2 8.5-7.2s7.7 2.6 8.5 7.2z" /></svg>
-                            <button type="button" class="thumb-x" title="Resmi kaldır" aria-label="Resmi kaldır">×</button>
+                            <button type="button" class="thumb-x" title="Fotoğrafı kaldır" aria-label="Fotoğrafı kaldır">×</button>
                         </label>
                         <input type="file" id="profileFile" accept="image/*" data-image-input="ImageData" data-max="600" />
                         <input type="hidden" asp-for="ImageData" />
-                        <span class="lbl">Profil resmi ekle</span>
+                        <span class="lbl">Profil fotoğrafı ekle</span>
                     </div>
                 </div>
                 <div class="confirm-actions">
@@ -101,16 +101,16 @@
                     <textarea asp-for="Note" rows="2" class="cust-note" placeholder="Müşteriyle ilgili not (isteğe bağlı)" style="width:100%"></textarea>
                 </div>
                 <div class="upload-btn profile-upload">
-                    <label class="thumb" id="custProfileThumb" for="profileFile" title="Profil resmi" data-thumb>
+                    <label class="thumb" id="custProfileThumb" for="profileFile" title="Profil fotoğrafı" data-thumb>
                         @if (Model.ExistingImage != null)
                         {<img src="@Model.ExistingImage" alt="" />}
                         <svg class="ph" viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21c.8-4.6 4.3-7.2 8.5-7.2s7.7 2.6 8.5 7.2z" /></svg>
-                        <button type="button" class="thumb-x" title="Resmi kaldır" aria-label="Resmi kaldır">×</button>
+                        <button type="button" class="thumb-x" title="Fotoğrafı kaldır" aria-label="Fotoğrafı kaldır">×</button>
                     </label>
                     <input type="file" id="profileFile" accept="image/*" data-image-input="ImageData" data-max="600" />
                     <input type="hidden" asp-for="ImageData" />
                     <input type="checkbox" asp-for="RemoveImage" hidden />
-                    <span class="lbl">Profil resmi</span>
+                    <span class="lbl">Profil fotoğrafı</span>
                 </div>
             </div>
             <div class="confirm-actions">

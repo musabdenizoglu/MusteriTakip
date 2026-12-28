@@ -9,13 +9,13 @@
 }
 <div class="tbl-scroll">
     <table class="month-table rep-table rep-cards">
-        <thead><tr><th>@Model.Head</th><th>Altın çıkış</th><th>Has</th><th>Hurda</th><th>Gelen (has + hurda)</th><th>Nakitle kapatılan</th><th>Altın kârı</th></tr></thead>
+        <thead><tr><th>@Model.Head</th><th>Altın Ciro</th><th>Has</th><th>Hurda</th><th>Gelen (has + hurda)</th><th>Nakitle kapatılan</th><th>Altın kârı</th></tr></thead>
         <tbody>
             @foreach (var m in body)
             {
                 i++;
                 <tr class="@(i == Model.Sel ? "rep-sel" : null)">
-                    <td data-l="@Model.Head">@m.Label@(i == Model.Sel ? " (seçili)" : "")</td><td data-l="Altın çıkış">@Fmt.Gr(m.Out)</td><td data-l="Has">@Fmt.Gr(m.Has)</td><td data-l="Hurda (has karşılığı)">@Fmt.Gr(m.Hurda)</td>
+                    <td data-l="@Model.Head">@m.Label@(i == Model.Sel ? " (seçili)" : "")</td><td data-l="Altın Ciro">@Fmt.Gr(m.Out)</td><td data-l="Has">@Fmt.Gr(m.Has)</td><td data-l="Hurda (has karşılığı)">@Fmt.Gr(m.Hurda)</td>
                     <td data-l="Gelen (has + hurda)">@Fmt.Gr(m.In)</td><td data-l="Nakitle kapatılan">@Fmt.Gr(m.CashEq)</td><td data-l="Altın kârı" class="@Neg(m.Profit)">@Fmt.Gr(m.Profit)</td>
                 </tr>
             }
@@ -25,7 +25,7 @@
             var t = Model.Rows[^1];
             <tfoot>
                 <tr>
-                    <td data-l="">@t.Label</td><td data-l="Altın çıkış">@Fmt.Gr(t.Out)</td><td data-l="Has">@Fmt.Gr(t.Has)</td><td data-l="Hurda (has karşılığı)">@Fmt.Gr(t.Hurda)</td>
+                    <td data-l="">@t.Label</td><td data-l="Altın Ciro">@Fmt.Gr(t.Out)</td><td data-l="Has">@Fmt.Gr(t.Has)</td><td data-l="Hurda (has karşılığı)">@Fmt.Gr(t.Hurda)</td>
                     <td data-l="Gelen (has + hurda)">@Fmt.Gr(t.In)</td><td data-l="Nakitle kapatılan">@Fmt.Gr(t.CashEq)</td><td data-l="Altın kârı" class="@Neg(t.Profit)">@Fmt.Gr(t.Profit)</td>
                 </tr>
             </tfoot>

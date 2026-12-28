@@ -3,10 +3,10 @@
 }
 <div class="card">
     <h2>Yedek Al</h2>
-    <p class="field-hint">Tüm müşteriler, siparişler (resimler dahil), ödemeler, giderler ve ayarlar tek bir .json dosyasına kaydedilir. Dosya, HTML sürümündeki “Yedeği Yükle” ile de açılabilir.</p>
+    <p class="field-hint">Tüm müşteriler, siparişler (fotoğraflar dahil), ödemeler, giderler ve ayarlar tek bir .json dosyasına kaydedilir. Dosya, HTML sürümündeki “Yedeği Yükle” ile de açılabilir.</p>
     <div class="store-row">
-        <a class="btn yellow" asp-action="Export" asp-route-images="true">@Ui.Ico("download") Yedek Al (resimlerle)</a>
-        <a class="btn secondary" asp-action="Export" asp-route-images="false">@Ui.Ico("download") Yedek Al (resimsiz, küçük dosya)</a>
+        <a class="btn yellow" asp-action="Export" asp-route-images="true">@Ui.Ico("download") Yedek Al (fotoğraflarla)</a>
+        <a class="btn secondary" asp-action="Export" asp-route-images="false">@Ui.Ico("download") Yedek Al (fotoğrafsız, küçük dosya)</a>
     </div>
 </div>
 
@@ -15,7 +15,7 @@
     <p class="field-hint">
         HTML sürümünden geçiş için: tarayıcıdaki Müşteri Takip programında <b>Yedek Al</b>'a basın, inen
         <code>musteri-takip-…json</code> dosyasını burada seçin. Müşteriler, siparişler, ödemeler, giderler, gider türleri, fiyat ayarları,
-        kullanıcılar ve resimler veritabanına aktarılır.
+        kullanıcılar ve fotoğraflar veritabanına aktarılır.
     </p>
     <form method="post" asp-action="Import" enctype="multipart/form-data" data-confirm-if="replaceAll" data-confirm-text="Mevcut TÜM kayıtlar silinip yedektekilerle değiştirilecek. Emin misiniz?">
         <input type="file" name="file" aria-label="Yedek dosyası" accept=".json,application/json" required />

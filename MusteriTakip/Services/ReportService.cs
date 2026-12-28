@@ -480,7 +480,7 @@ public class ReportService
         Facts(wb.AddWorksheet("Rakamlar"), new()
         {
             ("Dönem", s.Per.Label, ""),
-            ("Altın çıkış (gr)", t.Out, XGr), ("  bunun eski borç kayıtlarından gelen kısmı (gr)", t.OutDebt, XGr),
+            ("Altın Ciro (gr)", t.Out, XGr), ("  bunun eski borç kayıtlarından gelen kısmı (gr)", t.OutDebt, XGr),
             ("Gelen has (gr)", t.Has, XGr), ("Gelen hurda (gr, has karşılığı)", t.Hurda, XGr), ("Fiilen gelen altın: has + hurda (gr)", t.In, XGr),
             ("Nakitle kapatılan (gr)", t.CashEq, XGr), ("Altın borcundan düşen toplam (gr)", t.Settled, XGr),
             ("Altın kârı (gr)", t.Profit, XGr),
@@ -489,12 +489,12 @@ public class ReportService
         });
 
         Table(wb.AddWorksheet($"Aylık {s.Per.Year}"),
-            new[] { "Ay", "Altın çıkış (gr)", "Has (gr)", "Hurda (gr has)", "Gelen: has + hurda (gr)", "Nakitle kapatılan (gr)", "Altın kârı (gr)" },
+            new[] { "Ay", "Altın Ciro (gr)", "Has (gr)", "Hurda (gr has)", "Gelen: has + hurda (gr)", "Nakitle kapatılan (gr)", "Altın kârı (gr)" },
             new[] { "", XGr, XGr, XGr, XGr, XGr, XGr },
             vm.Months.Append(vm.YearTotal).Select(m => new object?[] { m.Label, m.Out, m.Has, m.Hurda, m.In, m.CashEq, m.Profit }));
 
         Table(wb.AddWorksheet("Müşteriler"),
-            new[] { "Müşteri", "Altın çıkış (gr)", "Has (gr)", "Hurda (gr has)", "Nakitle kapatılan (gr)", "Altın kârı (gr)", "Kalan (gr, bugün)", "Son ödeme", "Gecikme grubu" },
+            new[] { "Müşteri", "Altın Ciro (gr)", "Has (gr)", "Hurda (gr has)", "Nakitle kapatılan (gr)", "Altın kârı (gr)", "Kalan (gr, bugün)", "Son ödeme", "Gecikme grubu" },
             new[] { "", XGr, XGr, XGr, XGr, XGr, XGr, XDate, "" },
             vm.Customers.Select(r => new object?[] { r.Label, r.Out, r.Has, r.Hurda, r.CashEq, r.Profit, r.Bal.GoldRest, LastPay(r.Bal), r.Bal.GoldDebtor ? r.Bal.Group : null })
                 .Append(new object?[] { "Toplam (Kalan: yalnız borçlular)", t.Out, t.Has, t.Hurda, t.CashEq, t.Profit, vm.Receivable.Total, null, null }));

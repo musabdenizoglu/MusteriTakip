@@ -44,7 +44,7 @@
                     <div class="field" style="max-width:240px;"><label for="setWatermark" style="font-weight:600;">Fotoğraf filigranı</label><input type="text" id="setWatermark" name="watermarkBrand" value="@Model.WatermarkBrand" placeholder="ARTE DESIGN" maxlength="40"></div>
                     <button type="submit" class="btn save-record settings-save" id="shopSaveBtn">Kaydet</button>
                 </form>
-                <p class="field-hint">Üst başlıkta, sekme adında ve yazdırılan hesap ekstrelerinde görünür. Boş bırakırsanız "Müşteri Takip" yazar.</p>
+                <p class="field-hint">Üst başlıkta, sekme adında ve yazdırılan hesap ekstrelerinde görünür. Boş bırakırsanız “Müşteri Takip” yazar.</p>
             </div>
         </div>
     </div>
@@ -56,13 +56,13 @@
             <div class="gs-body">
                 <div class="store-stats" id="storeStats">
                     <div><span>Toplam veri</span><b>@Model.TotalData</b></div>
-                    <div><span>Resimler</span><b>@Model.ImageText</b></div>
+                    <div><span>Fotoğraflar</span><b>@Model.ImageText</b></div>
                     <div><span>Kayıt</span><b>@Model.EntryCount</b></div>
                     <div><span>Çöp kutusu</span><b>@trashN</b></div>
                 </div>
                 <div class="store-row">
-                    <button type="button" class="btn secondary" id="shrinkImgBtn" data-list="@Url.Action("Images")" data-put="@Url.Action("ReplaceImage")">@Ui.Ico("shrink") Resimleri küçült</button>
-                    <span class="field-hint" id="shrinkInfo">Eski resimleri yeniden sıkıştırır (en fazla 800 piksel). Ekranda fark edilmez, yer yarı yarıya azalır.</span>
+                    <button type="button" class="btn secondary" id="shrinkImgBtn" data-list="@Url.Action("Images")" data-put="@Url.Action("ReplaceImage")">@Ui.Ico("shrink") Fotoğrafları küçült</button>
+                    <span class="field-hint" id="shrinkInfo">Eski fotoğrafları yeniden sıkıştırır (en fazla 800 piksel). Ekranda fark edilmez, yer yarı yarıya azalır.</span>
                 </div>
             </div>
         </div>
@@ -94,7 +94,7 @@
                         <form method="post" asp-action="YearEndUndo" class="inline" data-confirm="@Model.ClosedYear yıl sonu devri geri alınsın mı? Hiçbir kayıt silinmez; @Model.ClosedYear kayıtları yeniden açık dönemde görünür."><button type="submit" class="btn secondary sm" id="yearEndUndoBtn">@Ui.Ico("undo") Devri geri al</button></form>
                     </div>
                 }
-                <p class="field-hint"><b>Yıl sonu devri:</b> önce yılın raporunu açar; yıl raporun altındaki düğmeyle kapatılır. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıl için sıfırlanır; kalan bakiyeler "@Model.DevirYear yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir. Hiçbir kayıt silinmez, geçmiş yıllar "Yıl" seçimiyle görülür. Kapatırken önce otomatik yedek alınır.<br>
+                <p class="field-hint"><b>Yıl sonu devri:</b> önce yılın raporunu açar; yıl raporun altındaki düğmeyle kapatılır. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıl için sıfırlanır; kalan bakiyeler “@Model.DevirYear yılı Dolar ($) / Altın (gr) borcu devri” satırı olarak listelenir. Hiçbir kayıt silinmez, geçmiş yıllar "Yıl" seçimiyle görülür. Kapatırken önce otomatik yedek alınır.<br>
                     <b>Yılı arşivle:</b> seçilen yılın kayıtlarını bir arşiv dosyasına yazar; tablolar sıfırlanmaz, kayıt silinmez.<br>
                     İki işlemde de dosya arşiv klasörüne (program bu bilgisayarda çalışıyorsa burada, sunucudaysa sunucuda) kaydedilir ve yedek e-posta adresine gönderilir. Müşteri şifreleri, giriş bilgileri ve izinleri bu dosyalara yazılmaz.</p>
             </div>
@@ -117,8 +117,8 @@
                         <button type="button" class="btn secondary settings-save" id="abNowBtn" aria-expanded="false" aria-controls="abNowPick">@Ui.Ico("download") Yedek Al</button>
                         @* "Yedek al"a basınca altında aşağı doğru açılan seçim *@
                         <div class="ab-pick" id="abNowPick" aria-hidden="true">
-                            <button type="button" class="btn" data-bk-img="true" tabindex="-1">@Ui.Ico("download") Resimlerle</button>
-                            <button type="button" class="btn" data-bk-img="false" tabindex="-1">@Ui.Ico("download") Resimsiz, küçük dosya</button>
+                            <button type="button" class="btn" data-bk-img="true" tabindex="-1">@Ui.Ico("download") Fotoğraflarla</button>
+                            <button type="button" class="btn" data-bk-img="false" tabindex="-1">@Ui.Ico("download") Fotoğrafsız, küçük dosya</button>
                         </div>
                     </div>
                     <button type="button" class="btn secondary settings-save" id="abLoadBtn">@Ui.Ico("upload") Yedeği Yükle</button>
@@ -159,7 +159,7 @@
                         <button type="submit" class="btn secondary" asp-action="SendBackupMail" id="bmSend">@Ui.Ico("mail") Şimdi gönder</button>
                     </div>
                     <p class="field-hint@(Model.BackupMailFailed ? " bm-bad" : "")" id="bmStatus">@Model.BackupMailStatus</p>
-                    <p class="field-hint">Resimsiz yedek zip dosyası olarak bu adrese gönderilir. Otomatik gönderim, program açık olduğu sürece tarayıcı kapalıyken de çalışır; o saatte program kapalıysa açıldığında gönderilir.</p>
+                    <p class="field-hint">Fotoğrafsız yedek zip dosyası olarak bu adrese gönderilir. Otomatik gönderim, program açık olduğu sürece tarayıcı kapalıyken de çalışır; o saatte program kapalıysa açıldığında gönderilir.</p>
                     @if (!Model.MailConfigured)
                     {
                         <p class="field-hint bm-bad">E-posta gönderimi için önce sunucunun e-posta (SMTP) ayarlarının yapılması gerekir. Ayarlar yapılmadan yedek gönderilemez.</p>
@@ -212,7 +212,7 @@
 
     <div class="card" data-card="trash">
         <h2>Çöp Kutusu<span id="trashSetCnt">@(trashN > 0 ? $" ({trashN})" : "")</span> <span class="field-hint" style="font-family:var(--font-body); font-weight:400;">(son 30 gün)</span></h2>
-        <p class="field-hint">Silinen siparişler, borçlar, ödemeler, giderler ve müşteriler 30 gün burada durur; "Geri al" ile eski yerine döner.</p>
+        <p class="field-hint">Silinen siparişler, borçlar, ödemeler, giderler ve müşteriler 30 gün burada durur; “Geri al” ile eski yerine döner.</p>
         <div id="trashList"><partial name="_TrashList" model="Model.Trash" view-data="@(new ViewDataDictionary(ViewData) { ["TrashBack"] = here })" /></div>
     </div>
 
@@ -373,7 +373,7 @@
     $id('shrinkImgBtn').addEventListener('click', async function () {
         var btn = this, info = $id('shrinkInfo'); if (btn.disabled) return; btn.disabled = true;
         var list = [];
-        try { list = await (await fetch(btn.dataset.list, { credentials: 'same-origin' })).json(); } catch (e) { info.textContent = 'Resim listesi alınamadı.'; btn.disabled = false; return; }
+        try { list = await (await fetch(btn.dataset.list, { credentials: 'same-origin' })).json(); } catch (e) { info.textContent = 'Fotoğraf listesi alınamadı.'; btn.disabled = false; return; }
         var before = 0, after = 0, done = 0, fail = 0;
         for (var i = 0; i < list.length; i++) {
             var it = list[i]; before += it.size;
@@ -387,7 +387,7 @@
             if (done % 5 === 0) info.textContent = 'Küçültülüyor… ' + done + ' / ' + list.length;
         }
         btn.disabled = false;
-        info.textContent = list.length + ' resim işlendi: ' + fmtBytes(before) + ' → ' + fmtBytes(after) + ' (' + fmtBytes(Math.max(0, before - after)) + ' kazanıldı).' + (fail ? ' ' + fail + ' resim kaydedilemedi.' : '');
+        info.textContent = list.length + ' fotoğraf işlendi: ' + fmtBytes(before) + ' → ' + fmtBytes(after) + ' (' + fmtBytes(Math.max(0, before - after)) + ' kazanıldı).' + (fail ? ' ' + fail + ' fotoğraf kaydedilemedi.' : '');
         var st = $id('storeStats'); if (st) { var b = st.querySelectorAll('b')[1]; if (b) b.textContent = list.length + ' adet · ' + fmtBytes(after); }
     });
 
@@ -396,7 +396,7 @@
         var btn = this, y = $id('archYear').value; if (!y) return;
         var n = { recs: 0, pays: 0, exps: 0 };
         try { n = await (await fetch(btn.dataset.info + '?year=' + encodeURIComponent(y), { credentials: 'same-origin' })).json(); } catch (e) { }
-        ask(y + ' yılına ait ' + n.recs + ' sipariş/borç, ' + n.pays + ' ödeme ve ' + n.exps + ' gider "musteri-takip-arsiv-' + y + '.json" dosyasına yazılacak: dosya indirilir, arşiv klasörüne kaydedilir ve yedek e-posta adresine gönderilir. Hiçbir kayıt silinmez, tablolar sıfırlanmaz. Devam edilsin mi?', async function () {
+        ask(y + ' yılına ait ' + n.recs + ' sipariş/borç, ' + n.pays + ' ödeme ve ' + n.exps + ' gider “musteri-takip-arsiv-' + y + '.json” dosyasına yazılacak: dosya indirilir, arşiv klasörüne kaydedilir ve yedek e-posta adresine gönderilir. Hiçbir kayıt silinmez, tablolar sıfırlanmaz. Devam edilsin mi?', async function () {
             btn.disabled = true;
             var fd = new FormData(); fd.append('year', y); fd.append('__RequestVerificationToken', window.mtToken());
             try {

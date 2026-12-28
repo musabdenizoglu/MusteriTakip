@@ -6,6 +6,6 @@
 }
 <div class="confirm-modal open" id="trashModal" data-standalone data-back="@Url.Action("Index", "Home")"><div class="confirm-card pay-card order-card yn-card" role="dialog" aria-modal="true" aria-label="Çöp Kutusu" style="max-width:920px;width:96vw">
     <div class="pay-head"><h2>Çöp Kutusu <span class="count-pill">@(Model.Count > 0 ? Model.Count.ToString() : "")</span> <span class="field-hint" style="font-family:var(--font-body);font-weight:400;">(son 30 gün)</span></h2><button type="button" class="x-close" aria-label="Kapat">✕</button></div>
-    <p class="field-hint">Silinen siparişler, borçlar, ödemeler, giderler ve müşteriler 30 gün burada durur; "Geri al" ile eski yerine döner.</p>
+    <p class="field-hint">Silinen siparişler, borçlar, ödemeler, giderler ve müşteriler 30 gün burada durur; “Geri al” ile eski yerine döner.</p>
     <partial name="_TrashList" model="Model" />
 </div></div>

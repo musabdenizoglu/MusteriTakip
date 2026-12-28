@@ -9,12 +9,12 @@
         labels = Enumerable.Range(1, 12).Select(Fmt.MonthShort),
         series = new[]
         {
-            new { name = "Altın çıkış", color = "cat-4", data = v.Months.Select(m => m.Out) },
+            new { name = "Altın Ciro", color = "cat-4", data = v.Months.Select(m => m.Out) },
             new { name = "Gelen (has + hurda)", color = "cat-3", data = v.Months.Select(m => m.In) },
             new { name = "Nakitle kapatılan", color = "cat-7", data = v.Months.Select(m => m.CashEq) }
         }
     };
-    var cols = new List<(string Key, string Label)> { ("cikis", "Altın çıkış"), ("has", "Has"), ("hurda", "Hurda"), ("nakitle", "Nakitle kapatılan"), ("kar", "Altın kârı"), ("kalan", "Kalan gr"), ("ad", "Müşteri") };
+    var cols = new List<(string Key, string Label)> { ("cikis", "Altın Ciro"), ("has", "Has"), ("hurda", "Hurda"), ("nakitle", "Nakitle kapatılan"), ("kar", "Altın kârı"), ("kalan", "Kalan gr"), ("ad", "Müşteri") };
 }
 <div class="card report-card" id="rep-gold">
     <div class="report-head">
@@ -29,7 +29,7 @@
             <p class="rep-empty">@per.Label döneminde altın hareketi yok.</p>
         }
         <dl class="rep-tiles">
-            <div><dt>Altın çıkış</dt><dd>@Fmt.Gr(t.Out)</dd><small>@(t.OutDebt != 0 ? Fmt.Gr(t.OutDebt) + " eski borç kaydından" : "müşteriye yazılan")</small></div>
+            <div><dt>Altın Ciro</dt><dd>@Fmt.Gr(t.Out)</dd><small>@(t.OutDebt != 0 ? Fmt.Gr(t.OutDebt) + " eski borç kaydından" : "müşteriye yazılan")</small></div>
             <div><dt>Gelen has</dt><dd>@Fmt.Gr(t.Has)</dd><small>fiilen gelen</small></div>
             <div><dt>Gelen hurda</dt><dd>@Fmt.Gr(t.Hurda)</dd><small>has karşılığı, fiilen gelen</small></div>
             <div><dt>Nakitle kapatılan</dt><dd>@Fmt.Gr(t.CashEq)</dd><small>gelen altına eklenmez</small></div>
@@ -51,7 +51,7 @@
                 @foreach (var x in chart.series)
                 {<span><i style="background:var(--@x.color)"></i>@x.name</span>}
             </div>
-            <div class="rep-chart" role="img" aria-label="@y yılı aylık altın çıkış, gelen altın ve nakitle kapatılan grafiği (gram); rakamlar aşağıdaki ayrıntı tablosunda">
+            <div class="rep-chart" role="img" aria-label="@y yılı aylık Altın Ciro, gelen altın ve nakitle kapatılan grafiği (gram); rakamlar aşağıdaki ayrıntı tablosunda">
                 <canvas></canvas>
                 <script type="application/json">@Json.Serialize(chart)</script>
             </div>
@@ -60,7 +60,7 @@
                 <partial name="_GoldRows" model="@((v.Months.Append(yt).ToList(), "Ay", per.Month, true))" />
             </details>
         }
-        <p class="field-hint">Altın kârı yalnız siparişteki işçilik milyeminden gelir ve dolara çevrilmez. Altın çıkış, eski altın borçlarını da içerir; eski borçlar altın kârına girmez.</p>
+        <p class="field-hint">Altın kârı yalnız siparişteki işçilik milyeminden gelir ve dolara çevrilmez. Altın Ciro, eski altın borçlarını da içerir; eski borçlar altın kârına girmez.</p>
     </div>
 </div>
 
@@ -78,13 +78,13 @@
             <partial name="_RepSort" model="@(("repGoldT", cols))" />
             <div class="tbl-scroll">
                 <table class="month-table rep-table rep-cards" id="repGoldT" data-sortable data-default="cikis-d">
-                    <thead><tr><th data-k="ad">Müşteri</th><th data-k="cikis">Altın çıkış</th><th data-k="has">Has</th><th data-k="hurda">Hurda</th><th data-k="nakitle">Nakitle kapatılan</th><th data-k="kar">Altın kârı</th><th data-k="kalan">Kalan gr (bugün)</th></tr></thead>
+                    <thead><tr><th data-k="ad">Müşteri</th><th data-k="cikis">Altın Ciro</th><th data-k="has">Has</th><th data-k="hurda">Hurda</th><th data-k="nakitle">Nakitle kapatılan</th><th data-k="kar">Altın kârı</th><th data-k="kalan">Kalan gr (bugün)</th></tr></thead>
                     <tbody>
                         @foreach (var r in v.Customers)
                         {
                             <tr class="rep-link" data-href="@Url.Action("Details", "Customers", new { id = r.Id })">
                                 <td data-l="Müşteri" data-v="@r.Label"><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Id">@r.Label</a></td>
-                                <td data-l="Altın çıkış" data-v="@Inv(r.Out)">@Fmt.Gr(r.Out)</td>
+                                <td data-l="Altın Ciro" data-v="@Inv(r.Out)">@Fmt.Gr(r.Out)</td>
                                 <td data-l="Has" data-v="@Inv(r.Has)">@Fmt.Gr(r.Has)</td>
                                 <td data-l="Hurda (has karşılığı)" data-v="@Inv(r.Hurda)">@Fmt.Gr(r.Hurda)</td>
                                 <td data-l="Nakitle kapatılan" data-v="@Inv(r.CashEq)">@Fmt.Gr(r.CashEq)</td>
@@ -95,7 +95,7 @@
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td data-l="">Toplam (@v.Customers.Count müşteri)</td><td data-l="Altın çıkış">@Fmt.Gr(t.Out)</td><td data-l="Has">@Fmt.Gr(t.Has)</td><td data-l="Hurda (has karşılığı)">@Fmt.Gr(t.Hurda)</td>
+                            <td data-l="">Toplam (@v.Customers.Count müşteri)</td><td data-l="Altın Ciro">@Fmt.Gr(t.Out)</td><td data-l="Has">@Fmt.Gr(t.Has)</td><td data-l="Hurda (has karşılığı)">@Fmt.Gr(t.Hurda)</td>
                             <td data-l="Nakitle kapatılan">@Fmt.Gr(t.CashEq)</td><td data-l="Altın kârı" class="@Neg(t.Profit)">@Fmt.Gr(t.Profit)</td><td data-l="Toplam alacak (bugün)">@Fmt.Gr(v.Receivable.Total)</td>
                         </tr>
                     </tfoot>

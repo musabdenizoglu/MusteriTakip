@@ -202,12 +202,12 @@ public class SettingsController : Controller
         if (name == "") return Back("tags");
         var tags = await _db.ExpenseTags.ToListAsync();
         // Büyük/küçük harf farkı Türkçe kurala göre yok sayılır (HTML: toLocaleLowerCase('tr-TR'))
-        if (tags.Any(t => TagKey(t.Name) == TagKey(name))) TempData["Error"] = $"\"{name}\" türü zaten var.";
+        if (tags.Any(t => TagKey(t.Name) == TagKey(name))) TempData["Error"] = $"“{name}” türü zaten var.";
         else
         {
             _db.ExpenseTags.Add(new ExpenseTag { Name = name, SortOrder = tags.Count + 1 });
             await _db.SaveChangesAsync();
-            TempData["Ok"] = $"\"{name}\" gider türü eklendi.";
+            TempData["Ok"] = $"“{name}” gider türü eklendi.";
         }
         return Back("tags");
     }
@@ -221,7 +221,7 @@ public class SettingsController : Controller
             // Giderlerde etiket adı TagName olarak kalır
             _db.ExpenseTags.Remove(t);
             await _db.SaveChangesAsync();
-            TempData["Ok"] = $"\"{t.Name}\" türü silindi. Bu türle kayıtlı giderler değişmez.";
+            TempData["Ok"] = $"“{t.Name}” türü silindi. Bu türle kayıtlı giderler değişmez.";
             TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         }
         return Back("tags");
@@ -427,7 +427,7 @@ public class SettingsController : Controller
             x.r.Price, LedgerService.RecordCost(x.r), LedgerService.RecordProfit(x.r),
             LedgerService.GoldProfit(x.r) is var gp && gp != 0 ? (decimal?)gp : null
         }).ToList();
-        Sheet(wb, "Girdiler", new[] { new Col("Müşteri", 's', 22), new Col("Kod", 's', 11), new Col("İşlem türü", 's', 10), new Col("Model", 's', 20), new Col("Tarih", 'd', 12), new Col("Mum gr", 'g', 10), new Col("Mum $", 'u', 10, true), new Col("Gümüş gr", 'g', 10), new Col("Gümüş $", 'u', 10, true), new Col("Altın gr", 'u', 10), new Col("Gerçek milyem", 'n', 9), new Col("İşçilik payı", 'n', 9), new Col("Satış milyemi", 'n', 9), new Col("Altın çıkış gr", 'g', 13, true), new Col("Altın $", 'u', 10, true), new Col("Çizim $", 'u', 10, true), new Col("Fiyat $", 'u', 11, true), new Col("Maliyet $", 'u', 11, true), new Col("Kâr $", 'u', 11, true), new Col("Altın kârı gr", 'g', 12, true) }, recRows);
+        Sheet(wb, "Girdiler", new[] { new Col("Müşteri", 's', 22), new Col("Kod", 's', 11), new Col("İşlem türü", 's', 10), new Col("Model", 's', 20), new Col("Tarih", 'd', 12), new Col("Mum gr", 'g', 10), new Col("Mum $", 'u', 10, true), new Col("Gümüş gr", 'g', 10), new Col("Gümüş $", 'u', 10, true), new Col("Altın gr", 'u', 10), new Col("Gerçek milyem", 'n', 9), new Col("İşçilik payı", 'n', 9), new Col("Satış milyemi", 'n', 9), new Col("Altın Ciro gr", 'g', 13, true), new Col("Altın $", 'u', 10, true), new Col("Çizim $", 'u', 10, true), new Col("Fiyat $", 'u', 11, true), new Col("Maliyet $", 'u', 11, true), new Col("Kâr $", 'u', 11, true), new Col("Altın kârı gr", 'g', 12, true) }, recRows);
 
         // 3) Ödemeler
         var payRows = cs.SelectMany(c => c.Payments.Select(p => (c, p))).OrderByDescending(x => x.p.Date).Select(x => new object?[]

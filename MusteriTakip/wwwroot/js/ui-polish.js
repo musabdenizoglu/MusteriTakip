@@ -143,8 +143,8 @@ try {
     document.addEventListener('click', function(){ setTimeout(sched, 120); });
     setTimeout(sched, 400);
   }
-  setup('homeRecentList', [[1,'Tarih',1],[2,'Model resmi',1],[3,'Müşteri kodu',1],[4,'Müşteri',1],[5,'Model adı / Açıklama',1]]);
-  setup('recordsList', [[2,'Tarih',1],[3,'Model resmi',1],[4,'Model kodu',1],[5,'Model adı / Açıklama',2],[7,'Tutar',1,0,1],[8,'',1]]);
+  setup('homeRecentList', [[1,'Tarih',1],[2,'Model fotoğrafı',1],[3,'Müşteri kodu',1],[4,'Müşteri',1],[5,'Model adı / Açıklama',1]]);
+  setup('recordsList', [[2,'Tarih',1],[3,'Model fotoğrafı',1],[4,'Model kodu',1],[5,'Model adı / Açıklama',2],[7,'Tutar',1,0,1],[8,'',1]]);
   setup('expenseList', [[2,'Tarih',1],[3,'Gider türü',1],[4,'Açıklama',1],[5,'Tutar',1,0,1],[6,'',1]]);   // 1. sütun: seçim tiki
   setup('historyList', [[2,'Tarih',1],[3,'Tür',1],[4,'Model kodu',1],[5,'Açıklama',2],[7,'Tutar / Ödeme',1,0,1],[8,'',1]]);
   setup('kasaList', [[2,'Tarih',1],[3,'Tür',1],[4,'Müşteri',1],[5,'Model adı / Açıklama',2],[7,'Tutar / Ödeme',1,0,1],[8,'',1]]);

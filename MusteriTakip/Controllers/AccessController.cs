@@ -382,13 +382,13 @@ public class AccessController : Controller
                     var ch = Changes(before, Snapshot(c)).ToList();
                     if (ch.Count == 0) continue;
                     done.Add(c.Id);
-                    _act.Add(ActivityCat.Account, $"\"{tp.Label}\" yetki şablonu uygulandı · " + string.Join(" · ", ch), c.Id);
+                    _act.Add(ActivityCat.Account, $"“{tp.Label}” yetki şablonu uygulandı · " + string.Join(" · ", ch), c.Id);
                 }
                 await _db.SaveChangesAsync();
                 var same = list.Count - done.Count;
                 msg = done.Count == 0
-                    ? $"Değişiklik yok: seçilen müşterilerin yetkileri zaten \"{tp.Label}\" şablonuyla aynı."
-                    : $"\"{tp.Label}\" şablonu {done.Count} müşteriye uygulandı." + (same > 0 ? $" {same} müşterinin yetkileri zaten aynıydı." : "");
+                    ? $"Değişiklik yok: seçilen müşterilerin yetkileri zaten “{tp.Label}” şablonuyla aynı."
+                    : $"“{tp.Label}” şablonu {done.Count} müşteriye uygulandı." + (same > 0 ? $" {same} müşterinin yetkileri zaten aynıydı." : "");
                 break;
             }
             case "sendinfo":
@@ -415,7 +415,7 @@ public class AccessController : Controller
         return Json(new { ok = true, msg, ids = done });
     }
 
-    private const string MailMissing = "E-posta gönderimi ayarlanmamış (appsettings.json → \"Mail\" bölümü).";
+    private const string MailMissing = "E-posta gönderimi ayarlanmamış (appsettings.json → “Mail” bölümü).";
     private const string NoEmail = "Bu müşterinin kayıtlı bir e-posta adresi yok. Önce e-posta adresini yazıp kaydedin.";
 
     /// <summary>Giriş bilgisi e-postası; pw doluysa yeni şifre de yazılır. Hata yoksa null döner.</summary>

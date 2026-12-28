@@ -621,6 +621,38 @@
   .st-table tfoot td{font-weight:700; background:#f4f4f4;}
   .st-h2{font-size:11.5pt; margin:14px 0 6px;}
   .st-foot{font-size:8.5pt; color:#555; margin-top:18px;}
+  /* Ekstre telefonda: yalnız ekran (yazdırma ve PDF düzeni değişmez). Hareketler alt alta: üstte tarih ve açıklama, altında etiketli tutarlar */
+  @media screen and (max-width:760px){
+    body.print-page{padding:14px 12px 28px;}
+    .print-page #printArea{font-size:15px; line-height:1.45; overflow-wrap:anywhere;}
+    .print-page .stmt-bar{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+    .print-page .stmt-bar label{display:block; min-width:0; font-size:14px;}
+    .print-page .stmt-bar input{width:100%; height:44px; margin-top:4px; font-size:16px;}
+    .print-page .stmt-bar .btn{margin:0; min-width:0; min-height:44px; padding:8px 10px !important; text-align:center;}
+    .print-page .stmt-bar .btn[type=button]{order:1; grid-column:1 / -1;}
+    .print-page .st-head{flex-direction:column; gap:4px;}
+    .print-page .st-head .st-meta{text-align:left; font-size:13px;}
+    .print-page .st-sum{display:block;}
+    .print-page .st-sum div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; border-right:0;}
+    .print-page .st-sum div + div{border-top:1px solid #999;}
+    .print-page .st-sum span{font-size:14px;}
+    .print-page .st-sum b{font-size:17px; white-space:nowrap;}
+    .print-page .st-table{font-size:14px;}
+    .print-page .st-table th.n{white-space:normal;}
+    .print-page .st-moves, .print-page .st-moves :is(tbody, tfoot){display:block;}
+    .print-page .st-moves thead{display:none;}
+    .print-page .st-moves tr{display:grid; grid-template-columns:repeat(3, minmax(0,auto)); justify-content:space-between; gap:2px 10px; padding:9px 10px; border:1px solid #999; border-top:0;}
+    .print-page .st-moves tbody tr:first-child{border-top:1px solid #999;}
+    .print-page .st-moves tfoot tr{background:#f4f4f4;}
+    .print-page .st-moves td{padding:0; border:0; background:none;}
+    .print-page .st-moves td:not(.n){grid-column:1 / -1;}
+    .print-page .st-moves tbody td:first-child:not([colspan]){font-size:13px; color:#444;}
+    .print-page .st-moves td.n{text-align:left;}
+    .print-page .st-moves td.n:last-child{grid-column:3; text-align:right;}
+    .print-page .st-moves td.n::before{content:attr(data-l); display:block; font-size:12px; font-weight:400; color:#444;}
+    .print-page .st-moves td.n:empty{visibility:hidden;}
+    .print-page .st-foot{font-size:13px;}
+  }
   .autobk-card{margin-top:16px;}
   .ab-box{margin:14px 0 0;}
   .ab-btns{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
@@ -2386,7 +2418,7 @@ html body :is(.kasa-strip,.cust-stats) .kasa-stat, html body #monthCard .m-stat,
   align-content:center !important; align-items:center !important; grid-template-rows:auto auto auto !important;
 }
 html body :is(.kasa-strip,.cust-stats) .kasa-stat .label, html body #panelKasa .kasa-strip .kasa-stats .kasa-stat .label, html body #monthCard .m-stat .m-lbl{padding-top:0 !important; line-height:1.15 !important; font-size:.88rem !important;}
-html body :is(.kasa-strip,.cust-stats) .kasa-stat .amount, html body #panelKasa .kasa-strip .kasa-stats .kasa-stat .amount, html body #monthCard .m-stat b{font-size:1.25rem !important; line-height:1.15 !important; padding-top:0 !important; padding-bottom:0 !important;}
+html body :is(.kasa-strip,.cust-stats) .kasa-stat .amount, html body #panelKasa .kasa-strip .kasa-stats .kasa-stat .amount, html body #monthCard .m-stat b{font-size:min(1.25rem, calc((100cqw - 63px) / 7.5)) !important; line-height:1.15 !important; padding-top:0 !important; padding-bottom:0 !important;}
 html body :is(.kasa-strip,.cust-stats) .kasa-stat .sub, html body #monthCard .m-stat .m-delta{padding-top:0 !important; padding-bottom:0 !important; line-height:1.1 !important; min-height:0 !important; font-size:.68rem !important;}
 html body :is(.kasa-strip,.cust-stats) .kasa-stat .sub:empty{display:none;}
 html body :is(.kasa-strip,.cust-stats) .kasa-stat::before, html body #monthCard .m-stat::before{top:8px !important; bottom:8px !important;}
@@ -3410,10 +3442,10 @@ html[data-skin="kurumsal"]:not([data-theme="dark"]) body .card, html[data-skin="
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body .confirm-card{border:0 !important; box-shadow:0 1px 3px rgba(30,40,60,.08) !important;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body #activeCustBox{padding:16px 18px; background:var(--panel);}
 /* Konsept D fiyat yazısı: Georgia, kalın, sakin koyu ton */
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body{--font-num:Georgia,'Palatino Linotype',serif;}
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body #monthCard .m-stat b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .kasa-stat .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .amt-wrap > span:first-child, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-usd, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-tl,
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cl-bal, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .bal-badge, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #custBalanceBlock .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .profit-chip b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .month-table td.n, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .m-val,
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .pc-in .profit-sub, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cust-insight .ci-c b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #activeCustBox .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .amt-tl, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .exp-amt span{
+html[data-skin="kurumsal"][data-theme] body{--font-num:Georgia,'Palatino Linotype',serif;}
+html[data-skin="kurumsal"][data-theme] body #monthCard .m-stat b, html[data-skin="kurumsal"][data-theme] body .kasa-stat .amount, html[data-skin="kurumsal"][data-theme] body .hist-amount .amt-wrap > span:first-child, html[data-skin="kurumsal"][data-theme] body .hist-amount .exp-usd, html[data-skin="kurumsal"][data-theme] body .hist-amount .exp-tl,
+html[data-skin="kurumsal"][data-theme] body .cl-bal, html[data-skin="kurumsal"][data-theme] body .bal-badge, html[data-skin="kurumsal"][data-theme] body #custBalanceBlock .amount, html[data-skin="kurumsal"][data-theme] body .profit-chip b, html[data-skin="kurumsal"][data-theme] body .month-table td.n, html[data-skin="kurumsal"][data-theme] body .m-val,
+html[data-skin="kurumsal"][data-theme] body .price-col .price, html[data-skin="kurumsal"][data-theme] body .price-col .pc-in .profit-sub, html[data-skin="kurumsal"][data-theme] body .cust-insight .ci-c b, html[data-skin="kurumsal"][data-theme] body #activeCustBox .amount, html[data-skin="kurumsal"][data-theme] body .hist-amount .amt-tl, html[data-skin="kurumsal"][data-theme] body .exp-amt span{
   font-family:var(--font-num) !important; font-weight:700 !important; font-variant-numeric:tabular-nums;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body #monthCard .m-stat b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cust-insight .ci-c b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-usd{color:var(--ink) !important;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body #recordsList .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .records .price-col .price{color:var(--ink) !important;}
@@ -3478,6 +3510,7 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   /* Başlık: Müşteriler tablosu gibi (sola dayalı, ayraçlı) */
   html body .col-head{display:grid; position:static !important; flex:none !important; height:auto !important; min-height:0 !important; margin-top:6px !important; margin-bottom:0 !important; padding:0 !important; font-size:.82rem !important; font-weight:700 !important; color:var(--ink) !important; letter-spacing:0 !important; border-bottom:2px solid var(--line) !important; align-items:center;}
   html body .col-head > span{position:static !important; display:block; line-height:1.2 !important; padding:9px 12px; border-left:1px solid var(--line); text-align:left !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; box-sizing:border-box; left:auto !important; width:auto !important;}
+  html body .col-head:is(#homeRecentListHead, #recordsListHead) > span:nth-child(2){padding-right:0;}   /* "Model fotoğrafı" dar sütuna sığsın */
   html body .col-head > span.first{border-left:0;}
   html body .col-head > span.nb{border-left:0;}
   html body .col-head > span.num{text-align:right !important;}

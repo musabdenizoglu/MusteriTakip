@@ -57,7 +57,7 @@
         {
             <div class="tbl-scroll">
                 <table class="month-table rep-table rep-cards">
-                    <thead><tr><th>Müşteri</th><th>Son sipariş tarihi</th><th>Kaç gün önce</th><th>Toplam sipariş</th><th>Açık bakiye ($)</th></tr></thead>
+                    <thead><tr><th>Müşteri</th><th>Son sipariş tarihi</th><th>Kaç gün önce</th><th>Toplam sipariş</th><th>Kalan ($)</th></tr></thead>
                     <tbody>
                         @foreach (var r in v.Inactive)
                         {
@@ -66,7 +66,7 @@
                                 <td data-l="Son sipariş">@Fmt.Date(r.LastOrder)</td>
                                 <td data-l="Kaç gün önce">@r.Days gün</td>
                                 <td data-l="Toplam sipariş">@r.Orders</td>
-                                <td data-l="Açık bakiye ($)">@Fmt.Usd(r.Rest)</td>
+                                <td data-l="Kalan ($)">@Fmt.Usd(r.Rest)</td>
                             </tr>
                         }
                     </tbody>
