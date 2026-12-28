@@ -36,7 +36,7 @@ html[data-theme="dark"] .ye{--ok:#6FD39A; --bad:#FF9A93;}
 .ye-more[open] > summary::before{transform:rotate(90deg);}
 .ye-table{width:100%; border-collapse:collapse; font-size:.88rem;}
 .ye-table th, .ye-table td{padding:7px 6px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; color:var(--ink);}
-.ye-table th{font-weight:600; color:var(--ink-soft);}
+.ye-table th{font-weight:700; font-size:.82rem; color:var(--ink);}
 .ye-table :is(th, td):first-child{text-align:left;}
 .ye-note{margin:10px 0 0; padding:9px 13px; border-radius:8px; background:rgba(201,138,43,.14); color:#7A4E0B; font-size:.88rem; line-height:1.5;}
 html[data-theme="dark"] .ye-note{color:#F0C26B;}
@@ -88,6 +88,8 @@ html[data-theme="dark"] .ye-msg{color:#6FD39A;} html[data-theme="dark"] .ye-msg.
 #printArea .ye-note ul{margin-top:.15em;}
 #printArea .ye-table{font-size:.92em;}
 #printArea .ye-table :is(th, td){padding:.32em .4em;}
+#printArea .ye-table th{font-size:1em; color:#444;}
+#printArea .ye-table :is(th, td):not(:first-child){white-space:nowrap;}
 #printArea .ye-table thead{display:table-header-group;}
 #printArea .ye-plist.new-page{break-before:page; margin-top:0;}
 #printArea :is(.ye-list > div, .ye-top li, .ye-table tr, .ye-note li){break-inside:avoid;}

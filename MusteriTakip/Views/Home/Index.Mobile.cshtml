@@ -22,7 +22,7 @@
         <a class="mb-stat k-green" asp-controller="Kasa" asp-action="Index"><span>Ciro</span><b>@Fmt.Usd(Model.All.Ciro)</b><small>@ThisMonth(Model.This.Ciro, "+")</small></a>
         <a class="mb-stat k-purple" asp-controller="Kasa" asp-action="Index"><span>Tahsilat</span><b>@Fmt.Usd(Model.All.Tahsilat)</b><small>@ThisMonth(Model.This.Tahsilat, "+")</small></a>
         <a class="mb-stat k-red" asp-controller="Expenses" asp-action="Index"><span>Gider</span><b>@Fmt.Usd(Model.All.GiderUsd)</b><small>@ThisMonth(Model.This.GiderUsd, "−")</small></a>
-        <a class="mb-stat res" asp-controller="Kasa" asp-action="Index"><span>Kasa Bakiye</span><b class="@(Model.KasaBakiye < 0 ? "neg" : null)">@Fmt.Usd(Model.KasaBakiye)</b><small>tahsilat − gider</small></a>
+        <a class="mb-stat res" asp-controller="Kasa" asp-action="Index"><span>Kasadaki Nakit</span><b class="@(Model.KasaBakiye < 0 ? "neg" : null)">@Fmt.Usd(Model.KasaBakiye)</b><small>tahsilat − gider</small></a>
     </div>
 
     <h2 class="mb-h2">Son Eklenen Kayıtlar</h2>

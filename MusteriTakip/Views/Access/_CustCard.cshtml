@@ -11,7 +11,7 @@
             + (disabled ? "" : $"<input type=\"hidden\" name=\"{name}\" value=\"false\" />"));
 }
 <div class="pay-head ca-head">
-    <h2 id="custAccTitle">Müşteri Erişimi — @c.Name</h2>
+    <h2 id="custAccTitle">Müşteri Erişimi · @c.Name</h2>
     <button type="button" class="x-close" data-ca-close aria-label="Kapat">✕</button>
 </div>
 <div class="ca-tabs" role="tablist">
@@ -47,7 +47,7 @@
 
         <div class="ca-box ca-box2">
           <div class="ca-col">
-            <p class="ca-box-t">Müşteri neleri yapabilsin ?</p>
+            <p class="ca-box-t">Müşteri neleri yapabilsin?</p>
             @* Seçenekler: AccessController.Perms (gösterim) ve ApplyPerms (kayıt) *@
             @foreach (var p in MusteriTakip.Controllers.AccessController.Perms(c))
             {@Chk(p.Name, p.On, p.Text)}
@@ -95,7 +95,7 @@
         <p class="ca-err" data-ca-err role="alert" hidden></p>
     </div>
     <div class="ca-foot">
-        <button type="button" class="btn secondary" data-ca-remove
+        <button type="button" class="btn danger" data-ca-remove
                 disabled="@(!c.PortalEnabled && !hasPw && string.IsNullOrEmpty(c.PortalUserName))"
                 data-msg="@c.Name müşterisinin hesabı kaldırılsın mı? Giriş kapanır, şifre ve kullanıcı adı silinir. Müşterinin kayıtları silinmez.">Hesabı kaldır</button>
         <span class="sp"></span>

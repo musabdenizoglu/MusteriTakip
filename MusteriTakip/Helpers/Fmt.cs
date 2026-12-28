@@ -31,6 +31,24 @@ public static class Fmt
     public static string Input(decimal? v) => v.HasValue ? v.Value.ToString(CultureInfo.InvariantCulture) : "";
     public static string InputDate(DateOnly? d) => d.HasValue ? d.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
 
+    // ---- Sayıya gelen ek (okunuşa göre): 2026'dan, 2027'den, 2030'dan, 2040'tan · 23:00'te, 20:00'de, 18:30'da ----
+    // Son okunan rakam (birler) ya da birler 0 ise onlar basamağı belirler.
+    static readonly string[] EkBir = { "", "den", "den", "ten", "ten", "ten", "dan", "den", "den", "dan" };   // bir, iki, üç, dört, beş, altı, yedi, sekiz, dokuz
+    static readonly string[] EkOn = { "", "dan", "den", "dan", "tan", "den", "tan", "ten", "den", "dan" };    // on, yirmi, otuz, kırk, elli, altmış, yetmiş, seksen, doksan
+
+    static string EkDen(int n) =>
+        n == 0 ? "dan"                                   // sıfır
+        : n % 10 != 0 ? EkBir[n % 10]
+        : n % 100 != 0 ? EkOn[n / 10 % 10]
+        : "den";                                         // yüz, bin
+
+    /// <summary>"2026'dan", "2027'den", "2040'tan".</summary>
+    public static string YearFrom(int year) => year.ToString(CultureInfo.InvariantCulture) + "'" + EkDen(year);
+
+    /// <summary>"23:00'te", "20:00'de", "18:30'da" (dakika varsa dakikaya, yoksa saate göre).</summary>
+    public static string TimeAt(TimeOnly t) =>
+        t.ToString("HH:mm", CultureInfo.InvariantCulture) + "'" + EkDen(t.Minute != 0 ? t.Minute : t.Hour)[..2];
+
     public static string Upper(string? s) => (s ?? "").Trim().ToUpper(Tr);
 
     public static string KindText(IslemTuru? k) => k switch

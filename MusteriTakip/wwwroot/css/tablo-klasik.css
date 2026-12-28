@@ -91,12 +91,16 @@ html[data-tbl="klasik"] body :is(#kasaList, #historyList, #expenseList, #records
 }
 
 /* ---------- Müşteriler sayfası listesi (#custListHead + #custList) ---------- */
-/* Sütun başlığı: gri şerit; liste: aynı renkte dış çerçeve. Başlık ve liste aynı 1px kenarlığı aldığı için sütunlar hizalı kalır. */
+/* Sütun başlığı diğer tablolardaki gibi zeminsiz; yandaki görünmez 1px kenarlık sütunları listeyle hizalı tutar. */
 html[data-tbl="klasik"] body #panelSelectCust #custListHead{
-  background:linear-gradient(var(--tk-head), var(--tk-head2)) !important;
-  border:1px solid var(--line) !important;
-  border-radius:4px 4px 0 0 !important;
-  color:var(--tk-ink) !important;
+  background:transparent !important;
+  border:1px solid transparent !important;
+  border-bottom:2px solid var(--line) !important;
+  border-radius:0 !important;
+  color:var(--ink) !important;
+  font-size:.82rem !important;
+  text-transform:none !important;
+  letter-spacing:0 !important;
 }
 html[data-tbl="klasik"] body #panelSelectCust #custList{
   border:1px solid var(--line) !important;
@@ -139,7 +143,7 @@ html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) th{
   font-weight:700 !important;
   text-transform:none !important;
   letter-spacing:0 !important;
-  font-size:.95rem !important;
+  font-size:.82rem !important;
 }
 html[data-tbl="klasik"] body :is(.st-table, .month-table, .yn-tbl) tbody tr:hover td{
   background:color-mix(in srgb, var(--tk-tint) var(--tk-step), var(--tk-zebra, var(--tk-row))) !important;

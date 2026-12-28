@@ -160,7 +160,7 @@ public class CustomersController : Controller
     {
         var full = await _ledger.LoadCustomerAsync(id);
         if (full == null) return NotFound();
-        // Sene sonu devri yapıldıysa tablolar seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını gösterir
+        // Yıl sonu devri yapıldıysa tablolar seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını gösterir
         var per = await _period.ResolveAsync(year);
         var c = LedgerService.PeriodView(full, per);
         IslemTuru? k = kind switch { "Altın" => IslemTuru.Altin, "Kalıp" => IslemTuru.Kalip, _ => null };
@@ -259,7 +259,7 @@ public class CustomersController : Controller
         var f = Dates.TryParse(from);
         var t = Dates.TryParse(to);
         var set = string.IsNullOrWhiteSpace(sel) ? null : sel.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
-        // Sene sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
+        // Yıl sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
         // all=true: "Tüm zamanlar" seçildi, ekstre ilk hareketten başlar
         if (!all && f == null && t == null && set == null && from == null && st.ClosedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
         return View(new StatementVm

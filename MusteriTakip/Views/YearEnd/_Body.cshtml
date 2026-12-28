@@ -77,7 +77,7 @@
     </section>
 
     <section>
-        <h2>3. Yılın öne çıkanları</h2>
+        <h2>3. Yılın Öne Çıkanları</h2>
         @if (r.BestMonth == null && r.TopCustomers.Count == 0 && r.TopExpenses.Count == 0)
         {
             <p class="ye-empty">Gösterilecek kayıt yok.</p>
@@ -93,7 +93,7 @@
             @if (r.TopCustomers.Count > 0)
             {
                 <div>
-                    <h3>En çok kazandıran müşteriler <small>kâr</small></h3>
+                    <h3>En Çok Kazandıran Müşteriler <small>kâr</small></h3>
                     <ol class="ye-top">
                         @foreach (var c in r.TopCustomers)
                         {
@@ -108,7 +108,7 @@
             @if (r.TopExpenses.Count > 0)
             {
                 <div>
-                    <h3>En büyük giderler</h3>
+                    <h3>En Büyük Giderler</h3>
                     <ol class="ye-top">
                         @foreach (var e in r.TopExpenses)
                         {<li><span>@e.Name</span><b>@Fmt.Usd(e.Value)</b></li>}
@@ -163,7 +163,7 @@
     @if (!Model.IsClosed || issues > 0)
     {
         <section>
-            <h2>5. @(Model.IsClosed ? "Kontrol" : "Sıfırlamadan önce")</h2>
+            <h2>5. @(Model.IsClosed ? "Kontrol" : "Sıfırlamadan Önce")</h2>
             @if (issues == 0)
             {
                 <p class="ye-good">✓ Kayıtlarda düzeltilmesi gereken bir şey yok.</p>

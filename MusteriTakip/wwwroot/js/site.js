@@ -630,7 +630,7 @@ window.mtPerRange = function (p) {
     });
 
     // ---------------- Soru kartı (HTML: showConfirm / #confirmModal) ----------------
-    // mtAsk(mesaj, { okLabel, cancelLabel, onOk, onCancel }) — boş alana tıklama / Esc yalnızca kartı kapatır.
+    // mtAsk(mesaj, { okLabel, cancelLabel, danger, onOk, onCancel }) — danger: geri alınamayan / silen işlem, onay düğmesi kırmızı; boş alana tıklama / Esc yalnızca kartı kapatır.
     window.mtAsk = function (msg, o) {
         o = o || {};
         var m = document.getElementById('mtAskModal');
@@ -646,13 +646,21 @@ window.mtPerRange = function (p) {
         document.body.appendChild(m); // açık pencerelerin üstünde dursun
         m.querySelector('#mtAskMsg').textContent = msg;
         var ok = m.querySelector('#mtAskOk'), no = m.querySelector('#mtAskNo');
-        ok.textContent = o.okLabel || 'Tamam'; no.textContent = o.cancelLabel || 'Vazgeç';
+        ok.textContent = o.okLabel || 'Tamam';
+        ok.className = o.danger || /(^|\s)sil$|boşalt$|kaldır$/i.test(ok.textContent) ? 'btn danger' : 'btn save-record';
+        no.textContent = o.cancelLabel || 'Vazgeç';
         m.__close = function () { m.classList.remove('open'); };
         ok.onclick = function () { m.__close(); if (o.onOk) o.onOk(); };
         no.onclick = function () { m.__close(); if (o.onCancel) o.onCancel(); };
         m.classList.add('open');
         setTimeout(function () { ok.focus(); }, 30);
     };
+
+    // Sayfa içi pencerelerin ✕ düğmesi: data-x-for ile gösterilen Vazgeç / Kapat düğmesiyle aynı işi yapar
+    document.addEventListener('click', function (e) {
+        var x = e.target.closest && e.target.closest('[data-x-for]'), b = x && document.getElementById(x.getAttribute('data-x-for'));
+        if (b) b.click();
+    });
 
     // Sipariş düzenlemesi kaydedilirken: Kasa listesinde en üste taşınsın mı?
     document.addEventListener('submit', function (e) {
@@ -710,7 +718,7 @@ window.mtPerRange = function (p) {
             var m = el('stmtPrev');
             if (m) return m;
             m = document.createElement('div'); m.className = 'confirm-modal'; m.id = 'stmtPrev';
-            m.innerHTML = '<div class="confirm-card" role="dialog" aria-label="Ekstre önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;"><h2 style="margin:0;">Ekstre önizleme (JPG)</h2><p class="field-hint" style="margin:0;">Kaydetmek için aşağıdaki Kaydet düğmesine basın.</p><div style="overflow:auto;flex:1 1 auto;border:1px solid var(--line);border-radius:8px;background:#fff;"><img id="stmtPrevImg" alt="Hesap ekstresi" style="display:block;width:100%;height:auto;"></div><div class="confirm-actions"><button class="btn secondary" id="stmtPrevClose" type="button">Kapat</button><button class="btn secondary" id="stmtPrevShare" type="button">WhatsApp\'ta paylaş</button><button class="btn" id="stmtPrevSave" type="button">Kaydet</button></div></div>';
+            m.innerHTML = '<div class="confirm-card" role="dialog" aria-label="Ekstre Önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;"><div class="pay-head"><h2>Ekstre Önizleme (JPG)</h2><button type="button" class="x-close" data-x-for="stmtPrevClose" aria-label="Kapat">✕</button></div><p class="field-hint" style="margin:0;">Kaydetmek için aşağıdaki Kaydet düğmesine basın.</p><div style="overflow:auto;flex:1 1 auto;border:1px solid var(--line);border-radius:8px;background:#fff;"><img id="stmtPrevImg" alt="Hesap ekstresi" style="display:block;width:100%;height:auto;"></div><div class="confirm-actions"><button class="btn secondary" id="stmtPrevClose" type="button">Kapat</button><button class="btn secondary" id="stmtPrevShare" type="button">WhatsApp\'ta paylaş</button><button class="btn" id="stmtPrevSave" type="button">Kaydet</button></div></div>';
             document.body.appendChild(m);
             function close() { m.classList.remove('open'); if (m._url) { URL.revokeObjectURL(m._url); m._url = null; } el('stmtPrevImg').removeAttribute('src'); }
             function save() { if (!m._blob) return; saveBlob(m._name, m._blob); toast('Ekstre JPG olarak kaydedildi.'); }
@@ -749,7 +757,7 @@ window.mtPerRange = function (p) {
             var now = new Date(); g.textAlign = 'right';
             g.fillText('Düzenlenme: ' + now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), W - pad, 56);
             g.textAlign = 'left'; g.fillStyle = ink; g.font = '700 22px ' + F;
-            g.fillText(d.name + (d.code ? '  ·  ' + d.code : ''), pad, 122);
+            g.fillText(fit(d.name + (d.code ? '  ·  ' + d.code : ''), W - 2 * pad), pad, 122);
             g.font = '500 15px ' + F; g.fillStyle = soft;
             g.fillText([d.phone ? 'Tel: ' + d.phone : '', 'Seçili kayıtlar (' + rows.length + ')'].filter(Boolean).join('   ·   '), pad, 148);
             var cx = { date: pad, desc: pad + 110, debt: W - pad - 300, pay: W - pad - 150, bal: W - pad };
@@ -804,17 +812,17 @@ window.mtPerRange = function (p) {
     document.addEventListener('submit', function (e) {
         var f = e.target;
         if (f.__confirmed) { f.__confirmed = false; return; }
-        var msg = null, okLabel = 'Sil';
+        var msg = null, okLabel = 'Sil', danger = false;
         if (f.dataset.confirm) msg = f.dataset.confirm;
         else if (f.dataset.confirmIf) {
             var cb = document.getElementById(f.dataset.confirmIf);
-            if (cb && cb.checked) { msg = f.dataset.confirmText || 'Emin misiniz?'; okLabel = 'Devam et'; }
+            if (cb && cb.checked) { msg = f.dataset.confirmText || 'Emin misiniz?'; okLabel = 'Devam et'; danger = true; }
         }
         if (!msg) return;
         e.preventDefault(); e.stopImmediatePropagation();
         var submitter = e.submitter;
         mtAsk(msg, {
-            okLabel: f.dataset.confirmOk || okLabel, cancelLabel: 'Vazgeç',
+            okLabel: f.dataset.confirmOk || okLabel, cancelLabel: 'Vazgeç', danger: danger,
             onOk: function () {
                 f.__confirmed = true;
                 if (f.requestSubmit) f.requestSubmit(submitter && submitter.form === f ? submitter : undefined); else f.submit();
@@ -1229,7 +1237,7 @@ window.mtPerRange = function (p) {
             var autoPrice = false;
             var setMoney = function (el, v) { el.value = v === null ? '' : (Math.round(v * 100) / 100).toFixed(2); };
             var expSum = function () { return $$('.rx-a', of).reduce(function (t, i) { return t + (num(i) || 0); }, 0); };
-            // Satış milyemi = gerçek milyem + fire payı (Ayarlar) + işçilik payı; elle değiştirildiyse otomatik ezilmez (fiyattaki autoPrice gibi).
+            // Satış milyemi = gerçek milyem + fire (Admin Paneli) + işçilik payı; elle değiştirildiyse otomatik ezilmez (fiyattaki autoPrice gibi).
             // Düzenlemede kayıtlı satış milyemi otomatik değerden farklıysa elle girilmiş sayılır.
             var saleAuto = function () { var m = num(F.milyem); return m === null ? null : m + setFire + ((F.iscilikMilyem && num(F.iscilikMilyem)) || 0); };
             var manualSale = !!(F.satisMilyem && num(F.satisMilyem) !== null && num(F.satisMilyem) !== saleAuto());
@@ -1748,7 +1756,7 @@ window.mtPerRange = function (p) {
             e.preventDefault(); e.stopImmediatePropagation();
             exitInlineEdit(box, true);
         }, true);
-        box.addEventListener('click', function (e) { if (e.target.closest('.exp-edit-x')) { e.preventDefault(); exitInlineEdit(box, true); } });
+        box.addEventListener('click', function (e) { if (e.target.closest('.exp-edit-x, [data-close]')) { e.preventDefault(); exitInlineEdit(box, true); } });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && editing() && !document.querySelector('.confirm-modal.open')) { e.preventDefault(); exitInlineEdit(box, true); }
         });
@@ -1988,7 +1996,7 @@ window.mtPerRange = function (p) {
     var ES = {
         homeRecentEmptyNote: ['ring', 'Henüz sipariş yok', 'İlk siparişinizi kaydedin; resmiyle birlikte burada görünür.', 'İlk siparişi ekle', '#fmSide a[data-k="order"]', 'Sonuç bulunamadı'],
         recordsEmptyNote: ['ring', 'Bu müşteri için sipariş yok', 'Resim, fiyat ve tarih girerek ilk siparişi ekleyin.', '+ İlk siparişi ekle', '#newRecordBtn', 'Sonuç bulunamadı'],
-        custEmptyNote: ['user', 'Henüz müşteri yok', 'İlk müşterinizi kaydedin; siparişlerini ve ödemelerini takip edin.', 'Müşteri Ekle', '#custNewBtn', 'Kayıtlı müşteri bulunamadı'],
+        custEmptyNote: ['user', 'Henüz müşteri yok', 'İlk müşterinizi kaydedin; siparişlerini ve ödemelerini takip edin.', 'Yeni Müşteri', '#custNewBtn', 'Kayıtlı müşteri bulunamadı'],
         historyEmptyNote: ['cash', 'Henüz hareket yok', 'Sipariş ve ödeme ekledikçe hesap burada oluşur.', null, null, 'Sonuç bulunamadı'],
         kasaEmptyNote: ['cash', 'Kasa boş', 'Ödeme ve giderler burada tarih sırasıyla listelenir.', null, null, 'Sonuç bulunamadı'],
         expenseEmptyNote: ['list', 'Henüz gider yok', '“Gider Ekle” ile ilk giderinizi ekleyin; kategoriye göre raporlanır.', null, null, null]
@@ -2266,7 +2274,7 @@ window.mtPerRange = function (p) {
         return u.pathname + u.search;
     }
 
-    // ---- Yedek klasörü (ör. Google Drive) — HTML: backupDir ----
+    // ---- Yedek klasörü (örn. Google Drive) — HTML: backupDir ----
     var backupDir = null, dirNeedsPerm = false, canPickDir = false;
     try { canPickDir = typeof window.showDirectoryPicker === 'function' && window.self === window.top; } catch (e) { canPickDir = false; }
     async function dirPermission(h, ask) {
@@ -2373,7 +2381,7 @@ window.mtPerRange = function (p) {
             clr.style.display = '';
         } else {
             info.textContent = 'İndirilenler klasörü';
-            btn.textContent = '📁 Klasör seç (ör. Google Drive)';
+            btn.textContent = '📁 Klasör seç (örn. Google Drive)';
             perm.style.display = 'none'; clr.style.display = 'none';
         }
     }
@@ -2556,7 +2564,7 @@ window.mtPerRange = function (p) {
     function openModal(url) { var a = document.createElement('a'); a.href = url; a.setAttribute('data-modal', ''); a.hidden = true; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 0); }
     var SC_ACTIONS = [
         { id: 'order', name: 'Yeni Sipariş', def: 'Alt+N', run: function () { clickSel('#fmSide [data-k="order"]'); } },
-        { id: 'newcust', name: 'Müşteri Kaydı', def: 'Alt+M', run: function () { clickSel('#fmSide [data-k="newcust"]'); } },
+        { id: 'newcust', name: 'Yeni Müşteri', def: 'Alt+M', run: function () { clickSel('#fmSide [data-k="newcust"]'); } },
         { id: 'select', name: 'Müşteriler', def: 'Alt+S', run: function () { clickSel('#fmSide .fm-kid[data-k="cust"]'); } },
         { id: 'kasa', name: 'Kasa', def: 'Alt+K', run: function () { clickSel('#fmSide [data-k="kasa"]'); } },
         { id: 'gider', name: 'Giderler', def: 'Alt+G', run: function () { clickSel('#fmSide [data-k="gider"]'); } },

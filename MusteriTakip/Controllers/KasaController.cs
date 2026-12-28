@@ -136,7 +136,7 @@ public class KasaController : Controller
         var customers = await _ledger.LoadCustomersAsync();
         var expenses = await _ledger.LoadExpensesAsync();
         var totals = LedgerService.Kasa(customers, expenses, per);
-        // Sene sonu devri yapıldıysa yalnız seçilen dönemin hareketleri (devir satırları ayrıca: KasaCarryRows)
+        // Yıl sonu devri yapıldıysa yalnız seçilen dönemin hareketleri (devir satırları ayrıca: KasaCarryRows)
         IEnumerable<Movement> items = LedgerService.Movements(customers, expenses).Where(m => per.Contains(m.Date));
 
         var range = Dates.Period(period);

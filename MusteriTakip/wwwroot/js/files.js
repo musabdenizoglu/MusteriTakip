@@ -5,7 +5,7 @@
     'use strict';
     function token() { return window.mtToken ? window.mtToken() : ((document.querySelector('input[name="__RequestVerificationToken"]') || {}).value || ''); }
     function toast(msg) { if (!msg) return; if (window.mtToast) window.mtToast(msg); }
-    function ask(msg, okLabel, onOk) { if (window.mtAsk) window.mtAsk(msg, { okLabel: okLabel || 'Tamam', cancelLabel: 'Vazgeç', onOk: onOk }); }
+    function ask(msg, okLabel, onOk, danger) { if (window.mtAsk) window.mtAsk(msg, { okLabel: okLabel || 'Tamam', cancelLabel: 'Vazgeç', danger: danger, onOk: onOk }); }
     function bodyOf(el) { return el.closest('[data-of-body]'); }
 
     // Sunucudan gelen gövdeyi yerine koyar, mesajı gösterir, satırdaki 📎 düğmesini günceller
@@ -87,7 +87,7 @@
         if (b.hasAttribute('data-of-post')) {
             e.preventDefault();
             var go = function () { post(body, b.getAttribute('data-of-post')); };
-            if (b.getAttribute('data-ask')) ask(b.getAttribute('data-ask'), b.getAttribute('data-ok'), go); else go();
+            if (b.getAttribute('data-ask')) ask(b.getAttribute('data-ask'), b.getAttribute('data-ok'), go, b.classList.contains('danger')); else go();
         } else if (b.hasAttribute('data-of-copy')) {
             var inp = body.querySelector('input[data-of-share-url]'), ok = false;
             try { await navigator.clipboard.writeText(inp.value); ok = true; }

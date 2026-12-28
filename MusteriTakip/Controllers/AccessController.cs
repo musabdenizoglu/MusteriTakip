@@ -123,7 +123,7 @@ public class AccessController : Controller
         {
             var key = AccountController.UserKey(un);
             if (un.Length < 3) return "Kullanıcı adı en az 3 karakter olmalı.";
-            if (un.Any(char.IsWhiteSpace)) return "Kullanıcı adında boşluk olmamalı (ör. kemal.yildiz).";
+            if (un.Any(char.IsWhiteSpace)) return "Kullanıcı adında boşluk olmamalı (örn. kemal.yildiz).";
             if ((await _db.Users.Select(u => u.UserName).ToListAsync()).Any(u => AccountController.UserKey(u) == key))
                 return "Bu kullanıcı adı yönetici hesabında kullanılıyor. Başka bir ad seçin.";
             if ((await _db.Customers.Where(x => x.Id != id && x.PortalUserName != null).Select(x => x.PortalUserName).ToListAsync()).Any(u => AccountController.UserKey(u) == key))
@@ -166,8 +166,8 @@ public class AccessController : Controller
         if (err == null && pw != "" && pw.Trim() == "1234") err = "1234 ilk giriş şifresidir; başka bir şifre yazın.";
         if (err == null && vm.NotifyFiles && email == "") err = "E-posta bildirimi için önce müşterinin e-posta adresini yazın.";
         decimal? limUsd = null, limGold = null;
-        if (err == null && !TryLimit(vm.LimitUsd, out limUsd)) err = "Dolar limiti geçerli bir sayı olmalı (ör. 1500 ya da 1500,50).";
-        if (err == null && !TryLimit(vm.LimitGold, out limGold)) err = "Altın limiti geçerli bir sayı olmalı (ör. 50 ya da 12,5).";
+        if (err == null && !TryLimit(vm.LimitUsd, out limUsd)) err = "Dolar limiti geçerli bir sayı olmalı (örn. 1500 ya da 1500,50).";
+        if (err == null && !TryLimit(vm.LimitGold, out limGold)) err = "Altın limiti geçerli bir sayı olmalı (örn. 50 ya da 12,5).";
         if (err != null) return Json(new { ok = false, msg = err });
 
         var before = Snapshot(c);
@@ -280,7 +280,7 @@ public class AccessController : Controller
         return Json(new { ok = true, on, msg = $"{c.Name}: giriş {(on ? "açıldı" : "kapatıldı")}." });
     }
 
-    /// <summary>"Müşteri neleri yapabilsin ?" seçenekleri: Müşteri Erişimi kartı (_CustCard) gösterir, <see cref="ApplyPerms"/> yazar.
+    /// <summary>"Müşteri neleri yapabilsin?" seçenekleri: Müşteri Erişimi kartı (_CustCard) gösterir, <see cref="ApplyPerms"/> yazar.
     /// İlk kez erişim açılacaksa (giriş hiç açılmamış, şifre / kullanıcı adı yok, hiç giriş yapmamış) seçenekler kapalı gelir.</summary>
     public static (string Name, bool On, string Text)[] Perms(Customer c)
     {
@@ -291,17 +291,17 @@ public class AccessController : Controller
             ("Records", V(c.PortalOrders), "Sipariş geçmişi sayfasını görsün."),
             ("Movements", V(c.PortalMovements), "Ödemelerim sayfasını görsün."),
             ("Prices", V(c.PortalPrices), "Sipariş fiyatlarını görsün."),
-            ("Balance", V(c.PortalBalance), "Nakit/Altın bakiyesini (toplam/ödenen/kalan) görsün."),
+            ("Balance", V(c.PortalBalance), "Nakit / altın bakiyesini (toplam/ödenen/kalan) görsün."),
             ("Statement", V(c.PortalStatement), "Hesap ekstresini görsün / PDF alabilsin."),
-            ("ModelName", V(c.PortalRecords), "Model adı / Açıklamayı görsün."),
-            ("Zoom", V(!c.PortalNoZoom), "Model fotosu tıklamayla açılsın."),
+            ("ModelName", V(c.PortalRecords), "Model adını ve açıklamayı görsün."),
+            ("Zoom", V(!c.PortalNoZoom), "Model fotoğrafı tıklamayla açılsın."),
             ("Download", V(c.PortalDownload), "Dosyaları indirebilsin."),
-            ("Mail", V(c.PortalMail), "Dosya ve linkleri E-postasına gönderebilsin."),
+            ("Mail", V(c.PortalMail), "Dosyaları ve linkleri e-postasına gönderebilsin."),
             ("Files", V(c.PortalFiles), "3B dosyaları tarayıcıda önizleyebilsin.")
         };
     }
 
-    /// <summary>"Müşteri neleri yapabilsin ?" seçeneklerini müşteriye yazar.</summary>
+    /// <summary>"Müşteri neleri yapabilsin?" seçeneklerini müşteriye yazar.</summary>
     private static void ApplyPerms(Customer c, CustAccessSaveVm vm)
     {
         // Sipariş geçmişi: tam (model adı açık) ya da sınırlı (model adı / açıklama gizli); sayfa kapalıysa ikisi de kapalı
@@ -443,7 +443,7 @@ public class AccessController : Controller
             $"<p>İyi günler dileriz.<br>{H(shop)}</p></div>";
         try
         {
-            await _mail.SendAsync(c.Email!, $"{shop} · Müşteri girişi bilgileriniz", html, shop);
+            await _mail.SendAsync(c.Email!, $"{shop} · Müşteri giriş bilgileriniz", html, shop);
             if (pw == null) _act.Add(ActivityCat.Account, $"Giriş bilgisi e-postayla gönderildi ({c.Email})", c.Id);
             return null;
         }
@@ -487,7 +487,7 @@ public class AccessController : Controller
         if (a.Rec != b.Rec) perms.Add($"sipariş geçmişi {RecText(b.Rec)}");
         void P(bool x, bool y, string n) { if (x != y) perms.Add(n + (y ? " açıldı" : " kapatıldı")); }
         P(a.Pr, b.Pr, "fiyatlar"); P(a.Mv, b.Mv, "Ödemelerim sayfası"); P(a.Bl, b.Bl, "bakiye kutuları");
-        if (a.Nz != b.Nz) perms.Add(b.Nz ? "model fotosu büyütme kapatıldı" : "model fotosu büyütme açıldı");
+        if (a.Nz != b.Nz) perms.Add(b.Nz ? "model fotoğrafı büyütme kapatıldı" : "model fotoğrafı büyütme açıldı");
         P(a.St, b.St, "ekstre"); P(a.Fl, b.Fl, "dosyaları görüntüleme"); P(a.Dl, b.Dl, "dosya indirme"); P(a.Ml, b.Ml, "e-postaya gönderme");
         P(a.Gd, b.Gd, "altın bilgisi");
         if (perms.Count > 0) yield return "Yetkiler değişti: " + string.Join(", ", perms);

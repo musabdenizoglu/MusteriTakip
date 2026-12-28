@@ -33,11 +33,11 @@
             <span class="more-wrap">
                 <button class="btn" id="custMoreBtn" type="button" aria-haspopup="true">⋯ İşlemler</button>
                 <div class="more-menu" id="custMoreMenu" hidden>
-                    <button type="button" data-wa-open>WhatsApp ile hesap özeti</button>
-                    <a asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap ekstresi / PDF</a>
-                    <button type="button" id="stmtImgOpen">Hesap ekstresi / Resim (.JPG)</button>
+                    <button type="button" data-wa-open>WhatsApp ile Hesap Özeti</button>
+                    <a asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap Ekstresi / PDF</a>
+                    <button type="button" id="stmtImgOpen">Hesap Ekstresi / Resim</button>
                     <a data-modal asp-action="Edit" asp-route-id="@c.Id">Müşteri bilgilerini düzenle</a>
-                    <button type="button" id="mergeOpen" title="Bu müşterinin kayıtlarını başka bir müşteriye taşı">Müşteriyi birleştir</button>
+                    <button type="button" id="mergeOpen" title="Bu müşterinin kayıtlarını başka bir müşteriye taşı">Müşteriyi Birleştir</button>
                     <form method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="&quot;@c.Name&quot; adlı müşteriyi ve tüm kayıtlarını silmek istediğinize emin misiniz? 30 gün içinde Admin Paneli → Çöp Kutusu'ndan geri alabilirsiniz."><button type="submit" class="more-danger">Müşteriyi sil…</button></form>
                 </div>
             </span>
@@ -55,8 +55,8 @@
                 <div class="name-top"><h2 id="activeCustName"><a class="cust-name-link" id="custNameLink" href="@recordsUrl" title="Sipariş geçmişine git">@c.Name</a></h2><button type="button" class="ci-info-btn @pillCls" id="custInfoBtn" data-sync hidden="@(!hasAny)" aria-expanded="false" aria-controls="custInsightWrap" title="Müşteri raporu: ödeme ve sipariş özeti" aria-label="Müşteri raporunu göster">i</button>@if (all.Rest > 0.005m)
                     {<span class="bal-badge debt" id="custBalBadge" data-sync hidden>Borç @Fmt.Usd(all.Rest)</span>}</div>
                 <div class="cust-contact">
-                    <span class="phone" id="activeCustPhone">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel:---" : "Tel: " + c.Phone)</span>
-                    <span class="cust-email" id="activeCustEmail">@(string.IsNullOrWhiteSpace(c.Email) ? "Mail:---" : "Mail: " + c.Email)</span>
+                    <span class="phone" id="activeCustPhone">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel: —" : "Tel: " + c.Phone)</span>
+                    <span class="cust-email" id="activeCustEmail">@(string.IsNullOrWhiteSpace(c.Email) ? "E-posta: —" : "E-posta: " + c.Email)</span>
                 </div>
             </div>
             <div class="phone-col">
@@ -75,12 +75,12 @@
         <div class="cust-toolbar">
             <div class="rec-btns">
                 <a class="btn save-record" id="newRecordBtn" data-modal asp-controller="Orders" asp-action="Create" asp-route-customerId="@c.Id">+ Yeni Sipariş</a>
-                <button type="button" class="btn secondary save-record" id="openCariBtn">Hesap hareketleri</button>
+                <button type="button" class="btn secondary save-record" id="openCariBtn">Hesap Hareketleri</button>
                 <a class="btn secondary save-record" id="debtAddBtn" data-modal asp-controller="Orders" asp-action="AddDebt" asp-route-customerId="@c.Id">+ Borç Ekle</a>
             </div>
             <div class="cust-tools">
-                <button type="button" class="btn secondary sm wa-btn" id="waBtn" data-wa-open>WhatsApp ile hesap özeti</button>
-                <a class="btn secondary sm" id="stmtBtn" asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap ekstresi / PDF</a>
+                <button type="button" class="btn secondary sm wa-btn" id="waBtn" data-wa-open>WhatsApp ile Hesap Özeti</button>
+                <a class="btn secondary sm" id="stmtBtn" asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap Ekstresi / PDF</a>
             </div>
         </div>
         <div id="custBalanceBlock" style="@(Model.Tab == "cari" ? "" : "display:none;")">
@@ -91,8 +91,8 @@
             </div>
             <div class="kasa-stats cust-stats gold-stats">
                 <div class="kasa-stat"><span class="label">Altın Ciro</span><span class="amount" id="activeCustGoldTotal" data-sync>@Fmt.Gr(t.GoldTotal)</span></div>
-                <div class="kasa-stat"><span class="label">Alınan Altın Ödeme</span><span class="amount" id="activeCustGoldPaid" data-sync>@Fmt.Gr(t.GoldPaid)</span></div>
-                <div class="kasa-stat result"><span class="label">Kalan Altın Bakiye</span><span class="amount" id="activeCustGoldRemaining" data-sync>@Fmt.Gr(t.GoldRest)</span><span class="sub gold-val" id="activeCustGoldValue" data-sync data-gold-value="@Fmt.Input(t.GoldRest)"></span></div>
+                <div class="kasa-stat"><span class="label">Alınan Altın</span><span class="amount" id="activeCustGoldPaid" data-sync>@Fmt.Gr(t.GoldPaid)</span></div>
+                <div class="kasa-stat result"><span class="label">Kalan Altın Bakiyesi</span><span class="amount" id="activeCustGoldRemaining" data-sync>@Fmt.Gr(t.GoldRest)</span><span class="sub gold-val" id="activeCustGoldValue" data-sync data-gold-value="@Fmt.Input(t.GoldRest)"></span></div>
             </div>
         </div>
         @* Müşteri Özeti: bakiye kutusunun altında, açık gelir; isim yanındaki (i) ya da ✕ ile gizlenir (tarayıcıda hatırlanır) *@
@@ -106,7 +106,7 @@
             @* ---------- Sipariş geçmişi ---------- *@
             <div class="sub-view@(Model.Tab == "records" ? " active" : "")" id="recordsSubView">
                 <div class="records@(records.Count == 0 ? " is-empty" : "")">
-                    <div class="records-head kasa-head head-btns-row"><h3>Sipariş geçmişi <span class="rec-count" id="recCountInline" data-sync>@records.Count</span></h3>
+                    <div class="records-head kasa-head head-btns-row"><h3>Sipariş Geçmişi <span class="rec-count" id="recCountInline" data-sync>@records.Count</span></h3>
                         <div class="kasa-head-btns"><partial name="_TrashBtn" model="@("qa")" /></div>
                     </div>
                     <div id="recSelBar" class="hist-selbar" @(records.Count == 0 && Model.Period.ClosedYear == null ? "hidden" : null)>
@@ -114,7 +114,7 @@
                         <span id="recSelCnt" class="hsel-cnt"></span>
                         <button type="button" class="btn secondary sm" id="recSelCollage" style="display:none">Kolaj yap</button>
                         <button type="button" class="btn secondary sm" id="recSelClear" style="display:none">Seçimi temizle</button>
-                        <button type="button" class="btn secondary sm" id="recSelDel" style="display:none">Seçilenleri sil</button>
+                        <button type="button" class="btn danger sm" id="recSelDel" style="display:none">Seçilenleri sil</button>
                         <form method="post" asp-controller="Orders" asp-action="DeleteMany" asp-route-customerId="@c.Id" asp-route-returnUrl="@here" id="recSelDelForm" hidden></form>
                         <div class="hs-filter"><input type="text" id="recSearch" placeholder="Model, kod, tarih, tür…" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off"><partial name="_PeriodSelect" model="Model.Period" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "recPeriod" }' /></div>
                     </div>
@@ -202,7 +202,7 @@
                         <button type="button" class="btn secondary sm" id="histSelPdf" style="display:none">Seçileni PDF yap</button>
                         <button type="button" class="btn secondary sm" id="histSelPng" style="display:none">Seçileni resim yap (.JPG)</button>
                         <button type="button" class="btn secondary sm" id="histSelClear" style="display:none">Seçimi temizle</button>
-                        <button type="button" class="btn secondary sm" id="histSelDel" style="display:none">Seçilenleri sil</button>
+                        <button type="button" class="btn danger sm" id="histSelDel" style="display:none">Seçilenleri sil</button>
                         <form method="post" asp-action="DeleteMovements" asp-route-id="@c.Id" id="histSelDelForm" hidden></form>
                         <div class="hs-filter">
                             <input type="text" id="histSearch" placeholder="Borç, ödeme, model, tarih, tür…" aria-label="Ara" title="Virgülle birden fazla arama yapabilirsiniz" autocomplete="off">
@@ -226,7 +226,7 @@
 <partial name="~/Views/Access/_CustModal.cshtml" />
 
 @* ---------- Kur Riski penceresi (HTML: #fxModal) ---------- *@
-<div class="confirm-modal" id="fxModal" data-open="@Fmt.Input(all.Rest)" data-rate="@Fmt.Input(fxRate)" data-name="@c.Name"><div class="confirm-card pay-card order-card yn-card" role="dialog" aria-modal="true" style="max-width:720px;width:96vw">
+<div class="confirm-modal" id="fxModal" data-open="@Fmt.Input(all.Rest)" data-rate="@Fmt.Input(fxRate)" data-name="@c.Name"><div class="confirm-card pay-card order-card yn-card" role="dialog" aria-modal="true" style="width:96vw">
     <div class="pay-head"><h2 id="fxTitle">Kur Riski · @c.Name</h2><button type="button" class="x-close" id="fxX" aria-label="Kapat">✕</button></div>
     <div class="yn-rate"><label for="fxNow">Bugünkü $/₺ kuru</label><input type="number" step="0.01" id="fxNow" inputmode="decimal"><span class="yn-note" id="fxSrc" style="margin:0"></span></div>
     <div class="yn-stats" id="fxStats"></div>
@@ -234,10 +234,10 @@
     <p class="yn-note">Açık dolar borcunun TL karşılığı: kayıtların yapıldığı günkü kurla (ağırlıklı ortalama) ve bugünkü kurla. Kur yükseldiyse alacağınızın TL değeri artmıştır. Kayıt günü kuru olmayan eski kayıtlar hesaba katılmaz.</p>
 </div></div>
 
-@* ---------- WhatsApp ile hesap özeti: gönderilmeden önce numara ve mesaj düzenlenir (HTML: #waModal) ---------- *@
+@* ---------- WhatsApp ile Hesap Özeti: gönderilmeden önce numara ve mesaj düzenlenir (HTML: #waModal) ---------- *@
 <div class="confirm-modal" id="waModal">
     <form class="confirm-card wa-card" id="waForm" method="post" asp-action="SavePhone" asp-route-id="@c.Id" role="dialog" aria-modal="true" aria-labelledby="waTitle" novalidate>
-        <h2 id="waTitle">WhatsApp ile hesap özeti</h2>
+        <div class="pay-head"><h2 id="waTitle">WhatsApp ile Hesap Özeti</h2><button type="button" class="x-close" data-x-for="waCancel" aria-label="Kapat">✕</button></div>
         <label for="waPhone">Telefon</label>
         <input type="tel" id="waPhone" name="phone" value="@c.Phone" data-orig="@c.Phone" placeholder="05xx xxx xx xx">
         <p class="field-hint" id="waPhoneHint"></p>
@@ -263,7 +263,7 @@
 
 @* ---------- Hesap ekstresi (PDF / Resim): dönem seçimi (HTML: #stmtModal) ---------- *@
 <div class="confirm-modal" id="stmtImgModal"><div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="stmtImgTitle" style="max-width:380px;">
-    <h2 id="stmtImgTitle">Hesap Ekstresi (Resim)</h2>
+    <div class="pay-head"><h2 id="stmtImgTitle">Hesap Ekstresi / Resim</h2><button type="button" class="x-close" data-x-for="stmtImgCancel" aria-label="Kapat">✕</button></div>
     <p class="field-hint">Ekstreye hangi dönemin hareketleri yazılsın?</p>
     <div class="stmt-opts">
         <label><input type="radio" name="stmtImgRange" value="7d"> Son 7 gün</label>
@@ -283,7 +283,7 @@
 @* ---------- Müşteriyi birleştir (HTML: #mergeModal) ---------- *@
 <div class="confirm-modal" id="mergeModal" data-name="@c.Name" data-recs="@full.Records.Count" data-pays="@full.Payments.Count">
     <form class="confirm-card pay-card order-card" id="mergeForm" method="post" asp-action="Merge" asp-route-id="@c.Id" role="dialog" aria-modal="true" aria-labelledby="mergeTitle" novalidate>
-        <div class="pay-head"><h2 id="mergeTitle">Müşteriyi birleştir</h2><button type="button" class="x-close" id="mergeX" aria-label="Kapat">✕</button></div>
+        <div class="pay-head"><h2 id="mergeTitle">Müşteriyi Birleştir</h2><button type="button" class="x-close" id="mergeX" aria-label="Kapat">✕</button></div>
         <p class="pay-cust">@c.Name → ?</p>
         <p class="field-hint" style="margin:0 0 6px;">Bu müşterinin bütün siparişleri, borçları ve ödemeleri aşağıda seçtiğiniz müşteriye taşınır; bu müşteri kaydı çöp kutusuna taşınır.</p>
         <div class="field"><label for="mergeTo">Birleştirilecek müşteri</label><input type="text" id="mergeTo" name="target" list="mergeToList" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;" placeholder="Seçin / yazın"><datalist id="mergeToList"></datalist></div>
@@ -293,10 +293,10 @@
 </div>
 
 @* ---------- Kolaj önizleme (HTML: #collagePrev) ---------- *@
-<div class="confirm-modal" id="collagePrev" data-name="@c.Name" data-phone="@Fmt.WaPhone(c.Phone)"><div class="confirm-card" role="dialog" aria-label="Kolaj önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;">
-    <h2 style="margin:0;" id="collagePrevTitle">Kolaj önizleme (JPG)</h2>
+<div class="confirm-modal" id="collagePrev" data-name="@c.Name" data-phone="@Fmt.WaPhone(c.Phone)"><div class="confirm-card" role="dialog" aria-label="Kolaj Önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;">
+    <div class="pay-head"><h2 id="collagePrevTitle">Kolaj Önizleme (JPG)</h2><button type="button" class="x-close" data-x-for="collagePrevClose" aria-label="Kapat">✕</button></div>
     <div style="overflow:auto;flex:1;min-height:0;text-align:center;"><img id="collagePrevImg" alt="Kolaj" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;"></div>
-    <div class="confirm-actions"><button type="button" class="btn secondary" id="collagePrevClose">Kapat</button><button type="button" class="btn" id="collagePrevSave">Kaydet (.JPG)</button><button type="button" class="btn" id="collagePrevShare">WhatsApp'ta paylaş</button></div>
+    <div class="confirm-actions"><button type="button" class="btn secondary" id="collagePrevClose">Kapat</button><button type="button" class="btn secondary" id="collagePrevShare">WhatsApp'ta paylaş</button><button type="button" class="btn" id="collagePrevSave">Kaydet</button></div>
 </div></div>
 
 @* ---------- Sipariş ayrıntı penceresi (HTML: #recDetail) ---------- *@
@@ -305,8 +305,8 @@
 <partial name="_RecDetailModal" />
 
 @* ---------- Ekstre önizleme (HTML: #stmtPrev) ---------- *@
-<div class="confirm-modal" id="stmtPrev"><div class="confirm-card" role="dialog" aria-label="Ekstre önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;">
-    <h2 style="margin:0;">Ekstre önizleme (JPG)</h2>
+<div class="confirm-modal" id="stmtPrev"><div class="confirm-card" role="dialog" aria-label="Ekstre Önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;">
+    <div class="pay-head"><h2>Ekstre Önizleme (JPG)</h2><button type="button" class="x-close" data-x-for="stmtPrevClose" aria-label="Kapat">✕</button></div>
     <p class="field-hint" style="margin:0;">Kaydetmek için aşağıdaki Kaydet düğmesine basın.</p>
     <div style="overflow:auto;flex:1 1 auto;border:1px solid var(--line);border-radius:8px;background:#fff;"><img id="stmtPrevImg" alt="Hesap ekstresi" style="display:block;width:100%;height:auto;"></div>
     <div class="confirm-actions"><button class="btn secondary" id="stmtPrevClose" type="button">Kapat</button><button class="btn secondary" id="stmtPrevShare" type="button">WhatsApp'ta paylaş</button><button class="btn" id="stmtPrevSave" type="button">Kaydet</button></div>
@@ -405,7 +405,7 @@
                 window.mtCustAcc.open(btn.dataset.cardUrl, {
                     onSave: function (d, email) {
                         $('custAccDot').classList.toggle('on', !!d.on);
-                        $('activeCustEmail').textContent = email ? 'Mail: ' + email : 'Mail:---';
+                        $('activeCustEmail').textContent = email ? 'E-posta: ' + email : 'E-posta: —';
                     },
                     onRemove: function () { $('custAccDot').classList.remove('on'); }
                 });
@@ -439,7 +439,7 @@
                 // mode: 'pdf' → yazdır / PDF kaydet penceresi bu sayfada açılır · 'img' → JPG çizilir
                 function open(mode) {
                     md.dataset.mode = mode;
-                    $('stmtImgTitle').textContent = mode === 'pdf' ? 'Hesap Ekstresi' : 'Hesap Ekstresi (Resim)';
+                    $('stmtImgTitle').textContent = mode === 'pdf' ? 'Hesap Ekstresi' : 'Hesap Ekstresi / Resim';
                     $('stmtImgGo').textContent = mode === 'pdf' ? 'PDF oluştur' : 'JPG oluştur';
                     var n = stmtSelKeys().length;
                     $('stmtImgSelCnt').textContent = n;   // seçenek her zaman görünür; seçim yoksa (0) uyarı verir
@@ -458,7 +458,7 @@
                     var k = (md.querySelector('input[name="stmtImgRange"]:checked') || {}).value || '1';
                     var q = '', label = '';
                     if (k === 'sel') {
-                        var keys = stmtSelKeys(); if (!keys.length) { warn.textContent = 'Seçili kayıt yok. Önce ' + ($('cariSubView').classList.contains('active') ? 'Hesap hareketleri' : 'Sipariş geçmişi') + ' listesinden kayıtları işaretleyin.'; return; }
+                        var keys = stmtSelKeys(); if (!keys.length) { warn.textContent = 'Seçili kayıt yok. Önce ' + ($('cariSubView').classList.contains('active') ? 'Hesap Hareketleri' : 'Sipariş Geçmişi') + ' listesinden kayıtları işaretleyin.'; return; }
                         q = 'sel=' + encodeURIComponent(keys.join(',')); label = 'Seçili kayıtlar (' + keys.length + ')';
                     } else if (k === 'custom') {
                         var f = $('stmtImgFrom').value, t = $('stmtImgTo').value;
@@ -485,7 +485,7 @@
                     finally { btn.disabled = false; }
                 });
             })();
-            // ---- WhatsApp ile hesap özeti: kart açılır, numara ve mesaj düzenlenip WhatsApp'ta açılır ----
+            // ---- WhatsApp ile Hesap Özeti: kart açılır, numara ve mesaj düzenlenip WhatsApp'ta açılır ----
             (function () {
                 var md = $('waModal'), form = $('waForm'), ph = $('waPhone'), tx = $('waText');
                 function waNum(raw) {   // 0532 111 22 33 → 905321112233 (Fmt.WaPhone ile aynı)
@@ -693,7 +693,7 @@
                     var dst = names.filter(function (n) { return n.toLocaleUpperCase('tr-TR') === typed; })[0];
                     if (!dst) { err.textContent = typed ? 'Bu isimde başka bir müşteri yok. Listeden seçin.' : 'Lütfen birleştirilecek müşteriyi seçin.'; inp.focus(); return; }
                     mtAsk('"' + md.dataset.name + '" müşterisinin ' + md.dataset.recs + ' kaydı ve ' + md.dataset.pays + ' ödemesi "' + dst + '" müşterisine taşınacak. Onaylıyor musunuz?', {
-                        okLabel: 'Birleştir', cancelLabel: 'Vazgeç', onOk: async function () {
+                        okLabel: 'Birleştir', cancelLabel: 'Vazgeç', danger: true, onOk: async function () {
                             var sb = form.querySelector('button[type="submit"]'); sb.disabled = true;
                             try {
                                 var res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
@@ -782,7 +782,7 @@
                 var k = histKeys(); if (!k.length) return;
                 printStatement('sel=' + encodeURIComponent(k.join(',')), this);
             });
-            // Hesap ekstresi / PDF: yeni sekme açılmaz, yazdır / PDF kaydet penceresi bu sayfada açılır
+            // Hesap Ekstresi / PDF: yeni sekme açılmaz, yazdır / PDF kaydet penceresi bu sayfada açılır
             document.querySelectorAll('[data-stmt-print]').forEach(function (a) {
                 a.addEventListener('click', function (e) {
                     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;   // Ctrl+tık: istenirse yine yeni sekmede açılır
@@ -844,7 +844,7 @@
                 var now = new Date(); g.textAlign = 'right';
                 g.fillText('Düzenlenme: ' + now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), W - pad, 56);
                 g.textAlign = 'left'; g.fillStyle = ink; g.font = '700 22px ' + F;
-                g.fillText(d.name + (d.code ? '  ·  ' + d.code : ''), pad, 122);
+                g.fillText(fit(d.name + (d.code ? '  ·  ' + d.code : ''), W - 2 * pad), pad, 122);
                 g.font = '500 15px ' + F; g.fillStyle = soft;
                 g.fillText([d.phone ? 'Tel: ' + d.phone : '', d.label || 'Seçili kayıtlar (' + rows.length + ')'].filter(Boolean).join('   ·   '), pad, 148);
                 var cx = { date: pad, desc: pad + 110, debt: W - pad - 300, pay: W - pad - 150, bal: W - pad };
@@ -933,7 +933,7 @@
                 });
                 cv.toBlob(function (blob) {
                     if (!blob) { mtFlash('Kolaj oluşturulamadı.', 'err'); return; }
-                    showPreview(blob, 'Kolaj ' + cp.dataset.name + ' ' + todayStr() + '.jpg', 'Kolaj önizleme (JPG)');
+                    showPreview(blob, 'Kolaj ' + cp.dataset.name + ' ' + todayStr() + '.jpg', 'Kolaj Önizleme (JPG)');
                 }, 'image/jpeg', 0.92);
             }
             function closeCp() { cp.classList.remove('open'); if (cp._url) { URL.revokeObjectURL(cp._url); cp._url = null; } $('collagePrevImg').removeAttribute('src'); }

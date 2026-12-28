@@ -19,7 +19,7 @@
                 <option value="last" selected="@(Model.Sort == "last")">Son işlem yeni olan üstte</option>
             </select>
         </form>
-        <div class="cust-list-head" id="custListHead" aria-hidden="true"><span>Müşteri İsmi</span><span>E-posta</span><span>Telefon</span><span>Bakiye</span><span>Altın Bakiye</span><span></span></div>
+        <div class="cust-list-head" id="custListHead" aria-hidden="true"><span>Müşteri adı</span><span>E-posta</span><span>Telefon</span><span>Bakiye</span><span>Altın bakiye</span><span></span></div>
         <ul class="cust-list" id="custList">
             @foreach (var it in Model.Items)
             {

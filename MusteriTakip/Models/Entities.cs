@@ -506,7 +506,7 @@ public class AppSetting
     [MaxLength(500)]
     public string? BackupMailError { get; set; }
 
-    /// <summary>"Sene sonu devri" ile kapatılan son yıl. Tablolar varsayılan olarak bu yıldan sonrasını (açık dönem) gösterir;
+    /// <summary>"Yıl sonu devri" ile kapatılan son yıl. Tablolar varsayılan olarak bu yıldan sonrasını (açık dönem) gösterir;
     /// önceki yıllardan kalan bakiyeler devir satırı olarak hesaplanır. Boşsa hiçbir yıl kapatılmamıştır.</summary>
     public int? ClosedYear { get; set; }
     /// <summary>Son devirden önce kapalı olan yıl ("Devri geri al" buna döner).</summary>

@@ -70,7 +70,7 @@ public class CodeService
     // Eski düzen (tarihi 2026 ve öncesi siparişler): KOD-0024. Yıl değişince sıfırlanmaz; sayacı Customer.LastModelNo.
     // Yıllı düzen (tarihi 2027 ve sonrası): KOD-27001 = yılın son iki hanesi + en az üç haneli sıra no. Her müşteride ve her
     // yılda 001'den başlar; 999'dan sonra uzar (KOD-27999 → KOD-271000). Sayacı ModelCounters (müşteri + yıl).
-    // Yıl her zaman siparişin tarihinden alınır; bugünün tarihine ya da sene sonu devrine bakılmaz.
+    // Yıl her zaman siparişin tarihinden alınır; bugünün tarihine ya da yıl sonu devrine bakılmaz.
 
     /// <summary>Yıllı model kodlarının başladığı yıl.</summary>
     public const int YearlyFrom = 2027;
@@ -173,7 +173,7 @@ public class CodeService
         else if (no > x.LastNo) x.LastNo = no;
     }
 
-    /// <summary>Bütün müşterilerin sayaçlarını kayıtlardaki kodlardan günceller (sene sonu devrinde ve arşivlemede).</summary>
+    /// <summary>Bütün müşterilerin sayaçlarını kayıtlardaki kodlardan günceller (yıl sonu devrinde ve arşivlemede).</summary>
     public async Task BackfillCountersAsync()
     {
         var customers = await _db.Customers.IgnoreQueryFilters().Include(c => c.ModelCounters).ToListAsync();

@@ -76,7 +76,7 @@
      Masaüstündeki sütunlu tablo düzeni korunur, liste yatay kayar.
      Kurallar masaüstünde (1280px) hesaplanan stillerden üretildi; sütunlar telefona göre biraz daraltıldı. */
   html body #mainScreen#mainScreen :is(#kasaScroll, .exp-list-card, .records:has(> #recordsList), .records:has(> #historyList)){overflow-x:auto !important; -webkit-overflow-scrolling:touch;}
-  html body #mainScreen#mainScreen :is(#kasaList, #kasaListHead, #expenseList, #expenseListHead, #recordsList, #recordsListHead, #historyList, #historyListHead){width:max-content !important; min-width:100% !important; max-width:none !important; box-sizing:border-box;}
+  html:not(.mb) body #mainScreen#mainScreen :is(#kasaList, #kasaListHead, #expenseList, #expenseListHead, #recordsList, #recordsListHead, #historyList, #historyListHead){width:max-content !important; min-width:100% !important; max-width:none !important; box-sizing:border-box;}
   html body #mainScreen#mainScreen :is(#kasaList, #expenseList, #recordsList, #historyList) .row-actions{gap:2px !important;}
 
   /* #kasaList (/Kasa) */

@@ -11,7 +11,7 @@
 <div class="confirm-modal open" id="recModal" data-standalone data-back="@back">
     <div class="confirm-card rec-card" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
         <div class="pay-head">
-            <h2 id="recModalTitle">@ViewData["Title"] - @Model.CustomerName</h2>
+            <h2 id="recModalTitle">@ViewData["Title"] · @Model.CustomerName</h2>
             <button type="button" class="x-close" id="recModalX" aria-label="Kapat">✕</button>
         </div>
         <p class="pay-cust" id="recModalCust"></p>
@@ -71,8 +71,8 @@
                     <div class="wcell"><label for="recAltinGr">Altın (gr)</label><input type="number" id="recAltinGr" name="AltinGram" value="@Fmt.Input(Model.AltinGram)" min="0" step="0.01" placeholder="0,00" data-calc="altinGr"></div>
                     <div class="wcell"><label for="recAltinMilyem">Milyem</label><input type="text" id="recAltinMilyem" name="AltinMilyem" value="@Fmt.Input(Model.AltinMilyem)" inputmode="numeric" maxlength="4" placeholder="585" data-calc="milyem"></div>
                     <div class="wcell"><label for="recIscilikMilyem">İşçilik (milyem)</label><input type="text" id="recIscilikMilyem" name="AltinIscilikMilyem" value="@Fmt.Input(Model.AltinIscilikMilyem)" inputmode="numeric" maxlength="3" placeholder="0" title="İşçilik (milyem): satış milyemine eklenir; altın kârı yalnız bundan doğar. Müşteriye gösterilmez." data-calc="iscilikMilyem"></div>
-                    <div class="wcell"><label for="recSatisMilyem">Satış milyemi</label><input type="text" id="recSatisMilyem" name="AltinSatisMilyem" value="@Fmt.Input(Model.AltinSatisMilyem)" inputmode="numeric" maxlength="4" placeholder="600" title="Müşteriye yazılan milyem: milyem + fire payı (Ayarlar) + işçilik. Altın çıkış bununla hesaplanır." data-calc="satisMilyem"></div>
-                    <div class="wcell"><label for="recAltinCikis">Altın Çıkış (gr)</label><input type="number" id="recAltinCikis" name="AltinCikis" value="@Fmt.Input(Model.AltinCikis)" min="0" step="0.001" placeholder="0,000" data-calc="cikis"></div>
+                    <div class="wcell"><label for="recSatisMilyem">Satış milyemi</label><input type="text" id="recSatisMilyem" name="AltinSatisMilyem" value="@Fmt.Input(Model.AltinSatisMilyem)" inputmode="numeric" maxlength="4" placeholder="600" title="Müşteriye yazılan milyem: milyem + fire (Admin Paneli) + işçilik. Altın çıkış bununla hesaplanır." data-calc="satisMilyem"></div>
+                    <div class="wcell"><label for="recAltinCikis">Altın çıkış (gr)</label><input type="number" id="recAltinCikis" name="AltinCikis" value="@Fmt.Input(Model.AltinCikis)" min="0" step="0.001" placeholder="0,000" data-calc="cikis"></div>
                     <div class="wcell"><label for="recAltinUsd">Altın ($)</label><input type="number" id="recAltinUsd" name="AltinIscilik" value="@Fmt.Input(Model.AltinIscilik)" min="0" step="0.01" placeholder="0,00" data-calc="altinUsd"></div>
                     <div class="wsep"></div>
                     <div class="wcell"><label for="recCizim">Çizim ($)</label><input type="number" id="recCizim" name="Cizim" value="@Fmt.Input(Model.Cizim)" min="0" step="0.01" placeholder="0,00" data-calc="cizim"></div>
@@ -118,8 +118,8 @@
                 </div>
             }
             <div class="rec-actions">
-                <button type="submit" class="btn save-record" id="recordSubmitBtn">Siparişi kaydet</button>
-                <button type="button" class="btn secondary save-record" id="recordCancelBtn" data-close>Vazgeç</button>
+                <button type="button" class="btn secondary" id="recordCancelBtn" data-close>Vazgeç</button>
+                <button type="submit" class="btn save-record" id="recordSubmitBtn">Kaydet</button>
             </div>
         </form>
     </div>

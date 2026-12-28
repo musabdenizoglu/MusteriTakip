@@ -30,7 +30,7 @@
     <div class="field grow">
         <label for="expenseNote">Açıklama</label>
         <div class="has-mic">
-            <input type="text" id="expenseNote" name="Form.Note" value="@f.Note" spellcheck="true" lang="tr" placeholder="İsteğe bağlı" title="Boş bırakılırsa Genel Kasa'da Gider etiketi görünür" autocomplete="off">
+            <input type="text" id="expenseNote" name="Form.Note" value="@f.Note" spellcheck="true" lang="tr" placeholder="İsteğe bağlı" title="Boş bırakılırsa Kasa sayfasında gider türü görünür" autocomplete="off">
             <button type="button" class="mic-btn" title="Sesle yaz (Türkçe)" aria-label="Sesle yaz (Türkçe)">@Html.Raw(MicIco)</button>
         </div>
     </div>
@@ -48,7 +48,15 @@
         <button type="button" class="btn secondary sm live-rate-btn" id="liveRateBtn" data-live-rate="expenseRate">⟳ Güncel kur</button>
         <span class="field-hint" id="expenseUsdPreview"></span>
     </div>
-    <button type="submit" class="btn save-record" id="expenseSubmitBtn">@(editing ? "Kaydet" : "Gideri Ekle")</button>
+    @if (ViewData["InModal"] is true)
+    {
+        <div class="confirm-actions">
+            <button type="button" class="btn secondary" data-close>Vazgeç</button>
+            <button type="submit" class="btn save-record" id="expenseSubmitBtn">Kaydet</button>
+        </div>
+    }
+    else
+    {<button type="submit" class="btn save-record" id="expenseSubmitBtn">@(editing ? "Kaydet" : "Gideri Ekle")</button>}
 </form>
 <script>
     (function () {

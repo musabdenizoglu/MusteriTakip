@@ -28,6 +28,8 @@
         /* Sol menü olmadığı için üst çubuk ve içerik sola yaslanır */
         html[data-skin="kurumsal"].pt { --fm-w: 0px; }
         html.pt body .topbar #appTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        html.pt body #mainScreen .topbar { max-width: none !important; }
+        html.pt body .topbar #appTitle::before { width: 34px; height: 34px; margin: 0; font-size: 1rem; box-sizing: border-box; }
         /* Bilgi / hata mesajları: sayfa akışının dışında, üst çubuğun altında süzülür — açılıp kapanırken içerik yerinden oynamaz.
            Yukarıdan kayarak gelir, 4 sn sonra solup kapanır. */
         html.pt body .flash { position: fixed !important; top: 70px; left: 50%; z-index: 200; width: max-content; max-width: min(640px, calc(100vw - 32px)); margin: 0 !important; box-sizing: border-box; box-shadow: 0 6px 20px rgba(0,0,0,.18); transform: translate(-50%, 0); animation: ptFlashIn .3s ease-out; transition: opacity .4s ease, transform .4s ease; }

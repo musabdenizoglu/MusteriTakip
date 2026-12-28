@@ -1,6 +1,6 @@
 @model PeriodSel
 @{
-    // Dönem kutusu: hızlı süzmeler (bu ay, geçen ay, son 3 ay, son 6 ay) ve — sene sonu devri yapıldıysa — yıl seçimi
+    // Dönem kutusu: hızlı süzmeler (bu ay, geçen ay, son 3 ay, son 6 ay) ve — yıl sonu devri yapıldıysa — yıl seçimi
     // (açık dönem, kapanmış yıllar, tüm yıllar). Yıl seçilince sayfa o dönemle yeniden açılır; hızlı süzme o yıl yüklü
     // değilse sayfa önce o yılla açılır, süzme sonra uygulanır (site.js → periodSel). Diğer sorgu değerleri korunur.
     var id = ViewData["PeriodSelectId"] as string ?? "periodSel";

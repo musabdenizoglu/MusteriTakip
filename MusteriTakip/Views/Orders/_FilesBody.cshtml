@@ -45,7 +45,7 @@
                         {<button type="button" class="btn secondary sm" data-v3="@Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true })" data-name="@f.FileName" data-title="@OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
                         @if (!missing)
                         {<a class="btn secondary sm" href="@Url.Action("FileGet", "Orders", new { fileId = f.Id })" download title="@f.FileName dosyasını indir">İndir</a>}
-                        <button type="button" class="btn secondary sm of-del" data-of-post="@Url.Action("FileDelete", "Orders", new { fileId = f.Id })" data-ask="“@f.FileName” silinsin mi? Dosya kalıcı olarak silinir, müşteri de artık göremez." data-ok="Sil">Sil</button>
+                        <button type="button" class="btn danger sm of-del" data-of-post="@Url.Action("FileDelete", "Orders", new { fileId = f.Id })" data-ask="“@f.FileName” silinsin mi? Dosya kalıcı olarak silinir, müşteri de artık göremez." data-ok="Sil">Sil</button>
                     </span>
                 </div>
             }
@@ -68,7 +68,7 @@
 </div>
 
 <div class="of-share">
-    <div class="of-shead"><b>🔗 Siparişe özel link</b>@if (Model.ShareUrl != null)
+    <div class="of-shead"><b>🔗 Siparişe Özel Link</b>@if (Model.ShareUrl != null)
         {<span class="of-st@(r.ShareExpired ? " bad" : "")">@(r.ShareExpired ? "Süresi doldu" : "Açık")</span>}</div>
     @if (Model.ShareUrl == null)
     {
@@ -104,7 +104,7 @@
             <span class="of-meta">@(r.ShareViews > 0 ? $"{r.ShareViews} kez açıldı · son: {L(r.ShareLastView)}" : "Henüz açılmadı")</span>
             <span class="sp"></span>
             <button type="button" class="btn secondary sm" data-of-post="@Url.Action("ShareNew", "Orders", new { id = r.Id })" data-ask="Yeni link oluşturulsun mu? Eski link artık açılmaz." data-ok="Yeni link" title="Eski link çalışmaz olur">Yeni link</button>
-            <button type="button" class="btn secondary sm of-danger" data-of-post="@Url.Action("ShareOff", "Orders", new { id = r.Id })" data-ask="Link kapatılsın mı? Müşteri bu linkle siparişi artık açamaz." data-ok="Linki kapat">Linki kapat</button>
+            <button type="button" class="btn danger sm of-danger" data-of-post="@Url.Action("ShareOff", "Orders", new { id = r.Id })" data-ask="Link kapatılsın mı? Müşteri bu linkle siparişi artık açamaz." data-ok="Linki kapat">Linki kapat</button>
         </div>
         <p class="of-note">Program şu an bu bilgisayarda çalıştığı için link yalnız bu bilgisayardan / aynı ağdan açılır. Sunucuya taşındığında müşteri aynı linki telefonundan açabilir.</p>
     }

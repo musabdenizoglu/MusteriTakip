@@ -1,10 +1,16 @@
 @model LoginVm
+@inject MusteriTakip.Services.SettingsService SettingsSvc
+@{
+    // İşyeri adı Admin Paneli'nden gelir; boşsa program adı yazılır (_Layout ile aynı kural)
+    var shopName = (await SettingsSvc.GetAsync()).ShopName;
+    if (string.IsNullOrWhiteSpace(shopName)) shopName = "Müşteri Takip";
+}
 @{
     Layout = "_LoginLayout";
     ViewData["Title"] = "Giriş";
     var setupToken = ViewData["SetupToken"] as string;
 }
-<h1>Arte Design</h1>
+<h1>@shopName</h1>
 <p class="sub">Devam etmek için giriş yapın</p>
 @if (TempData["Error"] is string er)
 {<div class="error" role="alert" style="margin-bottom:10px">@er</div>}
@@ -32,7 +38,7 @@
     </style>
     <div class="setup-ov" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
         <div class="login-card">
-            <h2 id="setupTitle">Yeni şifre oluştur</h2>
+            <h2 id="setupTitle">Yeni Şifre Oluştur</h2>
             <p class="sub">Hoş geldiniz <b>@ViewData["SetupName"]</b>. İlk girişiniz olduğu için kendinize yeni bir şifre belirleyin. Bundan sonra müşteri adınız, cep telefonunuz ya da e-posta adresinizle bu şifreyle giriş yapacaksınız.</p>
             <form method="post" asp-action="CustomerSetup" autocomplete="off">
                 <input type="hidden" name="Token" value="@setupToken" />

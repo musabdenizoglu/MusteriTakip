@@ -165,7 +165,7 @@ public class PortalController : Controller
     {
         var full = await CurrentAsync();
         if (full == null) return await Kick();
-        // Sene sonu devri yapıldıysa müşteri de seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını görür
+        // Yıl sonu devri yapıldıysa müşteri de seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını görür
         var per = await _period.ResolveAsync(year);
         var st = await _settings.GetAsync();
         var vm = BuildVm(full, per, st.ShopName, tab, kind);
@@ -203,7 +203,7 @@ public class PortalController : Controller
     {
         var f = Dates.TryParse(from);
         var t = Dates.TryParse(to);
-        // Sene sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
+        // Yıl sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
         if (f == null && t == null && from == null && closedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
         return new StatementVm
         {

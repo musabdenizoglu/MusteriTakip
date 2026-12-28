@@ -57,7 +57,7 @@
         var d = c.querySelector('.ye-more'), list = null;
         if (d) {
             list = document.createElement('section'); list.className = 'ye-plist';
-            var h = document.createElement('h2'); h.textContent = 'Müşteri listesi'; list.appendChild(h);
+            var h = document.createElement('h2'); h.textContent = 'Müşteri Listesi'; list.appendChild(h);
             d.querySelectorAll('h3, table').forEach(function (x) { list.appendChild(x); });
             d.remove();
         }

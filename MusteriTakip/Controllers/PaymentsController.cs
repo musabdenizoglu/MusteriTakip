@@ -176,7 +176,7 @@ public class PaymentsController : Controller
         var remaining = LedgerService.GoldRemaining(c, paymentId);
         var wantsGoldEq = kind == IslemTuru.Altin && (mode == "usd" || mode == "tl" || mode == "eur") && !vm.CountAsCash && remaining > 0.0005m;
         if (wantsGoldEq && !(vm.GoldEqPrice > 0))
-            ModelState.AddModelError(nameof(vm.GoldEqPrice), "Tutarı altına çevirmek için altın fiyatını ($/gr) yazın ya da “nakit borcuna sayılsın” kutusunu işaretleyin.");
+            ModelState.AddModelError(nameof(vm.GoldEqPrice), "Tutarı altına çevirmek için altın fiyatını ($/gr) yazın ya da “Bu ödeme altın borcuna sayılsın” kutusunun işaretini kaldırın.");
 
         if (!ModelState.IsValid) return;
 

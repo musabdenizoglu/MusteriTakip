@@ -36,7 +36,7 @@ public class HomeController : Controller
             };
         }
 
-        // Sene sonu devri yapıldıysa: Ciro / Tahsilat / Gider açık dönemin toplamı; Kasa Bakiye devirle birlikte;
+        // Yıl sonu devri yapıldıysa: Ciro / Tahsilat / Gider açık dönemin toplamı; Kasa Bakiye devirle birlikte;
         // son kayıtlar listesi açık dönemden. Müşteri borçları (kalan) her zaman tüm yılların bakiyesidir.
         var per = await _period.ResolveAsync(null);
         var kasa = LedgerService.Kasa(customers, expenses, per);

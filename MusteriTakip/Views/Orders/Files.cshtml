@@ -3,9 +3,9 @@
     // 📎 Sipariş dosyaları ve paylaşım kartı. Müşteri sayfasında satırdaki 📎 düğmesiyle (data-modal) pencere olarak açılır;
     // işlemler wwwroot/js/files.js ile sayfa yenilenmeden yapılır, gövde (_FilesBody) sunucudan yeniden çizilir.
     var r = Model.R;
-    ViewData["Title"] = "Sipariş dosyaları";
+    ViewData["Title"] = "Sipariş Dosyaları";
     ViewData["Nav"] = "cust";
-    var title = "Sipariş dosyaları ve paylaşım — " + r.Model + (string.IsNullOrEmpty(r.Code) ? "" : " (" + r.Code + ")");
+    var title = "Sipariş Dosyaları ve Paylaşım · " + r.Model + (string.IsNullOrEmpty(r.Code) ? "" : " (" + r.Code + ")");
 }
 <div class="confirm-modal open of-modal" id="ofModal" data-standalone data-back="@ViewData["Back"]" data-of="@r.Id">
     <div class="confirm-card of-card" role="dialog" aria-modal="true" aria-labelledby="ofTitle">

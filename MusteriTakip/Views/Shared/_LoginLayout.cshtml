@@ -1,9 +1,15 @@
+@inject MusteriTakip.Services.SettingsService SettingsSvc
+@{
+    // İşyeri adı Admin Paneli'nden gelir; boşsa program adı yazılır (_Layout ile aynı kural)
+    var shopName = (await SettingsSvc.GetAsync()).ShopName;
+    if (string.IsNullOrWhiteSpace(shopName)) shopName = "Müşteri Takip";
+}
 <!DOCTYPE html>
 <html lang="tr" data-skin="kurumsal">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"] · Müşteri Takip</title>
+    <title>@ViewData["Title"] · @shopName</title>
     <script>try { var m = localStorage.getItem("mt_mode"); if (m) document.documentElement.setAttribute("data-theme", m); localStorage.removeItem("mt_theme"); } catch (e) { }</script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>

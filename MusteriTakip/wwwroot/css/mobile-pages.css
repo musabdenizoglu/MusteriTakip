@@ -71,11 +71,12 @@ html.mb body .mb-stat b { font-size: 1.05rem; font-weight: 800; white-space: now
 html.mb body .mb-stat small { color: var(--ink-soft); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.mb body .mb-stat.res { border-color: var(--fm-blue, #0072BC); background: color-mix(in srgb, var(--fm-blue, #0072BC) 7%, var(--panel)); }
 html.mb body .mb-stat b.neg { color: #C0392B; }
-html.mb body .mb-stat.k-green { border-left: 4px solid var(--kg); }
-html.mb body .mb-stat.k-purple { border-left: 4px solid var(--kp); }
+html.mb body .mb-stat.k-green { border-left: 4px solid var(--kb); }  /* ciro */
+html.mb body .mb-stat.k-purple { border-left: 4px solid var(--kg); } /* tahsilat */
 html.mb body .mb-stat.k-red { border-left: 4px solid var(--kr); }
-html.mb body .mb-stats:is(.three, .gold) .mb-stat { padding: 8px 9px; }
-html.mb body .mb-stats:is(.three, .gold) .mb-stat b { font-size: .95rem; }
+html.mb body .mb-stats:is(.three, .gold) .mb-stat { padding: 8px; justify-content: space-between; }
+html.mb body .mb-stats:is(.three, .gold) .mb-stat span { white-space: normal; line-height: 1.2; }
+html.mb body .mb-stats:is(.three, .gold) .mb-stat b { font-size: .84rem; }
 
 /* Ana sayfa: toplam alacak */
 html.mb body .mb-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, #0072BC, #0B5394); color: #fff; }
@@ -168,6 +169,7 @@ html.mb body .mb-acts { flex: none; display: flex; flex-direction: column; gap: 
 html.mb body .mb-acts form { margin: 0; display: block; }
 html.mb body .mb-act { display: inline-flex !important; align-items: center; justify-content: center; width: 44px !important; height: 44px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 1px solid var(--line) !important; border-radius: 10px !important; background: var(--bg) !important; color: var(--ink-soft) !important; font-size: 1.05rem !important; line-height: 1; text-decoration: none; cursor: pointer; box-shadow: none !important; }
 html.mb body .mb-act.del { color: #C0392B !important; }
+html.mb body .mb-custhead > .mb-act { flex: none; }
 html.mb body .mb-card .mb-acts { flex-direction: row; align-self: center; }
 html.mb body .mb-card.mb-move .mb-acts, html.mb body .mb-card.mb-rec .mb-acts { flex-direction: column; align-self: flex-start; }
 

@@ -14,16 +14,16 @@
         series = new[]
         {
             new { name = "Ciro", color = "cat-1", data = v.Months.Select(m => m.Ciro) },
-            new { name = "Kâr", color = "cat-3", data = v.Months.Select(m => m.Profit) },
-            new { name = "Tahsilat", color = "cat-7", data = v.Months.Select(m => m.Tahsilat) },
-            new { name = "Gider", color = "cat-2", data = v.Months.Select(m => m.Gider) }
+            new { name = "Kâr", color = "cat-7", data = v.Months.Select(m => m.Profit) },
+            new { name = "Tahsilat", color = "cat-3", data = v.Months.Select(m => m.Tahsilat) },
+            new { name = "Gider", color = "cat-gider", data = v.Months.Select(m => m.Gider) }
         }
     };
     var yearsChart = new
     {
         type = "bar", unit = "usd", sel = -1,
         labels = v.Years.Select(r => r.Label),
-        series = new[] { new { name = "Ciro", color = "cat-1", data = v.Years.Select(r => r.Ciro) }, new { name = "Kâr", color = "cat-3", data = v.Years.Select(r => r.Profit) } }
+        series = new[] { new { name = "Ciro", color = "cat-1", data = v.Years.Select(r => r.Ciro) }, new { name = "Kâr", color = "cat-7", data = v.Years.Select(r => r.Profit) } }
     };
     var cols = new List<(string Key, string Label)> { ("ciro", "Ciro"), ("siparis", "Sipariş"), ("maliyet", "Maliyet"), ("kar", "Kâr"), ("oran", "Kâr oranı"), ("tahsilat", "Tahsilat"), ("kalan", "Kalan $"), ("ad", "Müşteri") };
 }
@@ -56,7 +56,7 @@
         <p class="rep-info"><span>Tahsilatın altın borcuna sayılan kısmı <small>(tahsilatın içindedir; müşterinin dolar borcundan değil altın borcundan düşer)</small></span><b>@Fmt.Usd(t.ToGold)</b></p>
         <partial name="_RepWarn" model="t.MissingRate" />
 
-        <h3 class="rep-h3">@y yılı, ay ay@(kindOnly != null ? $" (Ciro ve Kâr {kindOnly})" : "")</h3>
+        <h3 class="rep-h3">@y Yılı, Ay Ay@(kindOnly != null ? $" (Ciro ve Kâr {kindOnly})" : "")</h3>
         @if (yearEmpty)
         {
             <p class="report-empty">@y yılında kayıt yok.</p>
@@ -151,16 +151,16 @@
 <partial name="_ExpTypes" model="Model" />
 
 <div class="card report-card" id="rep-more">
-    <div class="report-head"><h2>Diğer ayrıntılar ($)</h2></div>
+    <div class="report-head"><h2>Diğer Ayrıntılar ($)</h2></div>
     <div class="rep-body">
         <details class="rep-more" id="rep-compare">
-            <summary>Önceki dönemle karşılaştırma · Ciro farkını ne değiştirdi?</summary>
+            <summary>Önceki Dönemle Karşılaştırma · Ciro farkını ne değiştirdi?</summary>
             <partial name="_Compare" model="Model" />
         </details>
         @if (s.Kind == "")
         {
             <details class="rep-more" id="rep-kinds">
-                <summary>İşlem türüne göre ciro ve kâr · @per.Label</summary>
+                <summary>İşlem Türüne Göre Ciro ve Kâr · @per.Label</summary>
                 @if (v.Kinds.Count == 0)
                 {
                     <p class="report-empty">@per.Label döneminde sipariş yok.</p>
@@ -180,14 +180,14 @@
             </details>
         }
         <details class="rep-more" id="rep-years">
-            <summary>Yıllara göre ciro ve kâr@(kindOnly != null ? $" ({kindOnly})" : "")</summary>
+            <summary>Yıllara Göre Ciro ve Kâr@(kindOnly != null ? $" ({kindOnly})" : "")</summary>
             @if (v.Years.Count == 0)
             {
                 <p class="report-empty">Henüz sipariş yok.</p>
             }
             else
             {
-                <div class="chart-legend"><span><i style="background:var(--cat-1)"></i>Ciro</span><span><i style="background:var(--cat-3)"></i>Kâr</span></div>
+                <div class="chart-legend"><span><i style="background:var(--cat-1)"></i>Ciro</span><span><i style="background:var(--cat-7)"></i>Kâr</span></div>
                 <div class="rep-chart" role="img" aria-label="Yıllara göre ciro ve kâr grafiği; rakamlar aşağıdaki tabloda">
                     <canvas></canvas>
                     <script type="application/json">@Json.Serialize(yearsChart)</script>

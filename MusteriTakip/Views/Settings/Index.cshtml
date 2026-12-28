@@ -13,7 +13,7 @@
     <div class="card" data-card="general">
         <h2>Genel Ayarlar</h2>
         <div class="gs-box">
-            <div class="gs-head">Fiyatlar ve İşçilikler</div>
+            <div class="gs-head">Fiyatlar ve Fire</div>
             <div class="gs-body">
                 <form method="post" asp-action="SavePrices" data-set-save class="settings-row" id="pricesForm">
                     <div class="wcell set-cell"><label for="setMumGrFiyat">Mum gr fiyatı ($)</label><input type="number" id="setMumGrFiyat" name="mumGrFiyat" value="@Fmt.Input(Model.MumGrFiyat)" min="0" step="0.01" placeholder="0,00"></div>
@@ -72,7 +72,7 @@
                 @{ var devirDone = Model.ClosedYear >= Model.DevirYear; }
                 <div class="store-row">
                     <a class="btn secondary" id="yearEndBtn" asp-controller="YearEnd" asp-action="Index"
-                       title="@(devirDone ? Model.DevirYear + " yılı kapatıldı; raporunu aç" : "Önce yıl sonu raporu açılır; yıl raporun altından kapatılır")">🗓 @(devirDone ? $"Yıl sonu raporu ({Model.DevirYear})" : $"Sene sonu devri ({Model.DevirYear})")</a>
+                       title="@(devirDone ? Model.DevirYear + " yılı kapatıldı; raporunu aç" : "Önce Yıl Sonu Raporu açılır; yıl raporun altından kapatılır")">🗓 @(devirDone ? $"Yıl Sonu Raporu ({Model.DevirYear})" : $"Yıl sonu devri ({Model.DevirYear})")</a>
                     <select id="archYear" aria-label="Arşivlenecek yıl">
                         @if (Model.ArchiveYears.Count == 0)
                         {
@@ -90,11 +90,11 @@
                 @if (Model.ClosedYear != null)
                 {
                     <div class="store-row">
-                        <span class="devir-info">✓ @Model.ClosedYear yılı kapalı (sene sonu devri yapıldı). Tablolar @(Model.ClosedYear + 1) yılından itibaren gösterilir; eski yıllar sayfalardaki "Yıl" seçiminden açılır.</span>
-                        <form method="post" asp-action="YearEndUndo" class="inline" data-confirm="@Model.ClosedYear sene sonu devri geri alınsın mı? Hiçbir kayıt silinmez; @Model.ClosedYear kayıtları yeniden açık dönemde görünür."><button type="submit" class="btn secondary sm" id="yearEndUndoBtn">↶ Devri geri al</button></form>
+                        <span class="devir-info">✓ @Model.ClosedYear yılı kapalı (yıl sonu devri yapıldı). Tablolar @(Model.ClosedYear + 1) yılından itibaren gösterilir; eski yıllar sayfalardaki "Yıl" seçiminden açılır.</span>
+                        <form method="post" asp-action="YearEndUndo" class="inline" data-confirm="@Model.ClosedYear yıl sonu devri geri alınsın mı? Hiçbir kayıt silinmez; @Model.ClosedYear kayıtları yeniden açık dönemde görünür."><button type="submit" class="btn secondary sm" id="yearEndUndoBtn">↶ Devri geri al</button></form>
                     </div>
                 }
-                <p class="field-hint"><b>Sene sonu devri:</b> önce yılın raporunu açar; yıl raporun altındaki düğmeyle kapatılır. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıl için sıfırlanır; kalan bakiyeler "@Model.DevirYear yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir. Hiçbir kayıt silinmez, geçmiş yıllar "Yıl" seçimiyle görülür. Kapatırken önce otomatik yedek alınır.<br>
+                <p class="field-hint"><b>Yıl sonu devri:</b> önce yılın raporunu açar; yıl raporun altındaki düğmeyle kapatılır. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıl için sıfırlanır; kalan bakiyeler "@Model.DevirYear yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir. Hiçbir kayıt silinmez, geçmiş yıllar "Yıl" seçimiyle görülür. Kapatırken önce otomatik yedek alınır.<br>
                     <b>Yılı arşivle:</b> seçilen yılın kayıtlarını bir arşiv dosyasına yazar; tablolar sıfırlanmaz, kayıt silinmez.<br>
                     İki işlemde de dosya arşiv klasörüne (program bu bilgisayarda çalışıyorsa burada, sunucudaysa sunucuda) kaydedilir ve yedek e-posta adresine gönderilir. Müşteri şifreleri, giriş bilgileri ve izinleri bu dosyalara yazılmaz.</p>
             </div>
@@ -131,23 +131,23 @@
                 </div>
                 <p class="field-hint" id="abStatus"></p>
                 <div class="restore-opt ab-box">
-                    <div class="restore-h">Yedeklerin kaydedileceği yer</div>
+                    <div class="restore-h">Yedeklerin Kaydedileceği Yer</div>
                     <div class="restore-info" id="abDirInfo">İndirilenler klasörü</div>
                     <div class="ab-btns">
-                        <button type="button" class="btn secondary" id="abDirBtn">📁 Klasör seç (ör. Google Drive)</button>
+                        <button type="button" class="btn secondary" id="abDirBtn">📁 Klasör seç (örn. Google Drive)</button>
                         <button type="button" class="btn save-record" id="abDirPermBtn" style="display:none;">Klasöre izin ver</button>
                         <button type="button" class="btn secondary" id="abDirClear" style="display:none;">İndirilenler'e geri dön</button>
                     </div>
-                    <p class="field-hint">Google Drive'a otomatik yedek için bilgisayara <b>Google Drive</b> masaüstü uygulamasını kurun. Sonra burada Drive klasörünü (ör. <b>G:\Drive'ım</b>) seçin. Yedekler o klasöre yazılır, Drive uygulaması da onları hesabınıza yükler.</p>
+                    <p class="field-hint">Google Drive'a otomatik yedek için bilgisayara <b>Google Drive</b> masaüstü uygulamasını kurun. Sonra burada Drive klasörünü (örn. <b>G:\Drive'ım</b>) seçin. Yedekler o klasöre yazılır, Drive uygulaması da onları hesabınıza yükler.</p>
                 </div>
                 @{ var (ofN, ofB) = OrderFilesSvc.Stats(); }
                 <div class="restore-opt ab-box">
-                    <div class="restore-h">Sipariş dosyaları (📎)</div>
+                    <div class="restore-h">Sipariş Dosyaları (📎)</div>
                     <div class="restore-info">@ofN dosya · @MusteriTakip.Services.OrderFileService.FmtSize(ofB)</div>
                     <p class="field-hint">Siparişlere yüklenen dosyalar yedek dosyasına <b>yazılmaz</b> (yedek çok büyümesin diye); yedekte yalnız dosya listesi bulunur. Dosyaların kendisi şu klasördedir: <code>@OrderFilesSvc.RootDir</code> — bu klasörü ayrıca yedekleyin, programı başka bilgisayara / sunucuya taşırken birlikte kopyalayın.</p>
                 </div>
                 <form method="post" asp-action="SaveBackupMail" class="restore-opt ab-box" id="bmForm">
-                    <div class="restore-h">E-postayla gönder</div>
+                    <div class="restore-h">E-postayla Gönder</div>
                     <div class="ab-btns">
                         <input type="email" id="abEmail" name="to" value="@Model.BackupMailTo" placeholder="ornek@gmail.com" autocomplete="email" maxlength="120">
                         <label class="gc-chk bm-auto"><input type="checkbox" class="sw-in" role="switch" name="auto" value="true" id="bmAuto" checked="@Model.BackupMailAuto" /><i class="sw-ui" aria-hidden="true"></i> Her gün otomatik gönder</label>
@@ -176,7 +176,7 @@
         <div class="theme-grid" id="themeGrid">
             <button type="button" class="theme-opt active" data-theme="kurumsal" aria-pressed="true"><span class="theme-sw" style="background:#EFF0F3"><i style="background:#4A4A4A;width:60%"></i><i style="background:#0072BC;width:85%"></i><i style="background:#005A96;width:40%"></i></span><span class="theme-name"><span>Kurumsal Tema</span><span class="tick">✓</span></span></button>
         </div>
-        <h3 class="fs-title">Yazı boyutu</h3>
+        <h3 class="fs-title">Yazı Boyutu</h3>
         <div class="fs-seg" id="fsSeg" role="group" aria-label="Yazı boyutu">
             <button type="button" class="fs-opt" data-fs="n"><span style="font-size:15px">A</span> Normal</button>
             <button type="button" class="fs-opt" data-fs="l"><span style="font-size:19px">A</span> Büyük</button>
@@ -199,7 +199,7 @@
         </div>
         <p class="field-hint">Program bu süre boyunca kullanılmazsa kilitlenir; açmak için şifrenizi girersiniz. Kayıtlar ve otomatik yedek kilitliyken de korunur. Sağ üstteki kullanıcı menüsünden <b>🔒 Kilitle</b> ile hemen kilitleyebilirsiniz.</p>
         <div class="gs-box pw-box">
-            <div class="gs-head">Şifre değiştir</div>
+            <div class="gs-head">Şifre Değiştir</div>
             <div class="gs-body">
                 <form method="post" asp-action="ChangePassword" data-set-save class="settings-row">
                     <div class="field"><label for="current">Mevcut şifre</label><input type="password" id="current" name="current" autocomplete="current-password"></div>
@@ -218,7 +218,7 @@
 
     <div class="card" data-card="shortcuts">
         <h2>Kısayol Ata</h2>
-        <p class="field-hint">Bir siparişin yanındaki kutuya tıklayın, sonra atamak istediğiniz tuşa ya da tuş birleşimine basın (ör. Alt+N, F2). Silmek için kutuya tıklayıp Delete'e basın, iptal için Esc.</p>
+        <p class="field-hint">Bir siparişin yanındaki kutuya tıklayın, sonra atamak istediğiniz tuşa ya da tuş birleşimine basın (örn. Alt+N, F2). Silmek için kutuya tıklayıp Delete'e basın, iptal için Esc.</p>
         <div class="sc-list" id="scList"></div>
         <div class="sc-actions"><button type="button" class="btn secondary settings-save" id="scResetBtn">Varsayılan kısayollara dön</button></div>
     </div>
@@ -227,7 +227,7 @@
        var filesMsg = delFiles ? "Siparişlere yüklenen dosyalar (STL vb.) da sunucudan silinecek." : "Siparişlere yüklenen dosyalar (STL vb.) bu bilgisayarda kalacak."; }
     <div class="card danger-card">
         <h2>Verileri Sıfırla</h2>
-        <p class="field-hint">Bu işlemler geri alınamaz. Önce sağ üstteki <b>⬇ Yedek Al</b> ile yedek almanız önerilir. Kullanıcı girişi ve ayarlar silinmez.
+        <p class="field-hint">Bu işlemler geri alınamaz. Önce yukarıdaki <b>Arşiv ve Yedekleme</b> kartında <b>⬇ Yedek al</b> düğmesiyle yedek almanız önerilir. Kullanıcı girişi ve ayarlar silinmez.
             @(delFiles ? "Siparişlere yüklenen dosyalar (STL vb.) da sunucudan silinir; yedek dosyasında bulunmazlar, gerekiyorsa klasörü önceden kopyalayın." : "Program bu bilgisayarda çalıştığı için siparişlere yüklenen dosyalar (STL vb.) silinmez; sunucuda çalışırken silinir.")</p>
         <div class="reset-actions">
             <form method="post" asp-action="ResetEntries" data-confirm="@Model.RecordCount sipariş, @Model.PaymentCount ödeme ve @Model.ExpenseCount gider KALICI olarak silinecek. @filesMsg @Model.CustomerCount müşteri (isim, telefon, profil resmi) kalacak. Emin misiniz?" data-confirm-ok="Evet, sil">
@@ -243,9 +243,9 @@
 @* Yedeği yükle penceresi (HTML: #restoreModal) *@
 <div class="confirm-modal" id="restoreModal">
     <div class="confirm-card restore-card" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
-        <h2 id="restoreTitle">Yedeği yükle</h2>
+        <div class="pay-head"><h2 id="restoreTitle">Yedeği Yükle</h2><button type="button" class="x-close" data-x-for="restoreClose" aria-label="Kapat">✕</button></div>
         <div class="restore-opt">
-            <div class="restore-h">En son alınan yedek</div>
+            <div class="restore-h">En Son Alınan Yedek</div>
             <div class="restore-info" id="restoreLastInfo">Henüz yedek alınmadı.</div>
             <form method="post" asp-controller="Backup" asp-action="RestoreLast" id="restoreLastForm" data-info="@Url.Action("LastInfo", "Backup")">
                 <input type="hidden" name="returnUrl" value="@(Url.Action("Index") + "?open=store")">
@@ -253,7 +253,7 @@
             </form>
         </div>
         <div class="restore-opt">
-            <div class="restore-h">Dosyadan yükle</div>
+            <div class="restore-h">Dosyadan Yükle</div>
             <div class="restore-info">İndirilenler klasöründe yedek dosyalarının hepsini birlikte seçebilirsiniz (Ctrl+A). İçlerinden <b>en yenisi</b> otomatik bulunur.</div>
             <button class="btn save-record" id="restoreFileBtn" type="button">Yedek dosyası seç…</button>
         </div>
@@ -268,7 +268,7 @@
     var $id = function (id) { return document.getElementById(id); };
     var panel = $id('panelAyarlar');
     var toast = function (m) { if (window.mtToast) window.mtToast(m); };
-    var ask = function (msg, ok, label) { if (window.mtAsk) window.mtAsk(msg, { okLabel: label || 'Tamam', cancelLabel: 'Vazgeç', onOk: ok }); };
+    var ask = function (msg, ok, label, danger) { if (window.mtAsk) window.mtAsk(msg, { okLabel: label || 'Tamam', cancelLabel: 'Vazgeç', danger: danger, onOk: ok }); };
 
     // ---------- AYARLAR: AÇILIR MENÜLER (HTML'deki gibi; aynı anda tek kart açık) ----------
     panel.querySelectorAll(':scope > .card:not(.danger-card)').forEach(function (card) {
@@ -441,6 +441,8 @@
             btn.style.display = 'none';
         }
         rm.classList.add('open');
+        // Tek mavi düğme: kayıtlı son yedek varsa "Bu yedeği yükle", yoksa "Yedek dosyası seç…"
+        $id('restoreFileBtn').className = btn.style.display === 'none' ? 'btn save-record' : 'btn secondary';
         setTimeout(function () { (btn.style.display === 'none' ? $id('restoreFileBtn') : btn).focus(); }, 30);
     }
     $id('abLoadBtn').addEventListener('click', openRestore);
@@ -453,7 +455,7 @@
         closeRestore();
         ask('Yedekte ' + l.nC + ' müşteri ve ' + l.nE + ' gider var (' + new Date(l.at).toLocaleString('tr-TR') + '). Mevcut tüm kayıtlar silinip yedektekilerle değiştirilecek. Devam edilsin mi?', function () {
             toast('Yedek yükleniyor, lütfen bekleyin…'); $id('restoreLastForm').submit();
-        }, 'Evet, yükle');
+        }, 'Evet, yükle', true);
     });
     // Dosyadan yükle: birden çok dosya seçilebilir, en yenisi kullanılır (HTML: importFile)
     $id('restoreFileBtn').addEventListener('click', function () { $id('bkLoadFile').value = ''; $id('bkLoadFile').click(); });
@@ -484,7 +486,7 @@
             inp.files = only(bestF);
             toast('Yedek yükleniyor, lütfen bekleyin…');
             $id('bkLoadForm').submit();
-        }, 'Evet, yükle');
+        }, 'Evet, yükle', true);
     });
 
     // ---------- EXCEL'E AKTAR ----------

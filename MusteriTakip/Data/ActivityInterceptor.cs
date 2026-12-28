@@ -110,7 +110,7 @@ public class ActivityInterceptor : SaveChangesInterceptor
             case Customer c:
             {
                 // Müşteri girişi alanları (yetkiler, şifre, son giriş) ayrıca ve daha açık yazılır
-                // LastModelNo: eski düzenin model numarası sayacı (sipariş kaydında / sene sonu devrinde kendiliğinden güncellenir)
+                // LastModelNo: eski düzenin model numarası sayacı (sipariş kaydında / yıl sonu devrinde kendiliğinden güncellenir)
                 if (e.State == EntityState.Modified && !ChangedExcept(e, n => n.StartsWith("Portal") || n == "PasswordHash" || n == "LastModelNo" || n.StartsWith("Login"))) return null;
                 var v = Verb(e, "eklendi", "bilgileri değişti");
                 return (ActivityCat.Customer, v == "bilgileri değişti" ? $"Müşteri bilgileri değişti: {c.Name}" : $"Müşteri {v}: {c.Name}", c.Id);
@@ -122,7 +122,7 @@ public class ActivityInterceptor : SaveChangesInterceptor
                 return null;
             }
             case AppSetting:
-                // Sene sonu devri (ClosedYear) ayrıca açık bir cümleyle kaydedilir
+                // Yıl sonu devri (ClosedYear) ayrıca açık bir cümleyle kaydedilir
                 if (e.State == EntityState.Modified && ChangedExcept(e, n => n is "ClosedYear" or "PrevClosedYear")) return (ActivityCat.Other, "Genel ayarlar değişti", null);
                 return null;
             default:

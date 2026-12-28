@@ -99,7 +99,7 @@ public class BackupMailService
             var json = await _backup.ExportAsync(includeImages: false);
             var zip = Zip(json, SettingsController.StampName(prefix, "json"));
             if (zip.LongLength > MaxZipBytes)
-                throw new InvalidOperationException($"Yedek dosyası çok büyük ({Mb(zip.LongLength)}); e-postayla gönderilemez. Yedek al ile klasöre kaydedin.");
+                throw new InvalidOperationException($"Yedek dosyası çok büyük ({Mb(zip.LongLength)}); e-postayla gönderilemez. “Yedek al” ile klasöre kaydedin.");
 
             var shop = string.IsNullOrWhiteSpace(s.ShopName) ? "Müşteri Takip" : s.ShopName!;
             var when = DateTime.Now.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
@@ -127,14 +127,14 @@ public class BackupMailService
     }
 
     /// <summary>
-    /// Arşiv / sene sonu devri dosyasını ayarlardaki yedek adresine zip olarak gönderir (günlük yedeğin durum bilgisini değiştirmez).
+    /// Arşiv / yıl sonu devri dosyasını ayarlardaki yedek adresine zip olarak gönderir (günlük yedeğin durum bilgisini değiştirmez).
     /// Adres ya da e-posta ayarı yoksa gönderilmez; sonuç mesajı döner, hareket kayıtlarına yazılır.
     /// </summary>
     public async Task<(bool ok, string message)> SendFileAsync(string title, string jsonName, byte[] json, string note, CancellationToken ct = default)
     {
         var s = await _settings.GetAsync();
         var to = s.BackupMailTo?.Trim();
-        if (!ValidAddress(to)) return (false, "E-posta adresi ayarlanmadığı için gönderilmedi (Yedekleme → E-postayla gönder).");
+        if (!ValidAddress(to)) return (false, "E-posta adresi ayarlanmadığı için gönderilmedi (Admin Paneli → Arşiv ve Yedekleme → E-postayla gönder).");
         if (!_mail.IsConfigured) return (false, "E-posta (SMTP) ayarları yapılmadığı için gönderilmedi.");
         bool ok; string message;
         try

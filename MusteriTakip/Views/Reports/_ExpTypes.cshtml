@@ -11,7 +11,7 @@
 }
 <div class="card report-card" id="rep-exptypes">
     <div class="report-head">
-        <h2>Gider türleri (@(tl ? "₺" : "$")) · @s.Per.Label</h2>
+        <h2>Gider Türleri (@(tl ? "₺" : "$")) · @s.Per.Label</h2>
         <div class="rep-ctrls">
             <select name="unit" aria-label="Gider birimi" data-rep-state autocomplete="off">
                 <option value="usd" selected="@(!tl)">Dolar ($)</option>
@@ -42,7 +42,7 @@
         @if (v.Series.Count > 0)
         {
             <details class="rep-more" id="rep-exp-months">
-                <summary>@y yılı, ay ay gider türleri</summary>
+                <summary>@y Yılı, Ay Ay Gider Türleri</summary>
                 <div class="chart-legend">
                     @foreach (var x in v.Series)
                     {<span><i style="background:var(--@x.Color)"></i>@x.Name</span>}

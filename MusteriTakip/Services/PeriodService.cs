@@ -5,7 +5,7 @@ using MusteriTakip.Helpers;
 namespace MusteriTakip.Services;
 
 /// <summary>
-/// Tablolarda gösterilen dönem. "Sene sonu devri" yapılmadıysa (ClosedYear boş) her şey gösterilir.
+/// Tablolarda gösterilen dönem. "Yıl sonu devri" yapılmadıysa (ClosedYear boş) her şey gösterilir.
 /// Yapıldıysa varsayılan "açık dönem": kapatılan yıldan sonraki kayıtlar; önceki yıllardan kalan bakiye devir satırı olur.
 /// Kapanmış bir yıl seçilirse o yılın kayıtları (ve ondan önceki yıllardan devir), "all" seçilirse tüm kayıtlar.
 /// </summary>
@@ -85,6 +85,6 @@ public class PeriodService
         return Enumerable.Range(min, closed - min + 1).Reverse().ToList();
     }
 
-    /// <summary>"Sene sonu devri" ile kapatılacak yıl: Aralık'ta bu yıl, diğer aylarda geçen yıl.</summary>
+    /// <summary>"Yıl sonu devri" ile kapatılacak yıl: Aralık'ta bu yıl, diğer aylarda geçen yıl.</summary>
     public static int DevirYear() => Dates.Today.Month == 12 ? Dates.Today.Year : Dates.Today.Year - 1;
 }

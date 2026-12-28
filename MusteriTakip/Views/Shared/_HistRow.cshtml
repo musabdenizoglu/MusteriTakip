@@ -44,21 +44,21 @@
 }
 @if (m.IsCarry)
 {
-    // Sene sonu devri satırı: hesaplanır, kayıt değildir (seçim, düzenle ve sil yok)
+    // Yıl sonu devri satırı: hesaplanır, kayıt değildir (seçim, düzenle ve sil yok)
     var cAmt = m.CarryUnit == "gr" ? Fmt.Gr(m.CarryAmount) : Fmt.Usd(m.CarryAmount);
     var cs = (m.Description + " devir " + m.CustomerName + " " + Fmt.Date(m.Date) + " " + m.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
-    <div class="hist-row carry-row@(kasa ? " kasa-row" : "") kr-@(m.CarryCredit ? "payment" : "price")" data-carry="1" data-s="@cs" data-d="@m.Date.ToString("yyyy-MM-dd")" title="Sene sonu devri: önceki yıllardan kalan bakiye (hesaplanır, değiştirilemez)">
+    <div class="hist-row carry-row@(kasa ? " kasa-row" : "") kr-@(m.CarryCredit ? "payment" : "price")" data-carry="1" data-s="@cs" data-d="@m.Date.ToString("yyyy-MM-dd")" title="Yıl sonu devri: önceki yıllardan kalan bakiye (hesaplanır, değiştirilemez)">
         <span class="hsel-cell hsel-none"></span>
         @if (kasa)
         {
             @* Tür sütunu: müşteri hesap hareketlerindeki gibi etiket (mcode) görünümünde "Devir" *@
-            <span class="bd-wrap"><span class="mcode mc-tur mc-carry" title="Sene sonu devri">Devir</span></span>
+            <span class="bd-wrap"><span class="mcode mc-tur mc-carry" title="Yıl sonu devri">Devir</span></span>
             <span class="cust cust-carry" title="Devir (müşteriye ait değil)">—</span>
         }
         else
         {
             @* Tür sütunu: Model Kodu sütunundaki etiket (mcode) görünümünde "Devir" *@
-            <span class="bd-wrap"><span class="mcode mc-tur mc-carry" title="Sene sonu devri">Devir</span></span>
+            <span class="bd-wrap"><span class="mcode mc-tur mc-carry" title="Yıl sonu devri">Devir</span></span>
             <span class="hist-code"><span class="hc-in"><span class="mcode-none">—</span></span></span>
             <span class="hist-cust">@m.CustomerName</span>
         }

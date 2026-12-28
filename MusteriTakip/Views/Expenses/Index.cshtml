@@ -27,7 +27,7 @@
             <partial name="_ExpenseForm" model="Model" />
         </div>
     </div>
-    @* Toplam gider kartı: listede görünen dönemin toplamı. Sene sonu devrinden sonra açık dönem
+    @* Toplam gider kartı: listede görünen dönemin toplamı. Yıl sonu devrinden sonra açık dönem
        yalnız yeni yılın giderlerini içerdiği için yeni yılda sıfırdan başlar. Kayıt/silme sonrası sayfa yenilenmeden güncellenir. *@
     @{ var noRate = Model.Items.Count(e => LedgerService.ExpenseUsd(e) == null); }
     <div class="card exp-total-card" id="expTotalCard" data-sync>
@@ -50,7 +50,7 @@
             <label class="hsel"><input type="checkbox" id="expSelAll" aria-label="Tümünü seç"> <span>Tümünü seç</span></label>
             <span id="expSelCnt" class="hsel-cnt"></span>
             <button type="button" class="btn secondary sm" id="expSelClear" style="display:none">Seçimi temizle</button>
-            <button type="button" class="btn secondary sm" id="expSelDel" style="display:none">Seçilenleri sil</button>
+            <button type="button" class="btn danger sm" id="expSelDel" style="display:none">Seçilenleri sil</button>
             <form method="post" asp-action="DeleteMany" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)" id="expSelDelForm" hidden></form>
         </div>
         <div id="expenseList" data-sync="html">
@@ -62,7 +62,7 @@
                     <label class="hsel hsel-cell"><input type="checkbox" class="hsel-box" data-key="expense:@e.Id" data-id="@e.Id" aria-label="Gideri seç: @LedgerService.ExpenseLabel(e), @Fmt.Date(e.Date)"></label>
                     <span class="hist-desc" style="font-weight:600;flex:1.3;"><span class="exp-type-in"><span class="exp-tag-line first"><span class="kind-tag k-gider">@LedgerService.ExpenseLabel(e)</span></span>@if (e.Rate > 0)
                         {<span class="exp-rate">kur @Ui.Rate(e.Rate.Value)</span>}</span></span>
-                    <span class="exp-note-col@(note == "" ? " empty" : "")" title="@note">@(note == "" ? "—" : note)</span>
+                    <span class="exp-note-col@(note == "" ? " empty" : "")" title="@note"><span>@(note == "" ? "—" : note)</span></span>
                     <span class="hist-date">@Fmt.Date(e.Date)</span>
                     <span class="hist-amount exp-amt"><span class="exp-tl">@Fmt.Tl(e.Amount)</span>@if (usd != null)
                         {<span class="exp-usd">@Fmt.Usd(usd)</span>}

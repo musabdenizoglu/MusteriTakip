@@ -103,8 +103,9 @@ try {
     });
     var sp = h.querySelectorAll('span')[3];
     var hw = 0; if(sp){ var rg = document.createRange(); rg.selectNodeContents(sp); hw = rg.getBoundingClientRect().width; }
-    // sol ayraç(1px) + sol boşluk 12 + isim + sağ boşluk 12 (soldakiyle aynı)
-    list.parentNode.style.setProperty('--hc4', (Math.ceil(Math.max(w, hw)) + pad * 2 + 1) + 'px');
+    // sol ayraç(1px) + sol boşluk 12 + isim + sağ boşluk 12 (soldakiyle aynı); çok uzun ad model sütununu ezmesin: en çok listenin %30'u
+    var full = Math.ceil(Math.max(w, hw)) + pad * 2 + 1, cap = Math.round(list.clientWidth * .3);
+    list.parentNode.style.setProperty('--hc4', Math.min(full, Math.max(cap, 160)) + 'px');
   }
   function setup(listId, defs){
     var list = document.getElementById(listId); if(!list) return;
@@ -125,7 +126,7 @@ try {
       defs.forEach(function(d, i){
         // Sayfa isterse sütun başlığını değiştirebilir: listede data-col{sütun no}="Başlık" (örn. müşteri girişi)
         var lbl = list.getAttribute('data-col' + d[0]); if (lbl === null) lbl = d[1];
-        out += '<span class="' + (i === 0 ? 'first' : '') + (d[3] ? ' nb' : '') + '" style="grid-column:' + d[0] + (d[2] > 1 ? ' / span ' + d[2] : '') + ';grid-row:1">' + lbl + '</span>';
+        out += '<span class="' + (i === 0 ? 'first' : '') + (d[3] ? ' nb' : '') + (d[4] ? ' num' : '') + '" style="grid-column:' + d[0] + (d[2] > 1 ? ' / span ' + d[2] : '') + ';grid-row:1">' + lbl + '</span>';
       });
       // Sayfa ek sütun başlıkları da verebilir: data-col-extra="9:Başlık|10:Başlık" (örn. müşteri girişi)
       (list.getAttribute('data-col-extra') || '').split('|').forEach(function(x){
@@ -142,11 +143,11 @@ try {
     document.addEventListener('click', function(){ setTimeout(sched, 120); });
     setTimeout(sched, 400);
   }
-  setup('homeRecentList', [[1,'Tarih',1],[2,'Model Resmi',1],[3,'Müşteri Kodu',1],[4,'Müşteri',1],[5,'Model İsmi / Açıklama',1]]);
-  setup('recordsList', [[2,'Tarih',1],[3,'Model Resmi',1],[4,'Model Kodu',1],[5,'Model İsmi / Açıklama',2],[7,'Tutar',1],[8,'',1]]);
-  setup('expenseList', [[2,'Tarih',1],[3,'Gider Türü',1],[4,'Açıklama',1],[5,'Tutar',1],[6,'',1]]);   // 1. sütun: seçim tiki
-  setup('historyList', [[2,'Tarih',1],[3,'Tür',1],[4,'Model Kodu',1],[5,'Açıklama',2],[7,'Tutar / Ödeme',1],[8,'',1]]);
-  setup('kasaList', [[2,'Tarih',1],[3,'Tür',1],[4,'Müşteri',1],[5,'Model İsmi / Açıklama',2],[7,'Tutar / Ödeme',1],[8,'',1]]);
+  setup('homeRecentList', [[1,'Tarih',1],[2,'Model resmi',1],[3,'Müşteri kodu',1],[4,'Müşteri',1],[5,'Model adı / Açıklama',1]]);
+  setup('recordsList', [[2,'Tarih',1],[3,'Model resmi',1],[4,'Model kodu',1],[5,'Model adı / Açıklama',2],[7,'Tutar',1,0,1],[8,'',1]]);
+  setup('expenseList', [[2,'Tarih',1],[3,'Gider türü',1],[4,'Açıklama',1],[5,'Tutar',1,0,1],[6,'',1]]);   // 1. sütun: seçim tiki
+  setup('historyList', [[2,'Tarih',1],[3,'Tür',1],[4,'Model kodu',1],[5,'Açıklama',2],[7,'Tutar / Ödeme',1,0,1],[8,'',1]]);
+  setup('kasaList', [[2,'Tarih',1],[3,'Tür',1],[4,'Müşteri',1],[5,'Model adı / Açıklama',2],[7,'Tutar / Ödeme',1,0,1],[8,'',1]]);
 })();
 } catch (e) { console.warn('ui-polish: colHeadJs', e); }
 

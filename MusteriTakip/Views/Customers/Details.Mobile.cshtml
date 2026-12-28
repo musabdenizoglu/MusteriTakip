@@ -34,12 +34,12 @@
     <div class="mb-stats three" id="mbCustStats" data-sync>
         <div class="mb-stat"><span>Ciro</span><b>@Fmt.Usd(t.Ciro)</b></div>
         <div class="mb-stat"><span>Tahsilat</span><b>@Fmt.Usd(t.Paid)</b></div>
-        <div class="mb-stat res"><span>Kalan</span><b class="@(t.Rest > 0.005m ? "neg" : null)">@Fmt.Usd(t.Rest)</b></div>
+        <div class="mb-stat res"><span>Kalan Bakiye</span><b class="@(t.Rest > 0.005m ? "neg" : null)">@Fmt.Usd(t.Rest)</b></div>
         @if (gold)
         {
             <div class="mb-stat"><span>Altın Ciro</span><b>@Fmt.Gr(t.GoldTotal)</b></div>
             <div class="mb-stat"><span>Alınan Altın</span><b>@Fmt.Gr(t.GoldPaid)</b></div>
-            <div class="mb-stat res"><span>Kalan Altın</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
+            <div class="mb-stat res"><span>Kalan Altın Bakiyesi</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
         }
     </div>
 
@@ -54,7 +54,7 @@
 
     <div class="mb-seg" data-mb-tabs>
         <button type="button" class="@(cari ? null : "on")" data-tab="records">Siparişler <span class="mb-count" id="mbRecCount" data-sync>@records.Count</span></button>
-        <button type="button" class="@(cari ? "on" : null)" data-tab="cari">Hesap hareketleri</button>
+        <button type="button" class="@(cari ? "on" : null)" data-tab="cari">Hesap Hareketleri</button>
     </div>
     <form method="get" class="mb-kind">
         <label for="mbKind">İşlem türü</label>

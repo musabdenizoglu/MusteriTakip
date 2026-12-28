@@ -18,7 +18,7 @@ dotnet run
 ```
 Tarayıcıda `https://localhost:7180` açılır.
 
-**İlk giriş:** kullanıcı adı `admin`, şifre `admin123` (Ayarlar → Şifre değiştir).
+**İlk giriş:** kullanıcı adı `admin`, şifre `admin123` (Admin Paneli → Güvenlik → Şifre Değiştir).
 Giriş ekranındaki "Hesap oluştur" ile yeni kullanıcı da açabilirsiniz.
 
 Visual Studio ile: `MusteriTakip.sln` dosyasını açıp **F5**'e basın.
@@ -72,7 +72,7 @@ Silinen müşteri, sipariş, ödeme ve gider **çöp kutusuna** gider (`DeletedA
 Resimler `wwwroot/uploads` klasörüne kaydedilir; veritabanında yolu tutulur.
 
 ## Model kodu
-Kod = müşteri kodu + `-` + numara. Numaranın düzenini **siparişin tarihi** belirler (bugünün tarihi ya da sene sonu devri değil):
+Kod = müşteri kodu + `-` + numara. Numaranın düzenini **siparişin tarihi** belirler (bugünün tarihi ya da yıl sonu devri değil):
 
 | Sipariş tarihi | Örnek | Sayaç |
 |---|---|---|
@@ -88,7 +88,7 @@ Kod = müşteri kodu + `-` + numara. Numaranın düzenini **siparişin tarihi** 
 
 ## HTML sürümündeki verilerinizi aktarma
 1. Tarayıcıdaki Müşteri Takip programında **⬇ Yedek Al**'a basın (`musteri-takip-….json` iner).
-2. Bu uygulamada **Ayarlar → ⬆ Yedeği yükle** sayfasında dosyayı seçin.
+2. Bu uygulamada **Admin Paneli → Arşiv ve Yedekleme → ⬆ Yedeği yükle** ile dosyayı seçin.
 3. "Mevcut kayıtları sil, yedektekilerle değiştir" işaretliyse örnek verilerin yerine sizin verileriniz gelir.
 
 Müşteriler, siparişler, ödemeler, giderler, gider etiketleri, fiyat ayarları, kullanıcılar ve resimler aktarılır.
@@ -100,12 +100,12 @@ Bu uygulamadan alınan yedek de aynı biçimdedir.
 - Siparişte fiyat = mum $ + gümüş $ + altın $ + çizim + masraflar, **bir üst tam dolara** yuvarlanır.
 - Altın gr ve milyem girilmişse sipariş "Altın", değilse "Kalıp" olur.
 - Has/hurda altın ödemesi altın hesabından düşer; dolar/TL ödemesi dolar hesabından düşer
-  (istenirse "altın borcuna say" ile altına çevrilir).
-- Genel Kasa bakiyesi = tahsilat − gider ($). Gider $ = gider ₺ ÷ kur.
+  ("Bu ödeme altın borcuna sayılsın" işaretliyse altına çevrilir ve altın borcundan düşer).
+- Kasadaki Nakit = tahsilat − gider ($). Gider $ = gider ₺ ÷ kur.
 
 ## Sayfalar
-Ana Sayfa (bu ay özeti, alacaklar, son eklenen kayıtlar) · Yeni Sipariş · Müşteri Kaydı · Müşteriler ·
-Müşteri sayfası (sipariş geçmişi, hesap hareketleri, WhatsApp özeti, ekstre/PDF) · Genel Kasa (filtre, Excel'e aktar) ·
-Giderler · Raporlar (tek dönem seçimi; Özet, Nakit ($), Altın (gr), Kontrol sekmeleri; Excel) · Ayarlar · Çöp Kutusu · Yedekleme.
+Ana Sayfa (bu ay özeti, alacaklar, son eklenen kayıtlar) · Yeni Sipariş · Yeni Müşteri · Müşteriler ·
+Müşteri sayfası (sipariş geçmişi, hesap hareketleri, WhatsApp özeti, ekstre/PDF) · Kasa (filtre, Excel'e aktar) ·
+Giderler · Raporlar (tek dönem seçimi; Özet, Nakit ($), Altın (gr), Kontrol sekmeleri; Excel) · Yıl Sonu Raporu ve yıl sonu devri · Admin Paneli · Çöp Kutusu · Yedekleme.
 
 Canlı dolar / gram altın fiyatları ve fotoğraf filigranı (marka + model kodu) tarayıcıda, HTML sürümündeki gibi çalışır.

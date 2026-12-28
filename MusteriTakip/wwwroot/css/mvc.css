@@ -123,9 +123,6 @@ html body #toast { z-index: 10060; pointer-events: none; }
 /* Ayarlar'daki formlar HTML'deki div'lerin yerini tutar: düzeni bozmasın */
 #panelAyarlar form.settings-row, #panelAyarlar form.reset-form, #panelAyarlar .tr-b form, #panelAyarlar form.exptag-chip { margin: 0; }
 #panelAyarlar form.exptag-chip { display: inline-flex; }
-/* Çöp Kutusu (Admin Paneli kartı ve Çöp Kutusu penceresi): açık görünümde Geri al / Kalıcı sil / Boşalt programdaki mavi düğmeler gibi */
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#panelAyarlar [data-card="trash"], #trashModal) :is(.tr-restore, .tr-del, .tr-empty) { background: var(--fm-blue) !important; border-color: var(--fm-blue) !important; color: #fff !important; }
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#panelAyarlar [data-card="trash"], #trashModal) :is(.tr-restore, .tr-del, .tr-empty):hover { background: var(--fm-blue-d) !important; border-color: var(--fm-blue-d) !important; color: #fff !important; }
 #trashModal .trash-list { max-height: min(60vh, 520px); }
 #trashModal .sc-actions { justify-content: flex-end; }
 /* Admin Paneli → Çöp Kutusu kartı: "Çöp kutusunu boşalt" başlıkla aynı hizada, sağda (açılır okun solunda); kart kapalıyken gizli.
@@ -191,9 +188,7 @@ html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.btn, .qa, .save-rec
   border:1px solid var(--line) !important; background:var(--panel) !important; color:var(--ink) !important; padding:8px 14px !important; border-radius:999px !important;
   font:600 12.5px var(--font-body) !important; letter-spacing:0 !important; text-transform:none !important; box-shadow:0 4px 16px rgba(0,0,0,.18) !important; cursor:pointer;}
 html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.save-record:not(.secondary), #helloRefresh, #newRecordBtn, #custMoreBtn){background:var(--fm-blue) !important; border-color:var(--fm-blue) !important; color:#fff !important;}
-html[data-skin="kurumsal"][data-theme="dark"]:root body .btn.danger{color:var(--danger) !important;}
-html[data-skin="kurumsal"][data-theme="dark"]:root body :is(#resetEntriesBtn, #resetAllBtn){background:transparent !important; color:var(--danger) !important; border:1px solid var(--danger) !important;}
-html[data-skin="kurumsal"][data-theme="dark"]:root body :is(#resetEntriesBtn, #resetAllBtn):hover{background:var(--danger) !important; color:#fff !important; filter:none;}
+html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.btn.danger, #deleteCustBtn, #resetEntriesBtn, #resetAllBtn){background:var(--danger) !important; border-color:var(--danger) !important; color:#fff !important;}
 html[data-skin="kurumsal"][data-theme="dark"]:root body :is(.btn, .qa, .save-record):hover{filter:brightness(.97); box-shadow:0 6px 20px rgba(0,0,0,.22) !important;}
 html[data-skin="kurumsal"][data-theme="dark"] body .qa{display:inline-flex; align-items:center; gap:8px;}
 /* Buton içindeki simge renkleri: açık moddaki karşılıkları */
@@ -215,9 +210,9 @@ html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):n
 html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, input#homeRecentSearch, input#kasaSearch)::placeholder{color:#6A717D !important; opacity:1;}
 
 /* Pencerelerdeki (yeni müşteri, yeni sipariş, ödeme, borç, gider) ve ayarlardaki (genel, arşiv/yedekleme, güvenlik, kısayol) kutular: arama kutularıyla aynı sarı */
-html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select):not(.rf-bad){
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #custEditModal, #mergeModal, #fxModal, #stmtImgModal, #waModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select, .wa-ed):not(.rf-bad){
   background:#FCF0C8 !important; background-color:#FCF0C8 !important; border-color:#DCC37A !important; color:#2B2F36 !important; color-scheme:light;}
-html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select):not(.rf-bad)::placeholder{color:#6A717D !important; opacity:1;}
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #custEditModal, #mergeModal, #fxModal, #stmtImgModal, #waModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select):not(.rf-bad)::placeholder{color:#6A717D !important; opacity:1;}
 html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #pickCustModal #pickCust{background:#FCF0C8 !important; border-color:#DCC37A !important; color:#2B2F36 !important; color-scheme:light;}
 html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #pickCustModal #pickCust::placeholder{color:#6A717D !important; opacity:1;}
 /* Yeni Sipariş müşteri kutusu: aşağı ok sarı zeminde belirgin (iki modda da) */
@@ -232,7 +227,7 @@ html body #expSideCard #liveRateBtn{margin-top:12px !important;}
 html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body .gsearch input{background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important;}
 html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, .hist-selbar .hs-filter select, input#homeRecentSearch, input#kasaSearch, select#kasaPeriod){
   background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}
-html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select):not(.rf-bad){
+html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #custEditModal, #mergeModal, #fxModal, #stmtImgModal, #waModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select, .wa-ed):not(.rf-bad){
   background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}
 html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body #pickCustModal #pickCust{background:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}
 
@@ -274,6 +269,17 @@ html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not
     html body:not(.zz):not(.zy) #panelGiderler .col-head#expenseListHead{grid-template-columns:40px 104px minmax(90px,1.2fr) minmax(120px,1.6fr) 130px 84px !important;}
     html body:not(.zz):not(.zy) #panelGiderler :is(#expenseList, #expenseListHead){min-width:568px;}
     html body:not(.zz):not(.zy) #panelGiderler .exp-list-card{overflow-x:auto;}
+  }
+  /* Daha dar: açıklama gider türünün altına iner, böylece tutar ve düğmeler kaydırmadan görünür */
+  @container expSplit (max-width:930px){
+    html body:not(.zz):not(.zy) #panelGiderler #expenseList .hist-row,
+    html body:not(.zz):not(.zy) #panelGiderler .col-head#expenseListHead{grid-template-columns:32px 90px minmax(0,1fr) 0px 122px 62px !important;}
+    html body:not(.zz):not(.zy) #panelGiderler :is(#expenseList, #expenseListHead){min-width:0;}
+    html body:not(.zz):not(.zy) #panelGiderler #expenseList .hist-row > :not(.hist-desc):not(.exp-note-col){grid-row:1 / span 2 !important;}
+    html body:not(.zz):not(.zy) #panelGiderler #expenseList .hist-row > .hist-desc{padding-top:6px !important;}
+    html body:not(.zz):not(.zy) #panelGiderler #expenseList .hist-row > .exp-note-col{grid-column:3 !important; grid-row:2 !important; padding-bottom:6px !important;}
+    html body:not(.zz):not(.zy) #panelGiderler #expenseList .hist-row > .exp-note-col.empty{display:none !important;}
+    html body:not(.zz):not(.zy) #panelGiderler .col-head#expenseListHead > :nth-child(3){display:none;}
   }
 }
 

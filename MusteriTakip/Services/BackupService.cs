@@ -113,7 +113,7 @@ public class BackupService
             settings.AltinFirePayi = Dec(st, "altinFirePayi") ?? settings.AltinFirePayi;
             var shop = Str(st, "shopName");
             if (!string.IsNullOrWhiteSpace(shop)) settings.ShopName = Cut(shop, 60);
-            // Sene sonu devri: tümüyle geri yüklemede yedekteki kapanmış yıl da geri gelir (eski yedeklerde yoksa değişmez)
+            // Yıl sonu devri: tümüyle geri yüklemede yedekteki kapanmış yıl da geri gelir (eski yedeklerde yoksa değişmez)
             if (replaceAll && st.TryGetProperty("closedYear", out var cyEl))
                 settings.ClosedYear = cyEl.ValueKind == JsonValueKind.Number && cyEl.TryGetInt32(out var cyv) && cyv > 1900 ? cyv : null;
             if (st.TryGetProperty("expTags", out var et) && et.ValueKind == JsonValueKind.Array)
@@ -386,7 +386,7 @@ public class BackupService
 
     /// <summary>
     /// HTML: archBtn — yılın siparişleri, ödemeleri ve giderleri bir arşiv dosyasına yazılır ve sunucudaki arşiv klasörüne kaydedilir.
-    /// Hiçbir kayıt silinmez (sene sonu devri tabloları ayrıca sıfırlar). Müşteri şifresi, giriş bilgileri ve izinleri arşive yazılmaz.
+    /// Hiçbir kayıt silinmez (yıl sonu devri tabloları ayrıca sıfırlar). Müşteri şifresi, giriş bilgileri ve izinleri arşive yazılmaz.
     /// </summary>
     public async Task<(byte[] json, int recs, int pays, int exps, string path)> ArchiveYearAsync(int year, string saveDir)
     {
@@ -516,7 +516,7 @@ public class BackupService
     // ======================= DIŞA AKTARMA =======================
 
     /// <summary>HTML sürümünün de açabileceği biçimde tam yedek (resimler data URL olarak gömülür).</summary>
-    /// <param name="includePortal">false: müşteri giriş bilgileri, izinleri ve bakiye limitleri yazılmaz (sene sonu devri yedeği).
+    /// <param name="includePortal">false: müşteri giriş bilgileri, izinleri ve bakiye limitleri yazılmaz (yıl sonu devri yedeği).
     /// Şifre hiçbir yedeğe yazılmaz.</param>
     public async Task<byte[]> ExportAsync(bool includeImages, bool includePortal = true)
     {

@@ -136,7 +136,7 @@ public class SettingsController : Controller
     {
         var err = await ApplyBackupMailAsync(to, auto, time);
         return await BackupMailResult(err == null, err ?? (auto
-            ? "E-posta yedeği ayarlandı: her gün " + BackupMailService.ParseTime(time).ToString("HH:mm", CultureInfo.InvariantCulture) + "'de gönderilecek."
+            ? "E-posta yedeği ayarlandı: her gün " + Fmt.TimeAt(BackupMailService.ParseTime(time)) + " gönderilecek."
             : "E-posta yedeği ayarları kaydedildi."));
     }
 
@@ -174,7 +174,7 @@ public class SettingsController : Controller
         // Fire payı tam sayı milyemdir (0–999); eksi ya da çok büyük değer kaydedilmez
         s.AltinFirePayi = altinFirePayi is { } f && f >= 0 && f < 1000 ? Math.Round(f, 0) : null;
         await _db.SaveChangesAsync();
-        TempData["Ok"] = "Fiyatlar ve işçilikler kaydedildi.";
+        TempData["Ok"] = "Fiyatlar ve fire kaydedildi.";
         return Back("prices");
     }
 
@@ -323,7 +323,7 @@ public class SettingsController : Controller
 
     /// <summary>
     /// Yılı arşivle: yılın kayıtları arşiv dosyasına yazılır, sunucudaki arşiv klasörüne kaydedilir, yedek adresine e-postayla
-    /// gönderilir ve indirilir. Hiçbir kayıt silinmez; tablolar sıfırlanmaz (bunu "Sene sonu devri" yapar).
+    /// gönderilir ve indirilir. Hiçbir kayıt silinmez; tablolar sıfırlanmaz (bunu "Yıl sonu devri" yapar).
     /// </summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int year)
@@ -349,19 +349,19 @@ public class SettingsController : Controller
         }
     }
 
-    /// <summary>Son sene sonu devrini geri alır: kapatılan yıl yeniden açık döneme katılır (hiçbir kayıt değişmez).</summary>
+    /// <summary>Son yıl sonu devrini geri alır: kapatılan yıl yeniden açık döneme katılır (hiçbir kayıt değişmez).</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> YearEndUndo()
     {
         var s = await _settings.GetAsync();
-        if (s.ClosedYear is not { } cy) { TempData["Error"] = "Geri alınacak sene sonu devri yok."; return Back("store"); }
+        if (s.ClosedYear is not { } cy) { TempData["Error"] = "Geri alınacak yıl sonu devri yok."; return Back("store"); }
         // Devirden önce kapalı olan yıl varsa ona dönülür (yoksa hiçbir yıl kapalı kalmaz)
         s.ClosedYear = s.PrevClosedYear < cy ? s.PrevClosedYear : null;
         s.PrevClosedYear = null;
         _db.YearReports.RemoveRange(await _db.YearReports.Where(r => r.Year == cy).ToListAsync());   // saklanan yıl sonu raporu
         await _db.SaveChangesAsync();
-        await _act.LogAsync(ActivityCat.Other, $"Sene sonu devri geri alındı: {cy} yılı yeniden açıldı");
-        TempData["Ok"] = $"{cy} sene sonu devri geri alındı; {cy} kayıtları yeniden açık dönemde görünür." +
+        await _act.LogAsync(ActivityCat.Other, $"Yıl sonu devri geri alındı: {cy} yılı yeniden açıldı");
+        TempData["Ok"] = $"{cy} yıl sonu devri geri alındı; {cy} kayıtları yeniden açık dönemde görünür." +
                          (s.ClosedYear != null ? $" ({s.ClosedYear} yılı kapalı kalmaya devam ediyor.)" : "");
         return Back("store");
     }
@@ -417,7 +417,7 @@ public class SettingsController : Controller
             m.Type == MovementType.Expense ? m.AmountTl : null,
             m.Gold != 0 ? (decimal?)m.Gold : null
         }).ToList();
-        Sheet(wb, "Genel Kasa", new[] { new Col("Tarih", 'd', 12), new Col("Tür", 's', 9), new Col("Müşteri / Gider", 's', 24), new Col("Açıklama", 's', 34), new Col("Borç ($)", 'u', 12, true), new Col("Ödeme ($)", 'u', 12, true), new Col("Gider ($)", 'u', 12, true), new Col("Gider (₺)", 'u', 13, true), new Col("Altın (gr)", 'g', 11, true) }, kasa);
+        Sheet(wb, "Kasa", new[] { new Col("Tarih", 'd', 12), new Col("Tür", 's', 9), new Col("Müşteri / Gider", 's', 24), new Col("Açıklama", 's', 34), new Col("Borç ($)", 'u', 12, true), new Col("Ödeme ($)", 'u', 12, true), new Col("Gider ($)", 'u', 12, true), new Col("Gider (₺)", 'u', 13, true), new Col("Altın (gr)", 'g', 11, true) }, kasa);
 
         // 2) Girdiler
         var recRows = cs.SelectMany(c => c.Records.Select(r => (c, r))).OrderByDescending(x => x.r.Date).Select(x => new object?[]

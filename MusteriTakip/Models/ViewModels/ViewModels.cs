@@ -178,7 +178,7 @@ public class DashboardVm
     public string? Search { get; set; }
     /// <summary>Ana sayfa "Son Eklenen Kayıtlar" (sipariş + ödeme + gider, en yeni üstte).</summary>
     public List<RecentItem> Recent { get; set; } = new();
-    /// <summary>Sene sonu devri yapıldıysa açık dönemin ilk yılı (All toplamları ve listeler bu dönemi gösterir).</summary>
+    /// <summary>Yıl sonu devri yapıldıysa açık dönemin ilk yılı (All toplamları ve listeler bu dönemi gösterir).</summary>
     public int? OpenYear { get; set; }
 }
 
@@ -488,7 +488,7 @@ public class SettingsVm
     public string ImageText { get; set; } = "";
     public int EntryCount { get; set; }
     public List<int> ArchiveYears { get; set; } = new();
-    /// <summary>"Sene sonu devri" ile kapatılan son yıl (yoksa null) ve düğmeye basılınca kapatılacak yıl.</summary>
+    /// <summary>"Yıl sonu devri" ile kapatılan son yıl (yoksa null) ve düğmeye basılınca kapatılacak yıl.</summary>
     public int? ClosedYear { get; set; }
     public int DevirYear { get; set; }
 

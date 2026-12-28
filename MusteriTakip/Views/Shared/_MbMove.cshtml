@@ -45,7 +45,7 @@
 }
 @if (m.IsCarry)
 {
-    // Sene sonu devri: hesaplanır, kayıt değildir (düzenle / sil yok)
+    // Yıl sonu devri: hesaplanır, kayıt değildir (düzenle / sil yok)
     var cAmt = m.CarryUnit == "gr" ? Fmt.Gr(m.CarryAmount) : Fmt.Usd(m.CarryAmount);
     var cs = (m.Description + " devir " + m.CustomerName + " " + Fmt.Date(m.Date) + " " + m.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
     <div class="mb-card mb-move mb-carry" data-s="@cs" data-d="@m.Date.ToString("yyyy-MM-dd")">

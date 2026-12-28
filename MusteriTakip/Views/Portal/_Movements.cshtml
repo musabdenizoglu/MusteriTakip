@@ -3,7 +3,7 @@
     // Müşteri girişi: "Ödemelerim" bölümü (yalnız ödemeler, yalnız okunur).
     // ViewData["Active"]: sayfa açılırken bu bölüm mü görünür (Siparişler ⇄ Ödemelerim geçişi Index'teki betikte).
     var hist = Model;
-    // Dönem kutusu: hızlı süzmeler + (sene sonu devri yapıldıysa) yıl seçimi — kayıt yokken de görünür: başka yıla geçilebilsin
+    // Dönem kutusu: hızlı süzmeler + (yıl sonu devri yapıldıysa) yıl seçimi — kayıt yokken de görünür: başka yıla geçilebilsin
     var period = ViewData["Period"] as PeriodSel;
     var showBar = hist.Count > 0 || period?.ClosedYear != null;
 }

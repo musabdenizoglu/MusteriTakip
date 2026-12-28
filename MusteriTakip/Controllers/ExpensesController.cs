@@ -19,7 +19,7 @@ public class ExpensesController : Controller
     {
         // Eski "?edit=" bağlantıları: düzenleme artık ayrı pencere (Edit) ile açılır
         if (edit != null) return RedirectToAction(nameof(Edit), new { id = edit.Value, returnUrl = Url.Action(nameof(Index)) });
-        // Sene sonu devri yapıldıysa yalnız seçilen dönemin giderleri (giderler devretmez, tablo yalnız sıfırlanır)
+        // Yıl sonu devri yapıldıysa yalnız seçilen dönemin giderleri (giderler devretmez, tablo yalnız sıfırlanır)
         var vm = new ExpensesVm { Period = period, Year = await _period.ResolveAsync(year) };
         vm.Form.Date = Fmt.InputDate(Dates.Today);
         await FillAsync(vm);

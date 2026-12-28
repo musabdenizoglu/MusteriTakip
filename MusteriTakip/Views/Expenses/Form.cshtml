@@ -16,7 +16,7 @@
             <button type="button" class="x-close" aria-label="Kapat">✕</button>
         </div>
         <div id="expModalBody">
-            <partial name="_ExpenseForm" model="Model" />
+            <partial name="_ExpenseForm" model="Model" view-data='new ViewDataDictionary(ViewData) { ["InModal"] = true }' />
         </div>
     </div>
 </div>

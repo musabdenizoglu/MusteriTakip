@@ -1,7 +1,7 @@
 @model CustomerFormVm
 @{
     var isNew = Model.Id == null;
-    ViewData["Title"] = isNew ? "Yeni müşteri" : "Müşteriyi Düzenle";
+    ViewData["Title"] = isNew ? "Yeni Müşteri" : "Müşteriyi Düzenle";
 }
 @if (isNew)
 {
@@ -9,7 +9,7 @@
     <div class="confirm-modal open" id="newCustModal" data-standalone data-back="@Url.Action("Index")">
         <div class="confirm-card newcust-card" role="dialog" aria-modal="true" aria-labelledby="newCustTitle">
             <div class="pay-head">
-                <h2 id="newCustTitle">Yeni müşteri</h2>
+                <h2 id="newCustTitle">Yeni Müşteri</h2>
                 <button type="button" class="x-close" aria-label="Kapat">✕</button>
             </div>
             <form method="post" asp-action="Create" data-image-form>
@@ -61,7 +61,10 @@
                         <span class="lbl">Profil resmi ekle</span>
                     </div>
                 </div>
-                <button type="submit" class="btn">Kaydet ve Sipariş Gir</button>
+                <div class="confirm-actions">
+                    <button type="button" class="btn secondary" data-close>Vazgeç</button>
+                    <button type="submit" class="btn">Kaydet ve Sipariş Gir</button>
+                </div>
             </form>
         </div>
     </div>

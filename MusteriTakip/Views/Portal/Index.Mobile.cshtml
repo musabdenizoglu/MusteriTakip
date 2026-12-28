@@ -32,8 +32,8 @@
             {<span class="ini-av" style="background:@Ui.AvColor(c.Name)">@Ui.Initials(c.Name)</span>}</span>
         <div class="mb-body">
             <h1 class="mb-h1">@c.Name</h1>
-            <span class="mb-sub">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel:---" : "Tel: " + c.Phone)</span>
-            <span class="mb-sub">@(string.IsNullOrWhiteSpace(c.Email) ? "Mail:---" : "Mail: " + c.Email)</span>
+            <span class="mb-sub">@(string.IsNullOrWhiteSpace(c.Phone) ? "Tel: —" : "Tel: " + c.Phone)</span>
+            <span class="mb-sub">@(string.IsNullOrWhiteSpace(c.Email) ? "E-posta: —" : "E-posta: " + c.Email)</span>
         </div>
     </div>
 
@@ -42,12 +42,12 @@
         <div class="mb-stats three">
             <div class="mb-stat"><span>Bakiye</span><b>@Fmt.Usd(t.Ciro)</b></div>
             <div class="mb-stat"><span>Ödenen</span><b>@Fmt.Usd(t.Paid)</b></div>
-            <div class="mb-stat res"><span>Kalan</span><b class="@(t.Rest > 0.005m ? "neg" : null)">@Fmt.Usd(t.Rest)</b></div>
+            <div class="mb-stat res"><span>Kalan Bakiye</span><b class="@(t.Rest > 0.005m ? "neg" : null)">@Fmt.Usd(t.Rest)</b></div>
             @if (gold && (t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0))
             {
                 <div class="mb-stat"><span>Altın Bakiye</span><b>@Fmt.Gr(t.GoldTotal)</b></div>
                 <div class="mb-stat"><span>Ödenen Altın</span><b>@Fmt.Gr(t.GoldPaid)</b></div>
-                <div class="mb-stat res"><span>Kalan Altın</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
+                <div class="mb-stat res"><span>Kalan Altın Bakiyesi</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
             }
         </div>
     }
@@ -56,9 +56,9 @@
     {
         <div class="mb-actions">
             @if (pv != null)
-            {<a class="btn secondary mb-btn" asp-controller="Access" asp-action="PreviewStatement" asp-route-id="@pv" target="_blank">Hesap ekstresi / PDF</a>}
+            {<a class="btn secondary mb-btn" asp-controller="Access" asp-action="PreviewStatement" asp-route-id="@pv" target="_blank">Hesap Ekstresi / PDF</a>}
             else
-            {<a class="btn secondary mb-btn" asp-controller="Portal" asp-action="Statement" target="_blank">Hesap ekstresi / PDF</a>}
+            {<a class="btn secondary mb-btn" asp-controller="Portal" asp-action="Statement" target="_blank">Hesap Ekstresi / PDF</a>}
         </div>
     }
 

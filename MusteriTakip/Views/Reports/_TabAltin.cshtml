@@ -40,7 +40,7 @@
         <p class="rep-info"><span>Nakitle kapatılan <small>(nakit ödemenin altın borcuna sayılan kısmı)</small></span><b>@Fmt.Gr(t.CashEq)</b></p>
         <p class="rep-info sum"><span>Altın borcundan düşen toplam <small>(has + hurda + nakitle kapatılan)</small></span><b>@Fmt.Gr(t.Settled)</b></p>
 
-        <h3 class="rep-h3">@y yılı, ay ay</h3>
+        <h3 class="rep-h3">@y Yılı, Ay Ay</h3>
         @if (!yt.Any)
         {
             <p class="report-empty">@y yılında altın hareketi yok.</p>
@@ -110,10 +110,10 @@
 @if (v.Years.Count > 0)
 {
     <div class="card report-card" id="rep-gmore">
-        <div class="report-head"><h2>Diğer ayrıntılar (gr)</h2></div>
+        <div class="report-head"><h2>Diğer Ayrıntılar (gr)</h2></div>
         <div class="rep-body">
             <details class="rep-more" id="rep-gyears">
-                <summary>Yıllara göre altın</summary>
+                <summary>Yıllara Göre Altın</summary>
                 <partial name="_GoldRows" model="@((v.Years, "Yıl", 0, false))" />
             </details>
         </div>

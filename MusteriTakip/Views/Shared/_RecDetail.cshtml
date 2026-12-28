@@ -31,7 +31,7 @@
         if (r.AltinIscilikMilyem is { } f3) specs.Add(("İşçilik (milyem)", Nm(f3)));
         if (r.AltinSatisMilyem is { } f2) specs.Add(("Satış milyemi", Nm(f2)));
     }
-    if (r.AltinCikis is { } g && !noGold) specs.Add(("Altın Çıkış (gr)", G3(g)));
+    if (r.AltinCikis is { } g && !noGold) specs.Add(("Altın çıkış (gr)", G3(g)));
     if (!portal && LedgerService.GoldProfit(r) is var gp && gp != 0) specs.Add(("Altın kârı (gr)", G3(gp)));
     if (r.AltinIscilik is { } h && !noUsd) specs.Add(("Altın ($)", Fmt.Usd(h)));
     if (r.Cizim is { } i && !noUsd) specs.Add(("Çizim ($)", Fmt.Usd(i)));

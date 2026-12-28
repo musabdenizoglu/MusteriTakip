@@ -8,7 +8,7 @@ using MusteriTakip.Services;
 
 namespace MusteriTakip.Controllers;
 
-/// <summary>Yıl Sonu Raporu ve sene sonu devri: önce rapor görülür, yıl raporun altından kapatılır.
+/// <summary>Yıl Sonu Raporu ve yıl sonu devri: önce rapor görülür, yıl raporun altından kapatılır.
 /// (Devri geri alma Admin Paneli → Arşiv ve Yedekleme'dedir: SettingsController.YearEndUndo.)</summary>
 public class YearEndController : Controller
 {
@@ -61,7 +61,7 @@ public class YearEndController : Controller
     }
 
     /// <summary>
-    /// Sene sonu devri: yıl kapatılır. Müşteri sayfalarında sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıla
+    /// Yıl sonu devri: yıl kapatılır. Müşteri sayfalarında sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıla
     /// sıfırlanır; kalan bakiyeler "2026 yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak görünür (hesaplanır, kayıt silinmez).
     /// Raporun o anki hali saklanır. Otomatik yedek alınır (müşteri şifresi, giriş bilgileri ve izinleri olmadan):
     /// arşiv klasörüne kaydedilir ve e-postayla gönderilir. Yedek alınamazsa devir yapılmaz.
@@ -104,9 +104,9 @@ public class YearEndController : Controller
             var inner = ex; while (inner.InnerException != null) inner = inner.InnerException;
             return StatusCode(500, "Yıl kapatılamadı (yedek alınamadı); hiçbir şey değişmedi. " + inner.Message);
         }
-        var (_, mailMsg) = await _bkMail.SendFileAsync($"{year} sene sonu devri yedeği", name, json,
+        var (_, mailMsg) = await _bkMail.SendFileAsync($"{year} yıl sonu devri yedeği", name, json,
             $"{year} yılı kapatıldı. Bu dosya devir anındaki tam yedektir (resimsiz). Geri yüklemek için zip'i açıp içindeki .json dosyasını Admin Paneli → Arşiv ve Yedekleme → Yedeği yükle ile seçin.");
-        await _act.LogAsync(ActivityCat.Other, $"Sene sonu devri yapıldı: {year} yılı kapatıldı, yedek: {name}");
+        await _act.LogAsync(ActivityCat.Other, $"Yıl sonu devri yapıldı: {year} yılı kapatıldı, yedek: {name}");
         return Json(new { msg = $"{year} yılı kapatıldı, {year + 1} başladı. Kalan bakiyeler devir satırı olarak yeni yıla geçti. Yedek arşiv klasörüne kaydedildi ({name}). {mailMsg}" });
     }
 }

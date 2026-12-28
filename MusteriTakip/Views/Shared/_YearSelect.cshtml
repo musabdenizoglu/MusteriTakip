@@ -1,6 +1,6 @@
 @model PeriodSel
 @{
-    // Dönem (yıl) seçimi: "Sene sonu devri" yapıldıysa görünür. Açık dönem / kapanmış yıllar / tüm yıllar.
+    // Dönem (yıl) seçimi: "Yıl sonu devri" yapıldıysa görünür. Açık dönem / kapanmış yıllar / tüm yıllar.
     // Sayfadaki diğer sorgu değerleri (sekme, tür, arama…) korunur.
     if (Model.ClosedYear == null) { return; }
     var id = ViewData["YearSelectId"] as string ?? "yearSel";

@@ -27,9 +27,9 @@
             </div>
             <div class="ks-group"><span class="ks-title">Altın (gr)</span>
                 <div class="kasa-stats kasa-gold-stats">
-                    <div class="kasa-stat"><span class="label">Toplam Altın Ciro</span><span class="amount" id="kasaGoldTotal" data-sync>@Fmt.Gr(t.GoldTotal)</span></div>
-                    <div class="kasa-stat"><span class="label">Alınan Altın Ödeme</span><span class="amount" id="kasaGoldPaid" data-sync>@Fmt.Gr(t.GoldPaid)</span></div>
-                    <div class="kasa-stat result"><span class="label">Kalan Altın Alacak</span><span class="amount" id="kasaGoldRemaining" data-sync>@Fmt.Gr(t.GoldRest)</span><span class="sub gold-val" id="kasaGoldValue" data-sync data-gold-value="@Fmt.Input(t.GoldRest)"></span></div>
+                    <div class="kasa-stat"><span class="label">Altın Ciro</span><span class="amount" id="kasaGoldTotal" data-sync>@Fmt.Gr(t.GoldTotal)</span></div>
+                    <div class="kasa-stat"><span class="label">Alınan Altın</span><span class="amount" id="kasaGoldPaid" data-sync>@Fmt.Gr(t.GoldPaid)</span></div>
+                    <div class="kasa-stat result"><span class="label">Kalan Altın Alacağı</span><span class="amount" id="kasaGoldRemaining" data-sync>@Fmt.Gr(t.GoldRest)</span><span class="sub gold-val" id="kasaGoldValue" data-sync data-gold-value="@Fmt.Input(t.GoldRest)"></span></div>
                 </div>
             </div>
         </div>
@@ -53,7 +53,7 @@
                 <button type="button" class="btn secondary sm" id="kasaSelPdf" style="display:none">Seçileni PDF yap</button>
                 <button type="button" class="btn secondary sm" id="kasaSelPng" style="display:none">Seçileni resim yap (.JPG)</button>
                 <button type="button" class="btn secondary sm" id="kasaSelClear" style="display:none">Seçimi temizle</button>
-                <button type="button" class="btn secondary sm" id="kasaSelDel" style="display:none">Seçilenleri sil</button>
+                <button type="button" class="btn danger sm" id="kasaSelDel" style="display:none">Seçilenleri sil</button>
                 <form method="post" asp-action="DeleteSelected" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)" id="kasaSelDelForm" hidden></form>
                 <div class="hs-filter kasa-hs">
                     <div class="quick-search">

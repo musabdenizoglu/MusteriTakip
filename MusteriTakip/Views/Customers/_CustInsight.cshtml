@@ -11,7 +11,7 @@
             <div class="ci-c"><small>Son sipariş</small><b>@CustInsightVm.Ago(Model.DaysOrder)</b></div>
             <div class="ci-c"><small>Son ödeme</small><b>@CustInsightVm.Ago(Model.DaysPay)</b></div>
             <div class="ci-c"><small>Ortalama sipariş tutarı</small><b>@Fmt.Usd(Model.Avg)</b></div>
-            <div class="ci-c"><small>Son 3 ay ciro</small><b>@Fmt.Usd(Model.Last90)</b>@if (Model.Trend is { } tr)
+            <div class="ci-c"><small>Son 3 ay cirosu</small><b>@Fmt.Usd(Model.Last90)</b>@if (Model.Trend is { } tr)
                 {<small class="ci-trend @(tr >= 0 ? "up" : "down")">@(tr >= 0 ? "▲" : "▼") önceki 3 aya göre %@Math.Abs(tr).ToString("0")</small>}</div>
         </div>
     </div>

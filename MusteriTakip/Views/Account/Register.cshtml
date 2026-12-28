@@ -1,9 +1,15 @@
 @model RegisterVm
+@inject MusteriTakip.Services.SettingsService SettingsSvc
+@{
+    // İşyeri adı Admin Paneli'nden gelir; boşsa program adı yazılır (_Layout ile aynı kural)
+    var shopName = (await SettingsSvc.GetAsync()).ShopName;
+    if (string.IsNullOrWhiteSpace(shopName)) shopName = "Müşteri Takip";
+}
 @{
     Layout = "_LoginLayout";
-    ViewData["Title"] = "Hesap oluştur";
+    ViewData["Title"] = "Hesap Oluştur";
 }
-<h1>Müşteri Takip</h1>
+<h1>@shopName</h1>
 <p class="sub">Yeni bir hesap oluşturun</p>
 <form method="post" asp-action="Register">
     <label asp-for="UserName">Kullanıcı adı</label>

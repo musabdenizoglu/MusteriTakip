@@ -134,6 +134,11 @@
   #undoBar button{background:transparent; border:0; color:var(--bg); font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; padding:0;}
   @media (max-width:760px){ #undoBar{bottom:calc(84px + env(safe-area-inset-bottom,0px));} #panelSelectCust .cust-sort-row{position:sticky; top:0; z-index:5; background:var(--panel); padding:6px 0;} }
   .stmt-opts{display:flex; flex-direction:column; gap:6px; margin:12px 0 6px;}
+  /* Ekstre sayfasının üst çubuğu (yazdırılmaz) */
+  body.print-page{background:#fff !important;}
+  .stmt-bar{display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--line);}
+  .stmt-bar label{display:inline-flex; align-items:center; gap:8px; margin:0;}
+  .stmt-bar input{width:auto; margin:0; height:36px; padding:0 10px;}
   .stmt-opts label{margin:0 !important; display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; cursor:pointer; font-size:.95rem;}
   .stmt-opts label:hover{border-color:var(--teal);}
   .stmt-opts input{width:auto; margin:0;}
@@ -369,7 +374,8 @@
   :is(#expModalBody, .exp-side-body) #expenseForm .exptype-small{flex:1 1 100% !important; min-width:0 !important;}
   :is(#expModalBody, .exp-side-body) #expenseForm .field.grow:not(.exptype-small){flex:1 1 100%;}
   :is(#expModalBody, .exp-side-body) #expenseForm .field:not(.grow){flex:1 1 140px;}
-  :is(#expModalBody, .exp-side-body) #expenseSubmitBtn{margin-left:auto;}
+  .exp-side-body #expenseForm > #expenseSubmitBtn{margin-left:auto;}
+  :is(#expModalBody, .exp-side-body) #expenseForm > .confirm-actions{flex:1 0 100%; justify-content:flex-end;}
   /* Giderler: liste kartı daraltıldı, yanında sürekli açık "Gider Ekle" kartı */
   .exp-split{display:flex; gap:16px; align-items:flex-start;}
   .exp-split > .exp-list-card{flex:1 1 auto; min-width:0; margin:0 !important;}
@@ -458,10 +464,11 @@
   .exp-tag-line.first{margin-top:0;}
   .exp-note-k.empty{color:var(--ink-soft); opacity:.6;}
   .exp-note-col{color:var(--ink); font-size:.9rem; min-width:0;}
+  .exp-note-col > span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .exp-note-col.empty{color:var(--ink-soft); opacity:.6;}
   #expenseList .hist-row > .hist-desc:first-child{color:var(--gider) !important;}
   #expenseList .hist-row .exp-amt{display:flex; flex-direction:column; align-items:flex-end; line-height:1.25;}
-  #expenseList .hist-row .exp-tl{font-weight:700; color:var(--ink);}
+  #expenseList .hist-row .exp-tl{font-weight:700; color:var(--ink); white-space:nowrap;}
   #expenseList .hist-row .exp-usd{font-size:.82rem; font-weight:600; color:var(--ink-soft);}
   #expenseList .hist-row .exp-note, #expenseList .hist-row .exp-rate{color:var(--ink-soft);}
   /* Giderler listesi: Genel Kasa gibi eşit sütunlar ve aralarında çizgi */
@@ -512,8 +519,8 @@
   .cari-actions .btn{margin-top:0;}
   .pay-card{max-width:460px; position:relative; max-height:calc(100vh - 48px); overflow:auto;}
   .pay-head{display:flex; align-items:center; justify-content:space-between; gap:10px;}
-  .pay-head h2{margin:0;}
-  .x-close{width:40px; height:40px; flex-shrink:0; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink); font-size:1.05rem; cursor:pointer;}
+  .pay-head h2{margin:0; min-width:0; overflow-wrap:anywhere;}
+  .x-close{width:40px; height:40px; flex-shrink:0; align-self:flex-start; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink); font-size:1.05rem; cursor:pointer;}
   .x-close:hover{border-color:var(--danger); color:var(--danger);}
   .pay-cust{margin:4px 0 14px; color:var(--ink-soft); font-size:.9rem;}
   .pay-cust:empty{display:none;}
@@ -609,7 +616,8 @@
   .st-table{width:100%; border-collapse:collapse; margin-bottom:16px; font-size:9.5pt;}
   .st-table th, .st-table td{border:1px solid #999; padding:4px 6px; text-align:left;}
   .st-table th{background:#eee;}
-  .st-table td.n{text-align:right; white-space:nowrap;}
+  #printArea :is(h1, h2, h3, th){color:#000;}
+  .st-table :is(th, td).n{text-align:right; white-space:nowrap;}
   .st-table tfoot td{font-weight:700; background:#f4f4f4;}
   .st-h2{font-size:11.5pt; margin:14px 0 6px;}
   .st-foot{font-size:8.5pt; color:#555; margin-top:18px;}
@@ -648,7 +656,6 @@
   .reset-actions{display:flex; gap:12px; flex-wrap:wrap;}
   .reset-actions .btn{flex-direction:column; line-height:1.25; text-align:center;}
   .reset-actions small{font-weight:400; opacity:.85; font-size:.76rem;}
-  .settings-save{height:42px;}
   #settingsSaved.dirty{color:var(--amber);}
   .set-cell{width:130px !important;}
   .set-cell label{font-size:.82rem !important;}
@@ -936,17 +943,17 @@
   .report-empty{color:var(--ink-soft); font-size:.9rem; padding:24px 0;}
   :root{
     --cat-1:#2a78d6; --cat-2:#eb6834; --cat-3:#1baf7a; --cat-4:#eda100;
-    --cat-5:#e87ba4; --cat-6:#008300; --cat-7:#4a3aa7; --cat-other:#a9a79f;
+    --cat-5:#e87ba4; --cat-6:#008300; --cat-7:#4a3aa7; --cat-other:#a9a79f; --cat-gider:#C0392B;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
       --cat-1:#3987e5; --cat-2:#d95926; --cat-3:#199e70; --cat-4:#c98500;
-      --cat-5:#d55181; --cat-6:#008300; --cat-7:#9085e9; --cat-other:#6f6e68;
+      --cat-5:#d55181; --cat-6:#008300; --cat-7:#9085e9; --cat-other:#6f6e68; --cat-gider:#FF8A80;
     }
   }
   :root[data-theme="dark"]{
     --cat-1:#3987e5; --cat-2:#d95926; --cat-3:#199e70; --cat-4:#c98500;
-    --cat-5:#d55181; --cat-6:#008300; --cat-7:#9085e9; --cat-other:#6f6e68;
+    --cat-5:#d55181; --cat-6:#008300; --cat-7:#9085e9; --cat-other:#6f6e68; --cat-gider:#FF8A80;
   }
 /*SKIN-CSS-BEGIN*/
 
@@ -1518,7 +1525,7 @@ html body #monthCard .m-stat{cursor:pointer;}
 html body #monthCard .m-stat.k-green, html body .kasa-stats .kasa-stat:nth-child(1){--c:#1E88E5;}
 html body #monthCard .m-stat.k-purple, html body .kasa-stats .kasa-stat:nth-child(2){--c:#43A047;}
 html body #monthCard .m-stat.k-red, html body .kasa-stats .kasa-stat:nth-child(3){--c:#CC5A57;}
-html body #monthCard .m-stat.k-orange, html body .kasa-stats .kasa-stat.result{--c:#F59E0B;}
+html body .kasa-stats .kasa-stat.result{--c:#F59E0B;}
 html body .kasa-gold-stats .kasa-stat{--c:#C9A24B !important;}
 html body #monthCard .m-top{display:contents;}
 html body #monthCard .m-ico, html body .kasa-stat .kt-ico{grid-area:ico; align-self:stretch; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.16); width:auto; height:auto; border-radius:0; color:#fff;}
@@ -1584,6 +1591,7 @@ html body .hello-r .btn{box-shadow:none;}
 
 /* ==== yeniOzCss ==== */
 .yn-card{display:block !important}
+html body #fxModal .yn-card{max-width:860px !important;}
 
 
 .yn-tbl{width:100%;border-collapse:collapse;font-size:.88rem}
@@ -1689,7 +1697,7 @@ html[data-theme="dark"] #reconBody .rc-res.ok{color:#6FD39A;} html[data-theme="d
 html body #monthCard .m-stat.k-green, html body .kasa-stats .kasa-stat:nth-child(1){--c:#1565C0;}
 html body #monthCard .m-stat.k-purple, html body .kasa-stats .kasa-stat:nth-child(2){--c:#2E7D32;}
 html body #monthCard .m-stat.k-red, html body .kasa-stats .kasa-stat:nth-child(3){--c:#A63A38;}
-html body #monthCard .m-stat.k-orange, html body .kasa-stats .kasa-stat.result{--c:#B45309;}
+html body .kasa-stats .kasa-stat.result{--c:#B45309;}
 html body .kasa-gold-stats .kasa-stat{--c:#8A6A1E !important;}
 html body .m-stat .m-delta, html body .kasa-stat .m-delta{color:#fff !important;}
 html body .ini-av{background-blend-mode:multiply; background-image:linear-gradient(#8c8c8c,#8c8c8c) !important;}
@@ -1817,8 +1825,7 @@ html body .confirm-modal{background:rgba(0,0,0,.55) !important; backdrop-filter:
 html body #recModal .confirm-card, html body #recModal > div{max-width:min(920px,96vw);}
 html body #monthCard .m-stat.m-rest{box-shadow:0 0 0 2px var(--c), 0 4px 14px rgba(0,0,0,.12) !important;}
 html body :focus-visible{outline-offset:2px;}
-html body #panelSettings .danger-zone, html body #resetEntriesBtn, html body #resetAllBtn{background:transparent !important; color:var(--danger) !important; border:1px solid var(--danger) !important;}
-html body #resetEntriesBtn:hover, html body #resetAllBtn:hover{background:var(--danger) !important; color:#fff !important;}
+html body #panelSettings .danger-zone{background:transparent !important; color:var(--danger) !important; border:1px solid var(--danger) !important;}
 @media (min-width:901px){ html body .home-sidebar{align-self:flex-start; margin-top:-74px;} }
 
 /* ==== homeListCss ==== */
@@ -1973,9 +1980,9 @@ html:not(.sade) body #recordsList .rec-row:not(:has(.thumb.clickable)):has(.spec
 html:not(.sade) body #recordsList .rec-row:not(:has(.thumb.clickable)) .spec-wrap{margin-top:-2px;}
 html body #recordsList .rec-row:has(.thumb.clickable) .rec-top > .rec-model{min-height:88px;padding-top:0 !important;}
 html body #recordsList .rec-row:not(:has(.thumb.clickable)) .rec-top > .rec-model{min-height:88px;padding-top:0 !important;}
-html body #recordsList .price-col{align-items:center !important;text-align:left !important;}
-html body #recordsList .price-col .pc-in{width:var(--pw,max-content);align-items:flex-start !important;text-align:left !important;}
-html body #recordsList .price-col .pc-in .profit-sub{align-items:flex-start !important;text-align:left !important;}
+html body #recordsList .price-col{align-items:center !important;text-align:right !important;}
+html body #recordsList .price-col .pc-in{width:var(--pw,max-content);align-items:flex-end !important;text-align:right !important;}
+html body #recordsList .price-col .pc-in .profit-sub{align-items:flex-end !important;text-align:right !important;}
 }
 
 /* ==== isBadgeCss ==== */
@@ -1998,20 +2005,20 @@ html body .kind-tag.lead.k-debt,html body #homeRecentList .kind-tag.k-debt{margi
 :root[data-theme="dark"] body .kind-tag.k-debt,:root[data-theme="dark"] body .kind-tag.lead.k-debt{background:rgba(224,108,108,.18) !important;color:#E88080 !important;}
 
 /* ==== goldOrderBtnCss ==== */
-html body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body #recExpAdd,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on){background:#9a7428 !important;border-color:#9a7428 !important;color:#fff !important;}
-html body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body #recExpAdd,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on):hover{background:#8a6820 !important;border-color:#8a6820 !important;color:#fff !important;}
+html body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on){background:#9a7428 !important;border-color:#9a7428 !important;color:#fff !important;}
+html body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on):hover{background:#8a6820 !important;border-color:#8a6820 !important;color:#fff !important;}
 html body #goOrderBtn{background:#9a7428 !important;border-color:#9a7428 !important;color:#fff !important;}
 html body #goOrderBtn:hover,html body #exportBtn:hover,html body #importBtn:hover{background:#8a6820 !important;border-color:#8a6820 !important;color:#fff !important;}
 html body #goOrderBtn .nav-lbl,html body #goOrderBtn .nav-short,html body #goOrderBtn .nav-ico,html body #goOrderBtn .nav-ico svg,html body #exportBtn:hover *,html body #importBtn:hover *{color:#fff !important;}
 @media (prefers-color-scheme: dark){
-:root:not([data-theme="light"]) body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body #recExpAdd,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on){background:#d6ac57 !important;border-color:#d6ac57 !important;color:#1c2220 !important;}
-:root:not([data-theme="light"]) body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body #recExpAdd,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on):hover{background:#e2bb6c !important;border-color:#e2bb6c !important;color:#1c2220 !important;}
+:root:not([data-theme="light"]) body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on){background:#d6ac57 !important;border-color:#d6ac57 !important;color:#1c2220 !important;}
+:root:not([data-theme="light"]) body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on):hover{background:#e2bb6c !important;border-color:#e2bb6c !important;color:#1c2220 !important;}
 :root:not([data-theme="light"]) body #goOrderBtn{background:#d6ac57 !important;border-color:#d6ac57 !important;color:#1c2220 !important;}
 :root:not([data-theme="light"]) body #goOrderBtn:hover,:root:not([data-theme="light"]) body #exportBtn:hover,:root:not([data-theme="light"]) body #importBtn:hover{background:#e2bb6c !important;border-color:#e2bb6c !important;color:#1c2220 !important;}
 :root:not([data-theme="light"]) body #goOrderBtn .nav-lbl,:root:not([data-theme="light"]) body #goOrderBtn .nav-short,:root:not([data-theme="light"]) body #goOrderBtn .nav-ico,:root:not([data-theme="light"]) body #goOrderBtn .nav-ico svg,:root:not([data-theme="light"]) body #exportBtn:hover *,:root:not([data-theme="light"]) body #importBtn:hover *{color:#1c2220 !important;}
 }
-:root[data-theme="dark"] body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body #recExpAdd,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on){background:#d6ac57 !important;border-color:#d6ac57 !important;color:#1c2220 !important;}
-:root[data-theme="dark"] body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body #recExpAdd,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on):hover{background:#e2bb6c !important;border-color:#e2bb6c !important;color:#1c2220 !important;}
+:root[data-theme="dark"] body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on){background:#d6ac57 !important;border-color:#d6ac57 !important;color:#1c2220 !important;}
+:root[data-theme="dark"] body :is(.btn:not(.secondary):not(.danger):not(.ghost),html body #perReportBtn,html body .store-card .btn.secondary,html body .logout.sade-btn.on,html body .seg-tabs button.on):hover{background:#e2bb6c !important;border-color:#e2bb6c !important;color:#1c2220 !important;}
 :root[data-theme="dark"] body #goOrderBtn{background:#d6ac57 !important;border-color:#d6ac57 !important;color:#1c2220 !important;}
 :root[data-theme="dark"] body #goOrderBtn:hover,:root[data-theme="dark"] body #exportBtn:hover,:root[data-theme="dark"] body #importBtn:hover{background:#e2bb6c !important;border-color:#e2bb6c !important;color:#1c2220 !important;}
 :root[data-theme="dark"] body #goOrderBtn .nav-lbl,:root[data-theme="dark"] body #goOrderBtn .nav-short,:root[data-theme="dark"] body #goOrderBtn .nav-ico,:root[data-theme="dark"] body #goOrderBtn .nav-ico svg,:root[data-theme="dark"] body #exportBtn:hover *,:root[data-theme="dark"] body #importBtn:hover *{color:#1c2220 !important;}
@@ -2038,7 +2045,7 @@ html body .img-modal{z-index:130 !important;}
 .rec-row.has-detail{cursor:pointer;}
 .rec-row.has-detail:hover{background:color-mix(in srgb, var(--teal) 5%, transparent);}
 .rd-card{max-width:520px !important;width:min(520px,94vw);position:relative;padding:20px !important;}
-.rd-card .x-close{position:absolute;top:10px;right:10px;}
+.rd-card .x-close{position:absolute;top:20px;right:20px;}
 .rd-body{display:flex;gap:18px;align-items:flex-start;}
 .rd-img{flex:0 0 150px;width:150px;height:150px;border-radius:14px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);}
 .rd-img img{width:100%;height:100%;object-fit:cover;}
@@ -2066,8 +2073,8 @@ html body .rd-list .rd-price dd,html body .rd-list .rd-profit dd,html body .rd-l
 :root[data-theme="dark"] .rd-list .rd-price dd{color:#d6ac57;} :root[data-theme="dark"] .rd-list .rd-profit dd{color:#4cc38a;} :root[data-theme="dark"] .rd-list .rd-cost dd{color:#fff;} :root[data-theme="dark"] .rd-list .rd-loss dd{color:#ff7b6b;}
 
 /* ==== rdHeadCss ==== */
-html body .rd-head{margin:0 34px 14px 0;}
-html body .rd-head h2{margin:0 0 4px !important;font-size:1.15rem;}
+html body .rd-head{margin:0 50px 14px 0;}
+html body .rd-head h2{margin:0 0 4px !important;font-size:1.22rem;}
 html body .rd-head .rd-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0;}
 html body .rd-sub .rd-dot{opacity:.6;}
 html body .rd-list > div:has(+ .rd-sum-first){border-bottom:0 !important;}
@@ -2398,7 +2405,9 @@ html body :is(.kasa-strip,.cust-stats) .kasa-stat .kt-ico svg, html body #monthC
   html body #custList li > .cl-mail, html body #custList li > .cl-phone, html body #custList li > .cl-right, html body #custList li > .cl-gold{padding-top:10px !important; padding-bottom:10px !important;}
   html body #custList li > .cl-mail, html body #custList li > .cl-phone, html body #custList li > .cl-right, html body #custList li > .cl-gold, html body #custList li > .cl-editcell{align-self:stretch; display:flex; align-items:center; justify-content:flex-start; text-align:left; padding:0 12px; border-left:1px solid var(--line); min-width:0; font-weight:600; font-size:.88rem; color:var(--ink);}
   html body #custList li > .cl-mail{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; line-height:2.4;}
-  html body #custList li > .cl-right{flex-direction:column; gap:2px; align-items:flex-start; justify-content:center;}
+  html body #custList li > .cl-right{flex-direction:column; gap:2px; align-items:flex-end; justify-content:center;}
+  html body #custList li > .cl-gold{justify-content:flex-end; text-align:right;}
+  html body #custListHead > span:is(:nth-child(4), :nth-child(5)){text-align:right;}
   html body #custList li > .cl-editcell{justify-content:center; padding:0 !important;}
   html body #custList li .cl-none{color:var(--ink-soft); font-weight:400;}
 }
@@ -2940,11 +2949,11 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
     document.addEventListener('click', function(){ setTimeout(sched, 120); });
     setTimeout(sched, 400);
   }
-  setup('homeRecentList', [[1,'Tarih',1],[2,'Model Resmi',1],[3,'Müşteri Kodu',1],[4,'Müşteri',1],[5,'Model İsmi',1]]);
-  setup('recordsList', [[2,'Tarih',1],[3,'Model Resmi',1],[4,'Model Kodu',1],[5,'Model İsmi',2],[7,'Fiyat',1],[8,'',1]]);
+  setup('homeRecentList', [[1,'Tarih',1],[2,'Model Resmi',1],[3,'Müşteri Kodu',1],[4,'Müşteri',1],[5,'Model adı',1]]);
+  setup('recordsList', [[2,'Tarih',1],[3,'Model Resmi',1],[4,'Model Kodu',1],[5,'Model adı',2],[7,'Fiyat',1],[8,'',1]]);
   setup('expenseList', [[1,'Tarih',1],[2,'Gider Türü',1],[3,'Açıklama',1],[4,'Tutar',1],[5,'',1]]);
   setup('historyList', [[2,'Tarih',1],[3,'Tür',1],[4,'Model Kodu',1],[5,'Açıklama',2],[7,'Fiyat',1],[8,'',1]]);
-  setup('kasaList', [[2,'Tarih',1],[3,'Tür',1],[4,'Müşteri',1],[5,'Model İsmi',2],[7,'Tutar',1],[8,'',1]]);
+  setup('kasaList', [[2,'Tarih',1],[3,'Tür',1],[4,'Müşteri',1],[5,'Model adı',2],[7,'Tutar',1],[8,'',1]]);
 })();
 </script>
 <script id="histCodeJs">
@@ -3164,7 +3173,6 @@ html[data-skin="kurumsal"] body .more-menu{border-radius:3px !important;}
 html[data-skin="kurumsal"] body .toast{border-radius:3px;}
 html[data-skin="kurumsal"]:root body .btn:not(.secondary):not(.danger):not(.ghost),
 html[data-skin="kurumsal"]:root body #perReportBtn,
-html[data-skin="kurumsal"]:root body #recExpAdd,
 html[data-skin="kurumsal"]:root body .logout.sade-btn.on,
 html[data-skin="kurumsal"]:root body .seg-tabs button.on,
 html[data-skin="kurumsal"]:root body .save-record{background:var(--fm-blue) !important; border-color:var(--fm-blue) !important; color:#fff !important;}
@@ -3188,7 +3196,6 @@ html[data-skin="kurumsal"]:root body .home-sidebar .home-btn:not(#goOrderBtn):no
 html[data-skin="kurumsal"]:root body .rd-list .rd-price dd{color:var(--fm-blue);}
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) .btn:not(.secondary):not(.danger):not(.ghost),
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) #perReportBtn,
-html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) #recExpAdd,
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) .logout.sade-btn.on,
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) .seg-tabs button.on,
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) .save-record,
@@ -3196,7 +3203,6 @@ html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) #custNewBtn,
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) #newRecordBtn{background:var(--fm-blue) !important; border-color:var(--fm-blue) !important; color:#fff !important;}
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) .btn:not(.secondary):not(.danger):not(.ghost):hover,
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) #perReportBtn:hover,
-html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) #recExpAdd:hover,
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) .logout.sade-btn.on:hover,
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) .seg-tabs button.on:hover,
 html[data-skin="kurumsal"]:root body:not(#zz1):not(#zz2):not(#zz3) .save-record:hover,
@@ -3220,7 +3226,7 @@ html[data-skin="kurumsal"][data-theme="dark"] .topbar h1, html[data-skin="kurums
 html[data-skin="kurumsal"]{--fm-w:236px;}
 html[data-skin="kurumsal"].fm-col{--fm-w:68px;}
 html[data-skin="kurumsal"] body .home-sidebar, html[data-skin="kurumsal"] body .side-toggle{display:none !important;}
-html[data-skin="kurumsal"] body .topbar h1, html[data-skin="kurumsal"] body .topbar-actions{display:none !important;}
+html[data-skin="kurumsal"]:not(.pt) body .topbar h1, html[data-skin="kurumsal"] body .topbar-actions{display:none !important;}
 html[data-skin="kurumsal"] body .topbar{position:fixed !important; top:0; left:var(--fm-w); right:0; height:58px; z-index:110; display:flex; align-items:center; gap:14px; padding:0 22px 0 14px !important; max-width:none !important; margin:0 !important; transition:left .2s;}
 html[data-skin="kurumsal"] body #mainContent{margin-left:var(--fm-w) !important; max-width:none !important; padding:82px 28px 60px !important; transition:margin-left .2s;}
 html[data-skin="kurumsal"] body .home-layout{margin-top:0 !important;}
@@ -3295,7 +3301,7 @@ html[data-skin="kurumsal"] .fm-icons{display:flex; align-items:center; gap:6px; 
 /* Müşteriler sayfası: başlık, arama + buton, tablo kartı */
 html[data-skin="kurumsal"] body #panelSelectCust > .card{background:transparent !important; box-shadow:none !important; padding:0 !important; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title title" "search btns" "lhead lhead" "list list"; gap:14px 14px; row-gap:14px; align-items:center;}
 html[data-skin="kurumsal"] body #panelSelectCust .cust-head{display:contents !important;}
-html[data-skin="kurumsal"] body #panelSelectCust .cust-head h2{grid-area:title; font-size:1.7rem !important; margin:0 0 2px !important;}
+html[data-skin="kurumsal"] body #panelSelectCust .cust-head h2{grid-area:title; font-size:1.6rem !important; margin:0 0 2px !important;}
 html[data-skin="kurumsal"] body #panelSelectCust .cust-head > span{grid-area:btns; display:flex; gap:10px; align-items:center;}
 html[data-skin="kurumsal"] body #panelSelectCust .cust-head .trash-chip{order:2; border:0 !important; background:transparent !important; color:var(--ink-soft) !important; text-transform:none !important; font-weight:600; box-shadow:none;}
 html[data-skin="kurumsal"] body #panelSelectCust #custNewBtn{height:38px; padding:0 22px !important; order:1; font-size:.8rem !important;}
@@ -3401,10 +3407,10 @@ html[data-skin="kurumsal"]:not([data-theme="dark"]) body #activeCustBox{padding:
 /* Konsept D fiyat yazısı: Georgia, kalın, sakin koyu ton */
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body{--font-num:Georgia,'Palatino Linotype',serif;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body #monthCard .m-stat b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .kasa-stat .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .amt-wrap > span:first-child, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-usd, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-tl,
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body .st-sum b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cl-bal, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .bal-badge, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #custBalanceBlock .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .profit-chip b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .month-table td.n, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .m-val,
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cl-bal, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .bal-badge, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #custBalanceBlock .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .profit-chip b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .month-table td.n, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .m-val,
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .pc-in .profit-sub, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cust-insight .ci-c b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #activeCustBox .amount, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .amt-tl, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .exp-amt span{
   font-family:var(--font-num) !important; font-weight:700 !important; font-variant-numeric:tabular-nums;}
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body #monthCard .m-stat b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .st-sum b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cust-insight .ci-c b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-usd{color:var(--ink) !important;}
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body #monthCard .m-stat b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .cust-insight .ci-c b, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .hist-amount .exp-usd{color:var(--ink) !important;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body #recordsList .price-col .price, html[data-skin="kurumsal"]:not([data-theme="dark"]) body .records .price-col .price{color:var(--ink) !important;}
 
 /* ==== kurumsalDBtnCss ==== */
@@ -3417,9 +3423,7 @@ html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(.btn, .qa, .save-re
   border:1px solid var(--line) !important; background:var(--panel) !important; color:var(--ink) !important; padding:8px 14px !important; border-radius:999px !important;
   font:600 12.5px var(--font-body) !important; letter-spacing:0 !important; text-transform:none !important; box-shadow:0 4px 16px rgba(0,0,0,.18) !important; cursor:pointer;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(.save-record:not(.secondary), #helloRefresh, #newRecordBtn, #custMoreBtn){background:var(--fm-blue) !important; border-color:var(--fm-blue) !important; color:#fff !important;}
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body .btn.danger{color:var(--danger) !important;}
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body #resetEntriesBtn, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #resetAllBtn{background:transparent !important; color:var(--danger) !important; border:1px solid var(--danger) !important;}
-html[data-skin="kurumsal"]:not([data-theme="dark"]) body #resetEntriesBtn:hover, html[data-skin="kurumsal"]:not([data-theme="dark"]) body #resetAllBtn:hover{background:var(--danger) !important; color:#fff !important; filter:none;}
+html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(.btn.danger, #deleteCustBtn, #resetEntriesBtn, #resetAllBtn){background:var(--danger) !important; border-color:var(--danger) !important; color:#fff !important;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(.btn, .qa, .save-record):hover{filter:brightness(.97); box-shadow:0 6px 20px rgba(0,0,0,.22) !important;}
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body .qa{display:inline-flex; align-items:center; gap:8px;}
 
@@ -3471,6 +3475,7 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body .col-head > span{position:static !important; display:block; line-height:1.2 !important; padding:9px 12px; border-left:1px solid var(--line); text-align:left !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; box-sizing:border-box; left:auto !important; width:auto !important;}
   html body .col-head > span.first{border-left:0;}
   html body .col-head > span.nb{border-left:0;}
+  html body .col-head > span.num{text-align:right !important;}
   /* Boş başlık hücresi (düğmeler sütunu) yazılı olanlarla aynı yükseklikte olsun: ayracı kısa kalmasın */
   html body .col-head > span:empty::before{content:"\00a0";}
 
@@ -3485,7 +3490,7 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body :is(#historyList, #kasaList) .bd-wrap > *{transform:scale(.88); transform-origin:left center;}
   html body :is(#historyList, #kasaList) .hist-row:not(.zz):not(.zy):not(.zx):not(.zw) > *:not(.hsel):not(.zz):not(.zy){border-left-color:var(--line) !important;}
   html body :is(#historyList, #kasaList) .hist-row:not(.zz):not(.zy):not(.zx):not(.zw){border-bottom-color:var(--line) !important;}
-  html body :is(#historyList, #kasaList, #expenseList) .hist-row:not(.zz):not(.zy) > .hist-amount{justify-content:center !important; align-items:flex-start !important;} html body :is(#historyList, #kasaList) .bd-wrap > *{align-self:center !important; margin:0 !important;}
+  html body :is(#historyList, #kasaList, #expenseList) .hist-row:not(.zz):not(.zy) > .hist-amount{justify-content:center !important; align-items:flex-end !important; text-align:right !important;} html body :is(#historyList, #kasaList) .bd-wrap > *{align-self:center !important; margin:0 !important;}
   html body :is(#historyList, #kasaList) .kr-payment{--acc:#2e8b57;}
   html body #historyList .kr-price{--acc:#c0392b;}
   html body #kasaList .kr-price{--acc:#2f6fb5;}
@@ -3509,7 +3514,7 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body #recordsList .rec-row .model-body > *{margin-left:0 !important; margin-right:0 !important; justify-self:start !important;}
   html body #recordsList .rec-row .model-body{flex-direction:column !important; align-items:flex-start !important; justify-content:center !important;}
   html body #recordsList .rec-row .model-line{margin:0 !important; width:auto !important; max-width:100% !important;}
-  html body #recordsList .rec-row .price-col{flex-direction:column !important; justify-content:center !important; align-items:flex-start !important;}
+  html body #recordsList .rec-row .price-col{flex-direction:column !important; justify-content:center !important; align-items:flex-end !important;}
   html body #recordsList .rec-row .mcode-col{grid-column:4 !important;}
   html body #recordsList .rec-row .model-body{grid-column:5 !important;}
   html body #recordsList .rec-row .kalip-info{grid-column:6 !important;}
@@ -3517,7 +3522,7 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body #recordsList .rec-row .rec-top > .date{display:none !important;}
   html body #recordsList .rec-row .price-col{grid-column:7 !important;}
   html body #recordsList .rec-row .rec-top > .row-actions{grid-column:8 !important;}
-  html body #recordsList .rec-row .price-col, html body #recordsList .rec-row .pc-in, html body #recordsList .rec-row .price{text-align:left !important; justify-content:flex-start !important; margin:0 !important; width:auto !important; padding-left:0; align-items:flex-start !important;}
+  html body #recordsList .rec-row .price-col, html body #recordsList .rec-row .pc-in, html body #recordsList .rec-row .price{text-align:right !important; justify-content:center !important; margin:0 !important; width:auto !important; align-items:flex-end !important;}
   html body #recordsList .rec-row > .price-col, html body #recordsList .rec-row .rec-top > .price-col{padding:0 12px !important;}
 
   /* ---- Hesap hareketleri (müşteri) ---- */
@@ -3546,7 +3551,7 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body #expenseList .hist-row > .hist-date{grid-column:1 !important; border-left:0 !important;}
   html body #expenseList .hist-row > .hist-desc{grid-column:2 !important; flex-direction:column; align-items:flex-start !important; justify-content:center !important;}
   html body #expenseList .hist-row > .exp-note-col{grid-column:3 !important;}
-  html body #expenseList .hist-row > .hist-amount{grid-column:4 !important; flex-direction:column; align-items:flex-start !important; justify-content:center !important;}
+  html body #expenseList .hist-row > .hist-amount{grid-column:4 !important; flex-direction:column; align-items:flex-end !important; justify-content:center !important;}
   html body #expenseList .hist-row > .row-actions{grid-column:5 !important;}
 
   /* ---- Ana sayfa son eklenen kayıtlar (klasik liste) ---- */
@@ -3558,14 +3563,17 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body #homeRecentList .home-rec-row > .cust{grid-column:4 !important; margin-left:0 !important;}
   html body #homeRecentList .home-rec-row > .model{grid-column:5 !important;}
   html body #homeRecentList .home-rec-row > .cust{white-space:nowrap !important;}
-  html body #homeRecentList .home-rec-row > .cust .cin{font-weight:800 !important; white-space:nowrap !important;}
+  html body #homeRecentList .home-rec-row > .cust .cin{font-weight:800 !important; white-space:nowrap !important; min-width:0; overflow:hidden; text-overflow:ellipsis;}
   html body #homeRecentList .home-rec-row > .st-badge{display:none !important;}
-  html body :is(#historyList, #kasaList, #expenseList) .hist-amount{flex-direction:column !important; align-items:flex-start !important; justify-content:center !important;}
-  html body :is(#historyList, #kasaList, #expenseList) .amt-wrap, html body :is(#historyList, #kasaList) .hist-amount{justify-content:flex-start !important; text-align:left !important;}
+  html body :is(#historyList, #kasaList, #expenseList) .hist-amount{flex-direction:column !important; align-items:flex-end !important; justify-content:center !important;}
+  html body :is(#historyList, #kasaList, #expenseList) .amt-wrap, html body :is(#historyList, #kasaList) .hist-amount{justify-content:flex-end !important; text-align:right !important;}
 }
 
 /* ==== expDescBold ==== */
-html body #expenseList .hist-row > .exp-note-col, html body #expenseList .hist-row > .exp-note-col *{font-size:1.02rem !important; font-weight:700 !important;}
+html body #expenseList .hist-row > .exp-note-col, html body #expenseList .hist-row > .exp-note-col *{font-size:.9rem !important; font-weight:600 !important;}
+@media (min-width:701px){
+  html body #homeRecentList .home-rec-row > .cust, html body #homeRecentList .home-rec-row > .model, html body #recordsList .rec-row .model-line, html body #recordsList .rec-row > .rec-date0, html body #custList li{font-size:.9rem;}
+}
 
 /* ==== homeSearchNarrow ==== */
 html body .home-recent .quick-search{display:flex; flex-wrap:wrap; align-items:center; column-gap:12px; row-gap:6px;}
@@ -3615,7 +3623,7 @@ html[data-theme="dark"] .nc-contact-info{background:rgba(31,111,235,.16);border-
 #recModalCust:empty{display:none !important}
 
 /* ==== codePairFill ==== */
-html body #recordForm #recordCodeWrap{flex:0 0 auto !important;min-width:0 !important;width:max-content !important}html body #recordForm #recordCodeWrap label{white-space:nowrap}html body #recordForm .code-pair{gap:3px !important}html body #recordForm .code-pair .code-dash{width:8px;text-align:center;flex:0 0 8px}html body #recordForm .code-pair #recordCustCode{width:81px !important;flex:0 0 81px !important;padding-left:4px !important;padding-right:4px !important}html body #recordForm .code-pair #recordNo{width:58px !important;flex:0 0 58px !important;padding-left:4px !important;padding-right:4px !important}
+html body #recordForm #recordCodeWrap{flex:0 0 auto !important;min-width:max-content !important;width:max-content !important}html body #recordForm #recordCodeWrap label{white-space:nowrap}html body #recordForm .code-pair{gap:3px !important}html body #recordForm .code-pair .code-dash{width:8px;text-align:center;flex:0 0 8px}html body #recordForm .code-pair #recordCustCode{width:81px !important;flex:0 0 81px !important;padding-left:4px !important;padding-right:4px !important}html body #recordForm .code-pair #recordNo{width:58px !important;flex:0 0 58px !important;padding-left:4px !important;padding-right:4px !important}
 
 /* ==== specOneRow ==== */
 html body #recordForm .rec-specs .wrow:first-child{flex-wrap:nowrap;gap:6px}html body #recordForm .rec-specs .wrow:first-child .wcell{width:auto !important;flex:1 1 0;min-width:0}html body #recordForm .rec-specs .wrow:first-child .wsep{flex:0 0 6px}@media (max-width:700px){html body #recordForm .rec-specs .wrow:first-child{flex-wrap:wrap}html body #recordForm .rec-specs .wrow:first-child .wcell{flex:0 0 100px}}
@@ -3683,7 +3691,7 @@ html:not(.zz):not(.zy):not(.zx) body #panelKasa input#kasaSearch,html:not(.zz):n
 html body #recordsList:empty,html body #historyList:empty{display:none !important;min-height:0 !important;height:0 !important}
 
 /* ==== goldCalcCss ==== */
-html body .gold-calc{font-size:.88rem;font-weight:700;color:var(--ink-soft,#6b6b6b);margin-top:2px;line-height:1.3;white-space:nowrap}
+html body .gold-calc{font-size:.88rem;font-weight:700;color:var(--ink-soft,#6b6b6b);margin-top:2px;line-height:1.3;overflow-wrap:break-word}
 
 /* ==== priceLike ==== */
 html body :is(#historyList,#kasaList) .hist-row.kr-price .hist-amount .amt-wrap > span:first-child,html body :is(#historyList,#kasaList) .hist-row.kr-price .hist-amount > span:first-child{color:#8a5710 !important;font-size:1rem !important;font-weight:600 !important}
@@ -3714,8 +3722,8 @@ html[data-theme="dark"] body #recModal #recordForm .price-cell .unit-in > .u{bac
 /* ==== priceSame ==== */
 html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#historyList,#kasaList) .hist-row.kr-price .hist-amount .amt-wrap > span:first-child,html[data-skin="kurumsal"]:not([data-theme="dark"]) body :is(#historyList,#kasaList) .hist-row.kr-price .hist-amount > span:first-child{color:#0072bc !important;font-weight:700 !important}
 html[data-skin="kurumsal"][data-theme="dark"] body :is(#historyList,#kasaList) .hist-row.kr-price .hist-amount .amt-wrap > span:first-child,html[data-skin="kurumsal"][data-theme="dark"] body :is(#historyList,#kasaList) .hist-row.kr-price .hist-amount > span:first-child{color:#2f8fd6 !important}
-html body #historyList .hist-row .hist-amount{padding-left:12px !important;justify-content:flex-start !important}
-html body #historyList .hist-row .hist-amount .amt-wrap{margin-left:0 !important;padding-left:0 !important;align-items:flex-start !important;text-align:left !important}
+html body #historyList .hist-row .hist-amount{padding-left:12px !important;justify-content:flex-end !important}
+html body #historyList .hist-row .hist-amount .amt-wrap{margin-left:0 !important;padding-left:0 !important;align-items:flex-end !important;text-align:right !important}
 
 /* ==== barShort ==== */
 html body :is(#historyList,#kasaList,#expenseList) .hist-row:not(.zz):not(.zy):not(.zx){box-shadow:none !important;position:relative}
@@ -3905,6 +3913,8 @@ html body .home-content.cust-mode #panelCustomer.active :is(#recordsList,#histor
 @media (min-width:761px){
 html body .kasa-stat.result:has(.sub.gold-val:not(:empty)){position:relative}
 html body .kasa-stat.result .sub.gold-val:not(:empty){grid-area:1 / 1 / -1 / -1 !important;justify-self:end;align-self:center;position:static;transform:none;text-align:right;white-space:nowrap;margin:0;padding-right:2px}
+@media (max-width:1250px){ html body .kasa-stat.result .sub.gold-val:not(:empty){white-space:normal;max-width:82px;height:auto !important;max-height:none !important;line-height:1.2 !important;} html body #panelKasa .kasa-stat.result .sub.gold-val:not(:empty){font-size:.78rem !important;font-weight:600 !important;max-width:112px;} } /* dar kutuda rakamın üstüne binmesin */
+@media (min-width:901px) and (max-width:1250px){ html body #panelKasa .kasa-strip .kasa-stats.kasa-usd-stats{grid-template-columns:repeat(6,minmax(0,1fr)) !important;} html body #panelKasa .kasa-strip .kasa-gold-stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr) !important;} html body #panelKasa .kasa-strip .kasa-usd-stats .kasa-stat{grid-column:span 2;} html body #panelKasa .kasa-strip .kasa-usd-stats .kasa-stat:nth-child(n+4){grid-column:span 3;} } /* dar ekranda 3 + 2: tutarlar kesilmesin */
 }
 @media (min-width:761px) and (max-height:840px){
 html body .home-content.kasa-mode{overflow-y:auto !important}
@@ -3949,7 +3959,7 @@ html body #kasaList .hist-row > .cust{grid-column:4 !important;grid-row:1 !impor
 html body #kasaList .hist-row > .hist-desc{grid-column:4 !important;grid-row:2 !important;border-left:1px solid var(--line) !important;padding:2px 10px 4px 13px !important}
 html body #kasaList .hist-row > .hist-kind{grid-column:4 !important;grid-row:3 !important;justify-content:flex-start !important;border-left:1px solid var(--line) !important;padding:0 10px 8px 13px !important;min-height:0;flex-wrap:wrap;gap:6px}
 html body #kasaList .hist-row > :not(.cust):not(.hist-desc):not(.hist-kind){grid-row:1 / span 3}
-html body .col-head#kasaListHead > :nth-child(5){visibility:hidden;overflow:hidden;padding:0 !important;border:0 !important;min-width:0}
+html body .col-head#kasaListHead > :nth-child(4){visibility:hidden;overflow:hidden;padding:0 !important;border:0 !important;min-width:0}
 }
 @media (min-width:701px) and (max-width:960px){
 html body #kasaList .hist-row, html body .col-head#kasaListHead{grid-template-columns:36px 94px 88px minmax(90px,1fr) 0px 0px 140px 74px !important}
@@ -3975,8 +3985,8 @@ html body #homeRecentList .home-rec-row > .thumb .ev-ic{margin-left:7px !importa
 
 /* ==== nakitTagCss ==== */
 .kind-tag.k-nakit{background:rgba(30,138,94,.14); color:#1e8a5e; border:1px solid rgba(30,138,94,.45);}
-html:not(.zz):not(.zy):not(.zx) body :is(#historyList,#kasaList) .hist-row .hist-kind .kind-tag.lead.k-nakit{background:rgba(30,138,94,.14) !important; color:#17734e !important; border:1px solid rgba(30,138,94,.45) !important;}
-html:not(.zz):not(.zy):not(.zx)[data-theme="dark"] body :is(#historyList,#kasaList) .hist-row .hist-kind .kind-tag.lead.k-nakit{background:rgba(76,195,138,.14) !important; color:#4cc38a !important; border-color:rgba(76,195,138,.5) !important;}
+html:not(.zz):not(.zy):not(.zx) body :is(:is(#historyList,#kasaList) .hist-row .hist-kind .kind-tag.lead, .mb-card .kind-tag).k-nakit{background:rgba(30,138,94,.14) !important; color:#17734e !important; border:1px solid rgba(30,138,94,.45) !important;}
+html:not(.zz):not(.zy):not(.zx)[data-theme="dark"] body :is(:is(#historyList,#kasaList) .hist-row .hist-kind .kind-tag.lead, .mb-card .kind-tag).k-nakit{background:rgba(76,195,138,.14) !important; color:#4cc38a !important; border-color:rgba(76,195,138,.5) !important;}
 @media (prefers-color-scheme: dark){ html:not(.zz):not(.zy):not(.zx):not([data-theme="light"]):not([data-skin]) body :is(#historyList,#kasaList) .hist-row .hist-kind .kind-tag.lead.k-nakit{background:rgba(76,195,138,.14) !important; color:#4cc38a !important; border-color:rgba(76,195,138,.5) !important;} }
 
 /* ==== homePayCodeCss ==== */
@@ -4092,11 +4102,11 @@ html body #homeRecentList .home-rec-row > .model .hk .kind-tag{white-space:nowra
 html body #homeRecentList .home-rec-row > .model .hk .note-info{margin-left:0; flex-shrink:0;}
 
 /* ==== goldKindTag ==== "Altın" etiketi her yerde (sipariş, ödeme, ana sayfa, kayıt listesi) ödeme satırındaki altın etiketiyle aynı: sarı zemin, koyu altın yazı, altın çerçeve */
-html:not(.zz):not(.zy):not(.zx) body .kind-tag.k-altin{background:var(--au-bg) !important; color:var(--au-ink) !important; border:1px solid var(--au-line) !important;}
+html:not(.zz):not(.zy):not(.zx) body .kind-tag:is(.k-altin, .k-hurda){background:var(--au-bg) !important; color:var(--au-ink) !important; border:1px solid var(--au-line) !important;}
 
 /* ==== payTagLikeCode ==== Ana sayfa "Ödeme" etiketi, aynı satırdaki ödeme kodu etiketiyle (ŞMS-Hurda / -Has / -₺ / -$) aynı renk ve çerçevede */
-html:not(.zz) body #homeRecentList .home-rec-row .kind-tag.k-pay:is(.k-purple,.k-green,.k-blue,.k-orange,.k-eur){background:color-mix(in srgb, var(--k) 16%, transparent) !important; color:var(--k) !important; border:1px solid color-mix(in srgb, var(--k) 40%, transparent) !important;}
-html:not(.zz) body #homeRecentList .home-rec-row .kind-tag.k-pay.k-orange{background:var(--au-bg) !important; color:var(--au-ink) !important; border-color:var(--au-line) !important;}
+html:not(.zz) body :is(#homeRecentList .home-rec-row, .mb-card) .kind-tag.k-pay:is(.k-purple,.k-green,.k-blue,.k-orange,.k-eur){background:color-mix(in srgb, var(--k) 16%, transparent) !important; color:var(--k) !important; border:1px solid color-mix(in srgb, var(--k) 40%, transparent) !important;}
+html:not(.zz) body :is(#homeRecentList .home-rec-row, .mb-card) .kind-tag.k-pay.k-orange{background:var(--au-bg) !important; color:var(--au-ink) !important; border-color:var(--au-line) !important;}
 
 /* ==== Değiştirilme tarihi (✎) — hesap hareketleri, kasa, sipariş geçmişi (ana sayfadaki gibi) ==== */
 html body .hist-row > .hist-date.has-ed, html body #recordsList .rec-row > .rec-date0.has-ed{display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:1px; line-height:1.25; text-align:center;}
@@ -4211,7 +4221,7 @@ html body #pmGoldClose .gc-chk{gap:10px}
 html body #pmGoldClose .gc-chk input#dnGoldChk{width:19px !important;height:19px !important;min-height:0 !important;cursor:pointer}
 /* Ana sayfa "Son Eklenen Kayıtlar" şeridi: başlık solda, Hızlı Arama etiketi + kutu aynı çerçevenin içinde */
 html body .home-recent > .home-recent-head{display:flex !important; align-items:center; flex-wrap:wrap; column-gap:16px; row-gap:6px; box-sizing:border-box}
-html body .home-recent > .home-recent-head > h2{margin:0 !important; padding:0 !important; border:0 !important; font-size:1.22rem !important; font-weight:800 !important; white-space:nowrap}
+html body .home-recent > .home-recent-head > h2{margin:0 !important; padding:0 !important; border:0 !important; font-size:1.22rem !important; font-weight:700 !important; white-space:nowrap}
 html body .home-recent > .home-recent-head > .quick-search{flex:1 1 auto; display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:10px; margin:0 !important; min-width:0}
 html body .home-recent > .home-recent-head > .quick-search > label{flex:0 0 auto !important; margin:0 !important; white-space:nowrap}
 html body .home-recent > .home-recent-head > .quick-search > input#homeRecentSearch{flex:0 1 340px !important; width:340px; min-width:120px !important; margin:0 !important}
@@ -4219,7 +4229,7 @@ html body .home-recent > .home-recent-head > .quick-search > input#homeRecentSea
 /* Başlık solda; Hızlı Arama şeridin sağında */
 html body .home-recent > .home-recent-head > .quick-search{flex:0 1 auto !important; margin-left:auto !important}
 
-/* ===== Sene sonu devri: yıl seçimi ve devir satırları ===== */
+/* ===== Yıl sonu devri: yıl seçimi ve devir satırları ===== */
 html body .year-sel{display:inline-flex; align-items:center; gap:8px; margin:0;}
 html body .year-sel label{font-size:.78rem; font-weight:600; white-space:nowrap; margin:0;}
 html body .year-sel select{height:28px !important; min-height:0 !important; width:auto !important; min-width:130px; padding:0 22px 0 8px !important; font-size:.78rem !important; border-radius:6px;}
@@ -4256,7 +4266,7 @@ html[data-skin][data-theme="dark"]:not(.zz):not(.zy):not(.zx):not(.zw) body sele
 .exp-total-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px;}
 .exp-total-head h2{margin:0 !important; font-size:1.05rem;}
 .exp-total-per{font-size:.82rem; font-weight:600; color:var(--ink-soft); white-space:nowrap;}
-.exp-total-tl{font-size:1.7rem; font-weight:800; color:var(--gider, #b8453a); line-height:1.15; font-variant-numeric:tabular-nums;}
+.exp-total-tl{font-size:1.7rem; font-weight:800; color:var(--danger); line-height:1.15; font-variant-numeric:tabular-nums;}
 .exp-total-usd{font-size:1.05rem; font-weight:700; color:var(--ink); margin-top:2px; font-variant-numeric:tabular-nums;}
 .exp-total-sub{font-size:.8rem; color:var(--ink-soft); margin-top:6px;}
 
@@ -4268,7 +4278,7 @@ html body .exp-list-card > #expenseEmptyNote:not([hidden]){flex:1 1 auto; displa
 html body .ca-open{display:inline-flex; align-items:center; gap:8px;}
 .ca-dot{width:8px; height:8px; border-radius:50%; background:#B8BEC4; display:inline-block; flex:0 0 auto;}
 .ca-dot.on{background:#1FA463; box-shadow:0 0 0 3px color-mix(in srgb, #1FA463 22%, transparent);}
-html body .confirm-card.ca-card{max-width:920px; width:96vw; max-height:calc(100vh - 48px); overflow:auto; padding:26px 30px; text-align:left;}
+html body .confirm-card.ca-card{max-width:920px; width:96vw; max-height:calc(100vh - 48px); overflow:auto; padding:24px; text-align:left;}
 .ca-card .ca-head h2{font-size:1.2rem; margin:0;}
 .ca-tabs{display:flex; gap:6px; border-bottom:1px solid var(--line); margin:16px 0 14px;}
 .ca-tabs button{background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; padding:9px 16px; font:inherit; font-weight:600; color:var(--ink-soft); cursor:pointer;}
@@ -4433,7 +4443,6 @@ html body #custAccModal .ca-meter.over .ca-mtop b{color:var(--danger, #B42318);}
 .of-miss{font-size:.78rem; color:var(--danger, #D64545); white-space:nowrap;}
 .of-acts{display:flex; gap:6px; flex:0 0 auto;}
 .of-acts .btn,.of-shrow .btn,.of-shfoot .btn{margin:0 !important; height:32px !important; min-height:0 !important; padding:0 12px !important; display:inline-flex; align-items:center; box-sizing:border-box; font-size:.82rem; white-space:nowrap; text-decoration:none;}
-.of-acts .of-del:hover,.of-shfoot .of-danger:hover{border-color:var(--danger, #D64545) !important; color:var(--danger, #D64545) !important;}
 .of-prog{position:relative; height:26px; margin-top:8px; border-radius:8px; overflow:hidden; background:color-mix(in srgb, var(--ink) 7%, transparent);}
 .of-prog i{position:absolute; inset:0 auto 0 0; width:0; background:color-mix(in srgb, var(--teal) 35%, transparent); transition:width .2s;}
 .of-prog span{position:relative; display:flex; align-items:center; height:100%; padding:0 10px; font-size:.8rem; font-variant-numeric:tabular-nums;}
@@ -4554,7 +4563,7 @@ html body #custAccModal .ca-meter.over .ca-mtop b{color:var(--danger, #B42318);}
 /* Kasa: dolar grubu 5 kutu (Ciro, Tahsilat, Gider, Kalan Alacak, Kasadaki Nakit) */
 html body .kasa-strip{grid-template-columns:minmax(0,5fr) minmax(0,3fr);}
 html body .kasa-strip .kasa-stats.kasa-usd-stats{grid-template-columns:repeat(5,minmax(0,1fr)) !important;}
-html body .kasa-stats .kasa-stat.kasa-cash{--c:#0E9F8E;}
-html[data-skin="kurumsal"] body .kasa-stats .kasa-stat.kasa-cash{--c:#0B7A6E;}
+html body #monthCard .m-stat.k-cash, html body .kasa-stats .kasa-stat.kasa-cash{--c:#0E9F8E;}
+html[data-skin="kurumsal"] body #monthCard .m-stat.k-cash, html[data-skin="kurumsal"] body .kasa-stats .kasa-stat.kasa-cash{--c:#0B7A6E;}
 @media (max-width:900px){ html body .kasa-strip{grid-template-columns:1fr;} }
 @media (max-width:600px){ html body .kasa-strip .kasa-stats.kasa-usd-stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important;} html body .kasa-strip .kasa-usd-stats .kasa-cash{grid-column:1 / -1;} }

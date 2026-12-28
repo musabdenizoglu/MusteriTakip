@@ -13,7 +13,7 @@
     var now = DateTime.Now;
 }
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-skin="kurumsal" data-theme="light">
 <head>
     <meta charset="utf-8" />
     <title>Hesap Ekstresi @c.Name @Fmt.Date(Dates.Today)</title>
@@ -60,9 +60,9 @@
         <div><span>@(rest < 0 ? "Alacak" : (sel ? "Fark" : "Kalan Bakiye"))</span><b>@Fmt.Usd(Math.Abs(rest))</b></div>
     </div>
 
-    <h2 class="st-h2">Hesap hareketleri</h2>
+    <h2 class="st-h2">Hesap Hareketleri</h2>
     <table class="st-table">
-        <thead><tr><th>Tarih</th><th>Açıklama</th><th>Borç</th><th>Ödeme</th><th>Bakiye</th></tr></thead>
+        <thead><tr><th>Tarih</th><th>Açıklama</th><th class="n">Borç</th><th class="n">Ödeme</th><th class="n">Bakiye</th></tr></thead>
         <tbody>
             @foreach (var r in Model.Rows)
             {
@@ -85,9 +85,9 @@
 
     @if (!sel)
     {
-        <h2 class="st-h2">Altın hesabı (tüm zamanlar)</h2>
+        <h2 class="st-h2">Altın Hesabı (Tüm Zamanlar)</h2>
         <table class="st-table">
-            <thead><tr><th>Toplam altın ciro</th><th>Alınan altın ödeme</th><th>Kalan altın</th></tr></thead>
+            <thead><tr><th class="n">Altın Ciro</th><th class="n">Alınan Altın</th><th class="n">Kalan Altın Bakiyesi</th></tr></thead>
             <tbody><tr><td class="n">@Fmt.Gr(Model.Totals.GoldTotal)</td><td class="n">@Fmt.Gr(Model.Totals.GoldPaid)</td><td class="n">@Fmt.Gr(Model.Totals.GoldRest)</td></tr></tbody>
         </table>
     }

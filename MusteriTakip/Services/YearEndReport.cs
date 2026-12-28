@@ -8,7 +8,7 @@ namespace MusteriTakip.Services;
 /// <summary>
 /// Yıl Sonu Raporu'nun hesapları. Kurallar Raporlar sayfasıyla aynıdır (ReportService); farkları:
 /// net kâr = ciro − maliyet − gider, bakiyeler bugünün değil 31 Aralık'ın bakiyesidir.
-/// Devreden tutar, sene sonu devrinin yazdığı devir satırıyla aynı formülle hesaplanır (LedgerService.PeriodView).
+/// Devreden tutar, yıl sonu devrinin yazdığı devir satırıyla aynı formülle hesaplanır (LedgerService.PeriodView).
 /// </summary>
 public static class YearEndReport
 {
