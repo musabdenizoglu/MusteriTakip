@@ -42,7 +42,7 @@
                     {<span class="of-size">@OrderFileService.FmtSize(f.Size)</span>}
                     <span class="of-acts">
                         @if (!missing && OrderFileService.CanPreview(f.FileName))
-                        {<button type="button" class="btn secondary sm" data-v3="@Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true })" data-name="@f.FileName" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
+                        {<button type="button" class="btn secondary sm" data-v3="@Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true })" data-name="@f.FileName" data-title="@OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
                         @if (!missing)
                         {<a class="btn secondary sm" href="@Url.Action("FileGet", "Orders", new { fileId = f.Id })" download title="@f.FileName dosyasını indir">İndir</a>}
                         <button type="button" class="btn secondary sm of-del" data-of-post="@Url.Action("FileDelete", "Orders", new { fileId = f.Id })" data-ask="“@f.FileName” silinsin mi? Dosya kalıcı olarak silinir, müşteri de artık göremez." data-ok="Sil">Sil</button>

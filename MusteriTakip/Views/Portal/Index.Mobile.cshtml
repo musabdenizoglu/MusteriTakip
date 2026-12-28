@@ -153,7 +153,7 @@
                                             {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">🔒 @Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span>@if (isNew)
                                                 {<span class="pt-new">Yeni</span>}</button>}@if (MusteriTakip.Services.OrderFileService.CanPreview(f.FileName))
                                             {if (canPrev)
-                                                {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
+                                                {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, basic)" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
                                                 else
                                                 {<button type="button" class="btn secondary sm" disabled title="3B önizleme izni kapalı">🔒 Önizle</button>}}</div>
                                     }

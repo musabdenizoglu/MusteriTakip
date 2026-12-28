@@ -39,6 +39,14 @@ public class OrderFileService
     public static bool Is3D(string name) => Ext3D.IsMatch(name ?? "");
     public static bool CanPreview(string name) => ExtPreview.IsMatch(name ?? "");
 
+    /// <summary>3B önizlemede gösterilen başlık: "KOD · Model". Model adını görme izni yoksa (hideModel) yalnız kod;
+    /// ikisi de yoksa null (başlıkta dosya adı kalır).</summary>
+    public static string? PreviewTitle(OrderRecord r, bool hideModel)
+    {
+        var t = string.Join(" · ", new[] { r.Code, hideModel ? null : r.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return t == "" ? null : t;
+    }
+
     /// <summary>Yüklenemeyecek dosyada nedenini, uygunsa null döndürür.</summary>
     public static string? RejectReason(string name, long size)
     {

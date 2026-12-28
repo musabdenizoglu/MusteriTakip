@@ -76,6 +76,13 @@ builder.Services.Configure<Microsoft.AspNetCore.Mvc.Razor.RazorViewEngineOptions
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 512L * 1024 * 1024);
 builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 512L * 1024 * 1024);
 
+// Betik ve stil dosyaları sıkıştırılarak gönderilir (mobil veride hızlı açılış). Sayfalar bilerek dışarıda: kişisel içerik + https'te sıkıştırma güvenlik açığı doğurabilir
+builder.Services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;
+    o.MimeTypes = new[] { "text/css", "text/javascript", "application/javascript" };
+});
+
 var app = builder.Build();
 
 // ---- Veritabanını oluştur ve başlangıç verilerini (seed) yaz ----
@@ -229,6 +236,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 
 app.UseHttpsRedirection();
+app.UseResponseCompression();
 app.UseStaticFiles();
 // Sol menü sayfaları önceden hazırlar (site.js fmPrepare). Kayıt / silme sonrası bu kopyalar eskir: tarayıcıya attırılır,
 // yoksa yönlendirmede güncel sayfa yerine eski kopya açılabiliyor (yeni kayıt ve bildirim balonu görünmüyordu).

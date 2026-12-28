@@ -1,7 +1,7 @@
 /* 3B önizleme (STL ikili/ASCII ve OBJ) — pencere, indirme ve mesajlar.
    Yönetici 📎 kartı, müşteri portalı ve siparişe özel link sayfası ortak kullanır:
    Viewer3D.open({ url: 'dosya verisinin adresi', name: 'yuzuk.stl', title: 'isteğe bağlı başlık' }) · Viewer3D.close()
-   ya da data-v3="adres" data-name="ad" işaretli düğme.
+   ya da data-v3="adres" data-name="ad" (isteğe bağlı data-title="başlık") işaretli düğme.
    Asıl çizim viewer3d-scene.js'tedir (Three.js); o ve viewer3d-worker.js yalnız önizleme açılınca yüklenir.
    Üçgen sayısı / ölçüler yalnız yönetici ekranında görünür: script etiketinde data-admin varsa. */
 (function () {
@@ -55,6 +55,18 @@
             return true;
         } catch (e) { return false; }
     }
+
+    // Son açılan model sayfa açıkken bellekte tutulur: yeniden açılınca indirilmez. En çok 10 dakika (sunucudaki izin ve
+    // hareket kaydı yine denetlensin) ve en çok 64 MB (telefonun belleği dolmasın).
+    var KEEP = 10 * 60 * 1000, KEEP_MAX = 64 * 1024 * 1024, kept = null, keptT = 0;
+    function drop() { clearTimeout(keptT); kept = null; }
+    function keep(url, d) {
+        drop();
+        var n = 0; Object.keys(d).forEach(function (k) { n += d[k] && d[k].byteLength || 0; });
+        if (n > KEEP_MAX) return;
+        kept = { url: url, data: d, at: Date.now() }; keptT = setTimeout(drop, KEEP);
+    }
+    function recall(url) { if (kept && (kept.url !== url || Date.now() - kept.at >= KEEP)) drop(); return kept && kept.data; }
 
     var cleanup = null;
     function close() { if (cleanup) { var c = cleanup; cleanup = null; c(); } }
@@ -167,19 +179,23 @@
             // Dosya inerken Three.js ve arka plan işçisi de hazırlanır
             var modP = import(base + 'viewer3d-scene.js?v=' + V).catch(function () { throw fail('ag'); });
             modP.catch(function () { });
-            worker = new Worker(base + 'viewer3d-worker.js?v=' + V);
-            var buf = await fetchBuf(o.url, ac.signal, function (p) { if (!dead) { load.classList.add('pct'); arc.style.strokeDashoffset = 100 - p; pct.textContent = '%' + p; } });
-            if (dead) return;
-            load.classList.remove('pct'); arc.style.strokeDashoffset = ''; pct.textContent = ''; txt.textContent = 'Model hazırlanıyor';
-            var dataP = new Promise(function (ok, no) {
-                worker.onmessage = function (e) { if (e.data.ok) ok(e.data); else no(fail('bozuk')); };
-                worker.onerror = function (e) { if (e.preventDefault) e.preventDefault(); no(fail('bozuk')); };
-            });
-            worker.postMessage({ buf: buf, obj: /\.obj$/i.test(name) }, [buf]); buf = null;
-            dataP.catch(function () { });
+            var data = recall(o.url);
+            if (!data) {
+                worker = new Worker(base + 'viewer3d-worker.js?v=' + V);
+                var buf = await fetchBuf(o.url, ac.signal, function (p) { if (!dead) { load.classList.add('pct'); arc.style.strokeDashoffset = 100 - p; pct.textContent = '%' + p; } });
+                if (dead) return;
+                load.classList.remove('pct'); arc.style.strokeDashoffset = ''; pct.textContent = ''; txt.textContent = 'Model hazırlanıyor';
+                var dataP = new Promise(function (ok, no) {
+                    worker.onmessage = function (e) { if (e.data.ok) ok(e.data); else no(fail('bozuk')); };
+                    worker.onerror = function (e) { if (e.preventDefault) e.preventDefault(); no(fail('bozuk')); };
+                });
+                worker.postMessage({ buf: buf, obj: /\.obj$/i.test(name) }, [buf]); buf = null;
+                dataP.catch(function () { });
+                data = await dataP; if (dead) return;
+                worker.terminate(); worker = null;
+                keep(o.url, data);
+            }
             var mod = await modP; if (dead) return;
-            var data = await dataP; if (dead) return;
-            worker.terminate(); worker = null;
 
             try { scene = mod.create({ canvas: cv, reduce: reduce, onTouch: touched, onLost: function () { error('kayip'); } }); } catch (e) { throw fail('webgl'); }
             var dark = function () { return document.documentElement.getAttribute('data-theme') === 'dark'; };
@@ -195,8 +211,8 @@
             fit(); ro = new ResizeObserver(fit); ro.observe(box);
             if (info) {
                 var nf = function (x) { return x.toLocaleString('tr-TR', { maximumFractionDigits: 1 }); };
-                info.innerHTML = '<b></b><span></span><small>Dosyada birim bilgisi yok; ölçüler dosyadaki sayılardır.</small>';
-                info.children[0].textContent = data.tris.toLocaleString('tr-TR') + ' üçgen'; info.children[1].textContent = data.size.map(nf).join(' × ');
+                info.innerHTML = '<b></b><span></span><span></span><small>Dosyada birim bilgisi yok; ölçüler dosyadaki sayılardır.</small>';
+                info.children[0].textContent = name; info.children[1].textContent = data.tris.toLocaleString('tr-TR') + ' üçgen'; info.children[2].textContent = data.size.map(nf).join(' × ');
                 $('[data-a=info]').hidden = false;
             }
             await scene.setModel(data); data = null; if (dead) return;
@@ -215,6 +231,6 @@
     document.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-v3]'); if (!b) return;
         e.preventDefault();
-        open({ url: b.getAttribute('data-v3'), name: b.getAttribute('data-name') || '' });
+        open({ url: b.getAttribute('data-v3'), name: b.getAttribute('data-name') || '', title: b.getAttribute('data-title') || '' });
     });
 })();

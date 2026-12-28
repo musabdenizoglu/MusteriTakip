@@ -57,7 +57,7 @@
                             {<a class="btn sm" href="@Url.Content("~/s/" + Model.Token + "/f/" + f.Id)" download title="@f.FileName · @OrderFileService.FmtSize(f.Size) — indir">@Html.Raw(tag) <span class="pt-fnm">@f.FileName</span></a>}
                             else
                             {<span class="pt-fonly">@Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span></span>}@if (!missing && OrderFileService.CanPreview(f.FileName))
-                            {<button type="button" class="btn secondary sm" data-v3="@Url.Content("~/s/" + Model.Token + "/p/" + f.Id)" data-name="@f.FileName" title="Tarayıcıda 3B önizle">👁 Önizle</button>}</span>
+                            {<button type="button" class="btn secondary sm" data-v3="@Url.Content("~/s/" + Model.Token + "/p/" + f.Id)" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">👁 Önizle</button>}</span>
                     }
                     @if (!string.IsNullOrEmpty(r.DownloadUrl) && canDl && !Model.Locked && Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps))
                     {<a class="btn sm" href="@du" target="_blank" rel="noopener noreferrer">🔗 Harici link</a>}
