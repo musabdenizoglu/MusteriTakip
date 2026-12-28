@@ -24,10 +24,10 @@ html[data-theme="dark"] .rep-warn{color:#F0C26B;}
 .rep-tabs{display:flex; gap:4px; min-width:0;}
 .rep-tabs a{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 18px; border-radius:8px; border-bottom:3px solid transparent; color:var(--ink-soft); font-weight:600; font-size:.95rem; text-decoration:none; white-space:nowrap; box-sizing:border-box;}
 .rep-tabs a:hover{background:var(--bg); color:var(--ink);}
-.rep-tabs a.on{background:var(--fm-blue, var(--teal)); color:#fff; border-bottom-color:rgba(0,0,0,.25);}
+.rep-tabs a.on{background:var(--fm-fill, var(--fm-blue, var(--teal))); color:#fff; border-bottom-color:rgba(0,0,0,.25);}
 /* Kayan seçim kutusu (reports.js): Müşteri Yönetimi'ndeki .ac-pill ile aynı süre ve eğri */
 .rep-tabs{position:relative;}
-.rep-pill{position:absolute; top:0; bottom:0; left:0; width:0; box-sizing:border-box; border-radius:8px; border-bottom:3px solid rgba(0,0,0,.25); background:var(--fm-blue, var(--teal)); pointer-events:none;}
+.rep-pill{position:absolute; top:0; bottom:0; left:0; width:0; box-sizing:border-box; border-radius:8px; border-bottom:3px solid rgba(0,0,0,.25); background:var(--fm-fill, var(--fm-blue, var(--teal))); pointer-events:none;}
 .rep-tabs.pill a{position:relative; z-index:1; transition:color .3s ease;}
 .rep-tabs.pill a.on{background:transparent; border-bottom-color:transparent;}
 .rep-tabs.pill.ready .rep-pill{transition:transform .38s cubic-bezier(.4,0,.2,1), width .38s cubic-bezier(.4,0,.2,1);}

@@ -189,7 +189,7 @@ public class CustomersController : Controller
             foreach (var p in lastPays)
             {
                 var pd = LedgerService.PayDesc(p);
-                wa.AppendLine($"• {Fmt.Date(p.Date)} – {Fmt.Usd(LedgerService.PayUsd(p))}{(string.IsNullOrWhiteSpace(pd) ? "" : " (" + pd + ")")}");
+                wa.AppendLine($"• {Fmt.Date(p.Date)} – {PayText(p)}{(string.IsNullOrWhiteSpace(pd) ? "" : " (" + pd + ")")}");
             }
         }
         wa.AppendLine();
@@ -339,6 +339,9 @@ public class CustomersController : Controller
         TempData["Ok"] = $"“{src.Name}” kayıtları “{dst.Name}” müşterisine taşındı.";
         return Json(new { ok = true, url = Url.Action(nameof(Details), new { id = dst.Id }) });
     }
+
+    /// <summary>WhatsApp özetindeki ödeme tutarı: altın ödemesinde gram, diğerlerinde ödenen tutar ($).</summary>
+    static string PayText(Payment p) => p.PayType == OdemeTuru.Gram ? Fmt.Gr(p.Gram) + " altın" : Fmt.Usd(p.Amount);
 
     /// <summary>Ad yazarken öneri (datalist / otomatik tamamlama).</summary>
     [HttpGet]

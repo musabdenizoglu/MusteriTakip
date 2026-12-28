@@ -29,7 +29,7 @@
     <div class="screen-actions">
         <span class="back-pair"><a class="btn secondary" id="backHomeBtn" href="@(Model.Tab == "cari" ? recordsUrl : homeUrl)" data-home="@homeUrl">@(Model.Tab == "cari" ? "← Sipariş Geçmişine Dön" : "← Ana Sayfaya Dön")</a><button type="button" class="btn secondary back-step" title="Geri: önceki sayfaya dön" aria-label="Geri" data-back>@Html.Raw(BackSvg)</button></span>
         <span class="cust-head-btns">
-            <button type="button" class="btn secondary ca-open" id="custAccBtn" data-card-url="@Url.Action("CustCard", "Access", new { id = c.Id })" title="Müşterinin programa girişi ve neleri görebileceği">🔑 Müşteri Erişimi <i class="ca-dot@(c.PortalEnabled ? " on" : "")" id="custAccDot" aria-hidden="true"></i></button>
+            <button type="button" class="btn secondary ca-open" id="custAccBtn" data-card-url="@Url.Action("CustCard", "Access", new { id = c.Id })" title="Müşterinin programa girişi ve neleri görebileceği">@Ui.Ico("key") Müşteri Erişimi <i class="ca-dot@(c.PortalEnabled ? " on" : "")" id="custAccDot" aria-hidden="true"></i></button>
             <span class="more-wrap">
                 <button class="btn" id="custMoreBtn" type="button" aria-haspopup="true">⋯ İşlemler</button>
                 <div class="more-menu" id="custMoreMenu" hidden>
@@ -192,7 +192,7 @@
                     <div class="kasa-head-btns">
                         <a class="qa" id="openPayModalBtn" data-modal asp-controller="Payments" asp-action="Create" asp-route-customerId="@c.Id"><span class="qa-i k-purple"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2" /><circle cx="12" cy="12.5" r="2.5" /></svg></span>Ödeme Ekle</a>
                         <a class="qa" id="debtAddBtn2" data-modal asp-controller="Orders" asp-action="AddDebt" asp-route-customerId="@c.Id"><span class="qa-i k-orange"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span>Borç Ekle</a>
-                        <button type="button" class="qa" id="fxRiskBtn" title="Açık borcun kur karşılığı" aria-label="Açık borcun kur karşılığı"><span class="qa-i k-orange" style="font-size:1.25rem;line-height:1">💱</span><span class="qa-t">Kur Riski</span></button>
+                        <button type="button" class="qa" id="fxRiskBtn" title="Açık borcun kur karşılığı" aria-label="Açık borcun kur karşılığı"><span class="qa-i k-orange">@Ui.Ico("exchange")</span><span class="qa-t">Kur Riski</span></button>
                         <partial name="_TrashBtn" model="@("qa")" />
                     </div>
                     </div>
@@ -284,7 +284,7 @@
 <div class="confirm-modal" id="mergeModal" data-name="@c.Name" data-recs="@full.Records.Count" data-pays="@full.Payments.Count">
     <form class="confirm-card pay-card order-card" id="mergeForm" method="post" asp-action="Merge" asp-route-id="@c.Id" role="dialog" aria-modal="true" aria-labelledby="mergeTitle" novalidate>
         <div class="pay-head"><h2 id="mergeTitle">Müşteriyi Birleştir</h2><button type="button" class="x-close" id="mergeX" aria-label="Kapat">✕</button></div>
-        <p class="pay-cust">@c.Name → ?</p>
+        <p class="pay-cust">@c.Name</p>
         <p class="field-hint" style="margin:0 0 6px;">Bu müşterinin bütün siparişleri, borçları ve ödemeleri aşağıda seçtiğiniz müşteriye taşınır; bu müşteri kaydı çöp kutusuna taşınır.</p>
         <div class="field"><label for="mergeTo">Birleştirilecek müşteri</label><input type="text" id="mergeTo" name="target" list="mergeToList" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;" placeholder="Seçin / yazın"><datalist id="mergeToList"></datalist></div>
         <p class="pm-error" id="mergeErr" role="alert"></p>

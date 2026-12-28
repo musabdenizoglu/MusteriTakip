@@ -40,12 +40,12 @@
     @if (c.PortalBalance)
     {
         <div class="mb-stats three">
-            <div class="mb-stat"><span>Bakiye</span><b>@Fmt.Usd(t.Ciro)</b></div>
+            <div class="mb-stat"><span>Toplam</span><b>@Fmt.Usd(t.Ciro)</b></div>
             <div class="mb-stat"><span>Ödenen</span><b>@Fmt.Usd(t.Paid)</b></div>
             <div class="mb-stat res"><span>Kalan Bakiye</span><b class="@(t.Rest > 0.005m ? "neg" : null)">@Fmt.Usd(t.Rest)</b></div>
             @if (gold && (t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0))
             {
-                <div class="mb-stat"><span>Altın Bakiye</span><b>@Fmt.Gr(t.GoldTotal)</b></div>
+                <div class="mb-stat"><span>Toplam Altın</span><b>@Fmt.Gr(t.GoldTotal)</b></div>
                 <div class="mb-stat"><span>Ödenen Altın</span><b>@Fmt.Gr(t.GoldPaid)</b></div>
                 <div class="mb-stat res"><span>Kalan Altın Bakiyesi</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
             }
@@ -102,7 +102,7 @@
                 </div>
             }
             @if (hasLink && locked)
-            {<div class="mb-lock" role="status">🔒 @MusteriTakip.Controllers.PortalController.LockedMsg</div>}
+            {<div class="mb-lock" role="status">@Ui.Ico("lock") @MusteriTakip.Controllers.PortalController.LockedMsg</div>}
             <div class="mb-list" id="mbRecList">
                 @foreach (var r in records)
                 {
@@ -142,31 +142,31 @@
                                 <div class="mb-files">
                                     @foreach (var f in rf)
                                     {
-                                        var tag = f.Is3D ? "<span class=\"of-3d\">3B</span>" : "⬇";
+                                        var tag = f.Is3D ? "<span class=\"of-3d\">3B</span>" : Ui.Ico("download").Value;
                                         var isNew = f.CustomerSeenAt == null;
                                         <div class="mb-file">@if (canDl && locked)
-                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">🔒 <span class="pt-fnm">@f.FileName</span></button>}
+                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">@Ui.Ico("lock") <span class="pt-fnm">@f.FileName</span></button>}
                                             else if (canDl)
                                             {<a class="btn sm pt-dl-btn" href="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id }) : Url.Action("File", "Portal", new { id = f.Id }))" download title="@f.FileName · @MusteriTakip.Services.OrderFileService.FmtSize(f.Size) — indir">@Html.Raw(tag) <span class="pt-fnm">@f.FileName</span>@if (isNew)
                                                 {<span class="pt-new">Yeni</span>}</a>}
                                             else
-                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">🔒 @Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span>@if (isNew)
+                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">@Ui.Ico("lock") @Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span>@if (isNew)
                                                 {<span class="pt-new">Yeni</span>}</button>}@if (MusteriTakip.Services.OrderFileService.CanPreview(f.FileName))
                                             {if (canPrev)
-                                                {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, basic)" title="Tarayıcıda 3B önizle">👁 Önizle</button>}
+                                                {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, basic)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
                                                 else
-                                                {<button type="button" class="btn secondary sm" disabled title="3B önizleme izni kapalı">🔒 Önizle</button>}}</div>
+                                                {<button type="button" class="btn secondary sm" disabled title="3B önizleme izni kapalı">@Ui.Ico("lock") Önizle</button>}}</div>
                                     }
                                     @if (ext)
                                     {
                                         <div class="mb-file">@if (canDl && locked)
-                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">🔒 Harici link</button>}
+                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">@Ui.Ico("lock") Harici link</button>}
                                             else if (canDl && pv != null)
-                                            {<a class="btn sm" href="@(Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">🔗 Harici link</a>}
+                                            {<a class="btn sm" href="@(Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">@Ui.Ico("link") Harici link</a>}
                                             else if (canDl)
-                                            {<a class="btn sm" asp-controller="Portal" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">🔗 Harici link</a>}
+                                            {<a class="btn sm" asp-controller="Portal" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">@Ui.Ico("link") Harici link</a>}
                                             else
-                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">🔒 Harici link</button>}</div>
+                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">@Ui.Ico("lock") Harici link</button>}</div>
                                     }
                                 </div>
                             }

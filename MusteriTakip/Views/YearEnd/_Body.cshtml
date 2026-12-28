@@ -171,7 +171,7 @@
             @foreach (var c in r.Checks)
             {
                 <div class="ye-note warn">
-                    <b>⚠ @c.Title: @c.Items.Count</b>
+                    <b>@Ui.Ico("warn") @c.Title: @c.Items.Count</b>
                     <ul>
                         @foreach (var i in c.Items)
                         {

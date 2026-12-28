@@ -6,7 +6,7 @@
 }
 @if (v.Issues > 0)
 {
-    <a class="rep-alert" href="@(home + s.Query("kontrol"))"><span aria-hidden="true">⚠</span> <span>Kontrol sekmesinde düzeltilmesi gereken @v.Issues konu var</span> <b>Aç →</b></a>
+    <a class="rep-alert" href="@(home + s.Query("kontrol"))">@Ui.Ico("warn") <span>Kontrol sekmesinde düzeltilmesi gereken @v.Issues konu var</span> <b>Aç →</b></a>
 }
 <p class="rep-cmp">
     <b>@per.Label</b>

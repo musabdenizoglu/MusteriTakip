@@ -251,6 +251,11 @@ app.Use((ctx, next) =>
         ctx.Response.Headers["Clear-Site-Data"] = "\"prefetchCache\", \"prerenderCache\"";
     return next();
 });
+// Bulunamayan sayfa boş kalmasın: yalnız tarayıcıda açılan sayfalarda (arka plan istekleri kendi hata mesajını gösterir)
+app.UseWhen(ctx => HttpMethods.IsGet(ctx.Request.Method)
+        && ctx.Request.Headers.Accept.ToString().Contains("text/html")
+        && !ctx.Request.Headers.ContainsKey("X-Modal") && !ctx.Request.Headers.ContainsKey("X-Requested-With"),
+    b => b.UseStatusCodePagesWithReExecute("/Home/Error", "?code={0}"));
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

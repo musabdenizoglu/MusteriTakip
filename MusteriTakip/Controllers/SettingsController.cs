@@ -202,12 +202,12 @@ public class SettingsController : Controller
         if (name == "") return Back("tags");
         var tags = await _db.ExpenseTags.ToListAsync();
         // Büyük/küçük harf farkı Türkçe kurala göre yok sayılır (HTML: toLocaleLowerCase('tr-TR'))
-        if (tags.Any(t => TagKey(t.Name) == TagKey(name))) TempData["Error"] = $"\"{name}\" etiketi zaten var.";
+        if (tags.Any(t => TagKey(t.Name) == TagKey(name))) TempData["Error"] = $"\"{name}\" türü zaten var.";
         else
         {
             _db.ExpenseTags.Add(new ExpenseTag { Name = name, SortOrder = tags.Count + 1 });
             await _db.SaveChangesAsync();
-            TempData["Ok"] = $"\"{name}\" gider etiketi eklendi.";
+            TempData["Ok"] = $"\"{name}\" gider türü eklendi.";
         }
         return Back("tags");
     }
@@ -221,7 +221,7 @@ public class SettingsController : Controller
             // Giderlerde etiket adı TagName olarak kalır
             _db.ExpenseTags.Remove(t);
             await _db.SaveChangesAsync();
-            TempData["Ok"] = $"\"{t.Name}\" etiketi silindi. Bu etiketle kayıtlı giderler etiketlerini korur.";
+            TempData["Ok"] = $"\"{t.Name}\" türü silindi. Bu türle kayıtlı giderler değişmez.";
             TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         }
         return Back("tags");
@@ -451,7 +451,7 @@ public class SettingsController : Controller
             var t = LedgerService.CustomerTotals(c);
             return new object?[] { c.Name, c.Phone ?? "", c.Records.Count, t.Ciro, t.Paid, t.Rest, t.GoldRest };
         }).ToList();
-        Sheet(wb, "Müşteriler", new[] { new Col("Ad Soyad", 's', 24), new Col("Telefon", 's', 16), new Col("Girdi sayısı", 'n', 11), new Col("Toplam ciro ($)", 'u', 15, true), new Col("Ödenen ($)", 'u', 13, true), new Col("Kalan ($)", 'u', 13, true), new Col("Kalan altın (gr)", 'g', 15, true) }, custRows);
+        Sheet(wb, "Müşteriler", new[] { new Col("Müşteri adı", 's', 24), new Col("Telefon", 's', 16), new Col("Girdi sayısı", 'n', 11), new Col("Toplam ciro ($)", 'u', 15, true), new Col("Ödenen ($)", 'u', 13, true), new Col("Kalan ($)", 'u', 13, true), new Col("Kalan altın (gr)", 'g', 15, true) }, custRows);
 
         using var ms = new MemoryStream();
         wb.SaveAs(ms);

@@ -115,5 +115,19 @@ public class HomeController : Controller
     }
 
     [AllowAnonymous]
-    public IActionResult Error() => View();
+    public async Task<IActionResult> Error(int? code, [FromServices] SettingsService settings)
+    {
+        // Yönetici kendi iskeletinde, müşteri ve giriş yapmamış ziyaretçi müşteri iskeletinde görür
+        var signedIn = User.Identity?.IsAuthenticated ?? false;
+        var staff = signedIn && !User.IsInRole(AuthPolicies.CustomerRole);
+        ViewData["NotFound"] = code == 404;
+        ViewData["Staff"] = staff;
+        if (!staff)
+        {
+            var st = await settings.GetAsync();
+            ViewData["Shop"] = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName;
+            ViewData["Anon"] = !signedIn;
+        }
+        return View();
+    }
 }

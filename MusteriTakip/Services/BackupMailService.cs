@@ -99,7 +99,7 @@ public class BackupMailService
             var json = await _backup.ExportAsync(includeImages: false);
             var zip = Zip(json, SettingsController.StampName(prefix, "json"));
             if (zip.LongLength > MaxZipBytes)
-                throw new InvalidOperationException($"Yedek dosyası çok büyük ({Mb(zip.LongLength)}); e-postayla gönderilemez. “Yedek al” ile klasöre kaydedin.");
+                throw new InvalidOperationException($"Yedek dosyası çok büyük ({Mb(zip.LongLength)}); e-postayla gönderilemez. “Yedek Al” ile klasöre kaydedin.");
 
             var shop = string.IsNullOrWhiteSpace(s.ShopName) ? "Müşteri Takip" : s.ShopName!;
             var when = DateTime.Now.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
@@ -196,7 +196,7 @@ public class BackupMailService
 <tr><td style=""padding:2px 12px 2px 0;color:#666"">Dosya</td><td>{H(Mb(size))} (zip)</td></tr>
 </table>
 <p style=""color:#666"">Resimler e-posta yedeğine eklenmez. Geri yüklemek için zip dosyasını açın, içindeki .json dosyasını
-Admin Paneli → Arşiv ve Yedekleme → <b>Yedeği yükle</b> ile seçin.</p>
+Admin Paneli → Arşiv ve Yedekleme → <b>Yedeği Yükle</b> ile seçin.</p>
 </div>";
     }
 

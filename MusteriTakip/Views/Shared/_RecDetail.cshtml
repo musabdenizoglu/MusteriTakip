@@ -39,8 +39,8 @@
     var exT = r.Expenses.Sum(x => x.Amount);
 
     var snap = new List<string>();
-    if (r.SnapUsdTry > 0 && !noUsd) snap.Add("$ " + r.SnapUsdTry.Value.ToString("N2", Fmt.Tr) + " ₺");
-    if (r.SnapGramAltinTl > 0 && !noUsd && !noGold) snap.Add("Altın " + Math.Round(r.SnapGramAltinTl.Value, MidpointRounding.AwayFromZero).ToString("N0", Fmt.Tr) + " ₺");
+    if (r.SnapUsdTry > 0 && !noUsd) snap.Add("1 $ = " + r.SnapUsdTry.Value.ToString("N2", Fmt.Tr) + " ₺");
+    if (r.SnapGramAltinTl > 0 && !noUsd && !noGold) snap.Add("1 gr altın = " + Math.Round(r.SnapGramAltinTl.Value, MidpointRounding.AwayFromZero).ToString("N0", Fmt.Tr) + " ₺");
     string F4(decimal v) => v.ToString("#,##0.00##", Fmt.Tr);
     var calc = new List<string>();
     if (r.SnapMumGrFiyat is { } m1) calc.Add("Mum gr " + F4(m1) + " $");
@@ -48,8 +48,8 @@
 }
 <div class="rd-head">
     <h2 class="rd-title">@(basic ? (string.IsNullOrEmpty(r.Code) ? "Sipariş" : r.Code) : (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + r.Model)</h2>
-    <div class="rd-sub"><span>@r.Customer?.Name</span>@if (r.Customer != null)
-        {<span class="rd-dot">·</span>}<span>@Fmt.Date(r.Date)</span>@if (kind != "")
+    <div class="rd-sub">@if (!string.IsNullOrWhiteSpace(r.Customer?.Name))
+        {<span>@r.Customer.Name <span class="rd-dot">·</span></span>}<span>@Fmt.Date(r.Date)</span>@if (kind != "")
         {<span class="kind-tag@(Ui.RecKindCls(r))">@kind</span>}</div>
 </div>
 <div class="rd-body">
@@ -79,7 +79,7 @@
             }
             @if (snap.Count > 0)
             {
-                <div class="rd-note">Kayıt günü: @string.Join(" · ", snap)</div>
+                <div class="rd-note">Kayıt günündeki kur: @string.Join(" · ", snap)</div>
             }
             @if (calc.Count > 0 && !portal)
             {

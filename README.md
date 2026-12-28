@@ -49,7 +49,7 @@ oluşmuş bir veritabanı varsa önce onu silin: `musteritakip.db`.)
 ### Başlangıç verileri (Data/SeedData.cs)
 - Kullanıcı: `admin` / `admin123`
 - Ayarlar: mum 1,50 $/gr · gümüş 1,20 $/gr · altın işçilik 2,50 $/gr · filigran "ARTE DESIGN"
-- Gider etiketleri: Kira, Fatura, Malzeme, Kargo, Personel
+- Gider türleri: Kira, Fatura, Malzeme, Kargo, Personel
 - 4 örnek müşteri, 7 sipariş/borç (Altın ve Kalıp, masraflı), 6 ödeme (dolar, TL, has, hurda), 6 gider
 
 Örnek veriler olmadan başlamak için `SeedData.cs` içinde müşteri/sipariş/ödeme/gider bloklarını silin
@@ -65,7 +65,7 @@ ve veritabanı dosyasını silip uygulamayı yeniden çalıştırın.
 | `OrderExpenses` | Siparişin masraf satırları (cila, kaplama, taş mıhlama…) |
 | `Payments` | Ödeme: tür (Altın/Kalıp), ödeme türü (has gr / hurda / dolar / TL), kur, altın fiyatı, hurda gr × milyem, altın borcuna sayılan kısım |
 | `Expenses` | Gider (₺) ve dolar kuru |
-| `ExpenseTags` | Gider etiketleri |
+| `ExpenseTags` | Gider türleri |
 | `Settings` | Mum/gümüş/altın fiyatları, işyeri adı, filigran yazısı |
 
 Silinen müşteri, sipariş, ödeme ve gider **çöp kutusuna** gider (`DeletedAt`), 30 gün sonra kalıcı silinir.
@@ -88,10 +88,10 @@ Kod = müşteri kodu + `-` + numara. Numaranın düzenini **siparişin tarihi** 
 
 ## HTML sürümündeki verilerinizi aktarma
 1. Tarayıcıdaki Müşteri Takip programında **⬇ Yedek Al**'a basın (`musteri-takip-….json` iner).
-2. Bu uygulamada **Admin Paneli → Arşiv ve Yedekleme → ⬆ Yedeği yükle** ile dosyayı seçin.
+2. Bu uygulamada **Admin Paneli → Arşiv ve Yedekleme → Yedeği Yükle** ile dosyayı seçin.
 3. "Mevcut kayıtları sil, yedektekilerle değiştir" işaretliyse örnek verilerin yerine sizin verileriniz gelir.
 
-Müşteriler, siparişler, ödemeler, giderler, gider etiketleri, fiyat ayarları, kullanıcılar ve resimler aktarılır.
+Müşteriler, siparişler, ödemeler, giderler, gider türleri, fiyat ayarları, kullanıcılar ve resimler aktarılır.
 Bu uygulamadan alınan yedek de aynı biçimdedir.
 
 ## Hesap kuralları (HTML ile aynı)

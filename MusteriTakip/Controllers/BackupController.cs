@@ -40,6 +40,20 @@ public class BackupController : Controller
         await System.IO.File.WriteAllTextAsync(LastMeta, JsonSerializer.Serialize(meta));
     }
 
+    /// <summary>Üst çubuktaki "Yedek" bilgisi: programda alınan son yedek (hangi tarayıcıdan olursa olsun) ya da son e-posta yedeği, ms; yoksa 0.</summary>
+    public static long LastBackupMs(string contentRoot, DateTime? mailOkAtUtc)
+    {
+        long at = 0;
+        try
+        {
+            var f = Path.Combine(contentRoot, "App_Data", "SonYedek", "son-yedek.meta.json");
+            if (System.IO.File.Exists(f)) at = JsonSerializer.Deserialize<LastBackup>(System.IO.File.ReadAllText(f))?.At ?? 0;
+        }
+        catch { /* okunamazsa yalnız e-posta yedeğine bakılır */ }
+        if (mailOkAtUtc is { } m) at = Math.Max(at, new DateTimeOffset(DateTime.SpecifyKind(m, DateTimeKind.Utc)).ToUnixTimeMilliseconds());
+        return at;
+    }
+
     LastBackup? ReadLast()
     {
         try

@@ -1,8 +1,14 @@
 @{
-    ViewData["Title"] = "Hata";
+    var nf = ViewData["NotFound"] is true;
+    var staff = ViewData["Staff"] is true;
+    ViewData["Title"] = nf ? "Sayfa bulunamadı" : "Hata";
+    if (!staff) Layout = "_PortalLayout";
 }
-<div class="card">
-    <h2>Bir hata oluştu</h2>
-    <p>İşlem tamamlanamadı. Lütfen tekrar deneyin.</p>
-    <a class="btn" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+<div class="card sh-bad">
+    <h2>@(nf ? "Sayfa bulunamadı" : "Bir hata oluştu")</h2>
+    <p>@(nf ? "Aradığınız sayfa ya da kayıt yok; silinmiş veya taşınmış olabilir." : "İşlem tamamlanamadı. Lütfen tekrar deneyin.")</p>
+    @if (staff)
+    {<a class="btn" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>}
+    else
+    {<a class="btn" asp-controller="Portal" asp-action="Index">Ana Sayfaya Dön</a>}
 </div>

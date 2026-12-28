@@ -25,15 +25,15 @@
             </div>
         </div>
         <div class="gs-box">
-            <div class="gs-head">Gider Etiketleri</div>
+            <div class="gs-head">Gider Türleri</div>
             <div class="gs-body">
-                <p class="field-hint">Buraya eklediğiniz her etiket Giderler sayfasında <b>Gider türü</b> olarak seçilebilir.</p>
+                <p class="field-hint">Buraya eklediğiniz türler, gider eklerken <b>Gider türü</b> listesinde çıkar.</p>
                 <form method="post" asp-action="AddTag" data-set-save class="settings-row">
-                    <div class="field ab-field"><label for="expTagInput">Yeni gider etiketi</label><input type="text" id="expTagInput" name="name" placeholder="Örn. Kira, Fatura, Malzeme" autocomplete="off" maxlength="60"></div>
+                    <div class="field ab-field"><label for="expTagInput">Yeni gider türü</label><input type="text" id="expTagInput" name="name" placeholder="Örn. Kira, Fatura, Malzeme" autocomplete="off" maxlength="60"></div>
                     <button type="submit" class="btn save-record settings-save" id="expTagAddBtn">Ekle</button>
                 </form>
                 <div class="exptag-list" id="expTagList">@foreach (var t in Model.Tags)
-                    {<form method="post" asp-action="DeleteTag" asp-route-id="@t.Id" data-set-save class="kind-tag k-gider exptag-chip">@t.Name<button type="submit" aria-label="@t.Name etiketini sil">✕</button></form>}</div>
+                    {<form method="post" asp-action="DeleteTag" asp-route-id="@t.Id" data-set-save class="kind-tag k-gider exptag-chip">@t.Name<button type="submit" aria-label="@t.Name türünü sil">✕</button></form>}</div>
             </div>
         </div>
         <div class="gs-box">
@@ -61,7 +61,7 @@
                     <div><span>Çöp kutusu</span><b>@trashN</b></div>
                 </div>
                 <div class="store-row">
-                    <button type="button" class="btn secondary" id="shrinkImgBtn" data-list="@Url.Action("Images")" data-put="@Url.Action("ReplaceImage")">🗜 Resimleri küçült</button>
+                    <button type="button" class="btn secondary" id="shrinkImgBtn" data-list="@Url.Action("Images")" data-put="@Url.Action("ReplaceImage")">@Ui.Ico("shrink") Resimleri küçült</button>
                     <span class="field-hint" id="shrinkInfo">Eski resimleri yeniden sıkıştırır (en fazla 800 piksel). Ekranda fark edilmez, yer yarı yarıya azalır.</span>
                 </div>
             </div>
@@ -72,7 +72,7 @@
                 @{ var devirDone = Model.ClosedYear >= Model.DevirYear; }
                 <div class="store-row">
                     <a class="btn secondary" id="yearEndBtn" asp-controller="YearEnd" asp-action="Index"
-                       title="@(devirDone ? Model.DevirYear + " yılı kapatıldı; raporunu aç" : "Önce Yıl Sonu Raporu açılır; yıl raporun altından kapatılır")">🗓 @(devirDone ? $"Yıl Sonu Raporu ({Model.DevirYear})" : $"Yıl sonu devri ({Model.DevirYear})")</a>
+                       title="@(devirDone ? Model.DevirYear + " yılı kapatıldı; raporunu aç" : "Önce Yıl Sonu Raporu açılır; yıl raporun altından kapatılır")">@Ui.Ico("calendar") @(devirDone ? $"Yıl Sonu Raporu ({Model.DevirYear})" : $"Yıl sonu devri ({Model.DevirYear})")</a>
                     <select id="archYear" aria-label="Arşivlenecek yıl">
                         @if (Model.ArchiveYears.Count == 0)
                         {
@@ -83,15 +83,15 @@
                             <option value="@y">@y</option>
                         }
                     </select>
-                    <button type="button" class="btn secondary" id="archBtn" disabled="@(Model.ArchiveYears.Count == 0)" data-info="@Url.Action("ArchiveInfo")" data-post="@Url.Action("Archive")">📦 Yılı arşivle</button>
-                    <button type="button" class="btn secondary" id="archRestoreBtn">↩ Arşivi geri yükle</button>
+                    <button type="button" class="btn secondary" id="archBtn" disabled="@(Model.ArchiveYears.Count == 0)" data-info="@Url.Action("ArchiveInfo")" data-post="@Url.Action("Archive")">@Ui.Ico("box") Yılı arşivle</button>
+                    <button type="button" class="btn secondary" id="archRestoreBtn">@Ui.Ico("undo") Arşivi geri yükle</button>
                     <form method="post" asp-action="ArchiveRestore" enctype="multipart/form-data" id="archForm"><input type="file" id="archFile" name="file" accept=".json,application/json" style="display:none;"></form>
                 </div>
                 @if (Model.ClosedYear != null)
                 {
                     <div class="store-row">
                         <span class="devir-info">✓ @Model.ClosedYear yılı kapalı (yıl sonu devri yapıldı). Tablolar @(Model.ClosedYear + 1) yılından itibaren gösterilir; eski yıllar sayfalardaki "Yıl" seçiminden açılır.</span>
-                        <form method="post" asp-action="YearEndUndo" class="inline" data-confirm="@Model.ClosedYear yıl sonu devri geri alınsın mı? Hiçbir kayıt silinmez; @Model.ClosedYear kayıtları yeniden açık dönemde görünür."><button type="submit" class="btn secondary sm" id="yearEndUndoBtn">↶ Devri geri al</button></form>
+                        <form method="post" asp-action="YearEndUndo" class="inline" data-confirm="@Model.ClosedYear yıl sonu devri geri alınsın mı? Hiçbir kayıt silinmez; @Model.ClosedYear kayıtları yeniden açık dönemde görünür."><button type="submit" class="btn secondary sm" id="yearEndUndoBtn">@Ui.Ico("undo") Devri geri al</button></form>
                     </div>
                 }
                 <p class="field-hint"><b>Yıl sonu devri:</b> önce yılın raporunu açar; yıl raporun altındaki düğmeyle kapatılır. Müşteri sayfalarındaki sipariş ve hareket tabloları, kasa hareketleri ve giderler yeni yıl için sıfırlanır; kalan bakiyeler "@Model.DevirYear yılı Dolar ($) / Altın (gr) borcu devri" satırı olarak listelenir. Hiçbir kayıt silinmez, geçmiş yıllar "Yıl" seçimiyle görülür. Kapatırken önce otomatik yedek alınır.<br>
@@ -114,35 +114,35 @@
                     </div>
                     <div class="field ab-field" id="abTimeWrap"><label for="abTime">Saat</label><input type="time" id="abTime" value="23:00"></div>
                     <div class="ab-now-wrap">
-                        <button type="button" class="btn secondary settings-save" id="abNowBtn" aria-expanded="false" aria-controls="abNowPick">⬇ Yedek al</button>
+                        <button type="button" class="btn secondary settings-save" id="abNowBtn" aria-expanded="false" aria-controls="abNowPick">@Ui.Ico("download") Yedek Al</button>
                         @* "Yedek al"a basınca altında aşağı doğru açılan seçim *@
                         <div class="ab-pick" id="abNowPick" aria-hidden="true">
-                            <button type="button" class="btn" data-bk-img="true" tabindex="-1">⬇ Resimlerle</button>
-                            <button type="button" class="btn" data-bk-img="false" tabindex="-1">⬇ Resimsiz, küçük dosya</button>
+                            <button type="button" class="btn" data-bk-img="true" tabindex="-1">@Ui.Ico("download") Resimlerle</button>
+                            <button type="button" class="btn" data-bk-img="false" tabindex="-1">@Ui.Ico("download") Resimsiz, küçük dosya</button>
                         </div>
                     </div>
-                    <button type="button" class="btn secondary settings-save" id="abLoadBtn">⬆ Yedeği yükle</button>
+                    <button type="button" class="btn secondary settings-save" id="abLoadBtn">@Ui.Ico("upload") Yedeği Yükle</button>
                     <form method="post" asp-controller="Backup" asp-action="Import" enctype="multipart/form-data" id="bkLoadForm" hidden>
                         <input type="file" name="file" id="bkLoadFile" accept=".json,application/json" multiple>
                         <input type="hidden" name="replaceAll" value="true">
                         <input type="hidden" name="returnUrl" value="@(Url.Action("Index") + "?open=store")">
                     </form>
-                    <button type="button" class="btn secondary settings-save" id="setXlsxBtn" data-xlsx="@Url.Action("Excel")">⬇ Tüm verileri Excel'e aktar</button>
+                    <button type="button" class="btn secondary settings-save" id="setXlsxBtn" data-xlsx="@Url.Action("Excel")">@Ui.Ico("download") Tüm verileri Excel'e aktar</button>
                 </div>
                 <p class="field-hint" id="abStatus"></p>
                 <div class="restore-opt ab-box">
                     <div class="restore-h">Yedeklerin Kaydedileceği Yer</div>
                     <div class="restore-info" id="abDirInfo">İndirilenler klasörü</div>
                     <div class="ab-btns">
-                        <button type="button" class="btn secondary" id="abDirBtn">📁 Klasör seç (örn. Google Drive)</button>
+                        <button type="button" class="btn secondary" id="abDirBtn">@Ui.Ico("folder") Klasör seç (örn. Google Drive)</button>
                         <button type="button" class="btn save-record" id="abDirPermBtn" style="display:none;">Klasöre izin ver</button>
-                        <button type="button" class="btn secondary" id="abDirClear" style="display:none;">İndirilenler'e geri dön</button>
+                        <button type="button" class="btn secondary" id="abDirClear" style="display:none;">İndirilenler klasörünü kullan</button>
                     </div>
                     <p class="field-hint">Google Drive'a otomatik yedek için bilgisayara <b>Google Drive</b> masaüstü uygulamasını kurun. Sonra burada Drive klasörünü (örn. <b>G:\Drive'ım</b>) seçin. Yedekler o klasöre yazılır, Drive uygulaması da onları hesabınıza yükler.</p>
                 </div>
                 @{ var (ofN, ofB) = OrderFilesSvc.Stats(); }
                 <div class="restore-opt ab-box">
-                    <div class="restore-h">Sipariş Dosyaları (📎)</div>
+                    <div class="restore-h">Sipariş Dosyaları</div>
                     <div class="restore-info">@ofN dosya · @MusteriTakip.Services.OrderFileService.FmtSize(ofB)</div>
                     <p class="field-hint">Siparişlere yüklenen dosyalar yedek dosyasına <b>yazılmaz</b> (yedek çok büyümesin diye); yedekte yalnız dosya listesi bulunur. Dosyaların kendisi şu klasördedir: <code>@OrderFilesSvc.RootDir</code> — bu klasörü ayrıca yedekleyin, programı başka bilgisayara / sunucuya taşırken birlikte kopyalayın.</p>
                 </div>
@@ -156,7 +156,7 @@
                     </div>
                     <div class="ab-btns bm-actions">
                         <button type="submit" class="btn save-record" id="bmSave">Kaydet</button>
-                        <button type="submit" class="btn secondary" asp-action="SendBackupMail" id="bmSend">✉ Şimdi gönder</button>
+                        <button type="submit" class="btn secondary" asp-action="SendBackupMail" id="bmSend">@Ui.Ico("mail") Şimdi gönder</button>
                     </div>
                     <p class="field-hint@(Model.BackupMailFailed ? " bm-bad" : "")" id="bmStatus">@Model.BackupMailStatus</p>
                     <p class="field-hint">Resimsiz yedek zip dosyası olarak bu adrese gönderilir. Otomatik gönderim, program açık olduğu sürece tarayıcı kapalıyken de çalışır; o saatte program kapalıysa açıldığında gönderilir.</p>
@@ -197,7 +197,7 @@
                 </select>
             </div>
         </div>
-        <p class="field-hint">Program bu süre boyunca kullanılmazsa kilitlenir; açmak için şifrenizi girersiniz. Kayıtlar ve otomatik yedek kilitliyken de korunur. Sağ üstteki kullanıcı menüsünden <b>🔒 Kilitle</b> ile hemen kilitleyebilirsiniz.</p>
+        <p class="field-hint">Program bu süre boyunca kullanılmazsa kilitlenir; açmak için şifrenizi girersiniz. Kayıtlar ve otomatik yedek kilitliyken de korunur. Sağ üstteki kullanıcı menüsünden <b>Kilitle</b> ile hemen kilitleyebilirsiniz.</p>
         <div class="gs-box pw-box">
             <div class="gs-head">Şifre Değiştir</div>
             <div class="gs-body">
@@ -220,14 +220,14 @@
         <h2>Kısayol Ata</h2>
         <p class="field-hint">Bir siparişin yanındaki kutuya tıklayın, sonra atamak istediğiniz tuşa ya da tuş birleşimine basın (örn. Alt+N, F2). Silmek için kutuya tıklayıp Delete'e basın, iptal için Esc.</p>
         <div class="sc-list" id="scList"></div>
-        <div class="sc-actions"><button type="button" class="btn secondary settings-save" id="scResetBtn">Varsayılan kısayollara dön</button></div>
+        <div class="sc-actions"><button type="button" class="btn secondary settings-save" id="scResetBtn">Varsayılan kısayolları geri yükle</button></div>
     </div>
 
     @{ var delFiles = OrderFilesSvc.ResetDeletesFiles(Context.Request);
        var filesMsg = delFiles ? "Siparişlere yüklenen dosyalar (STL vb.) da sunucudan silinecek." : "Siparişlere yüklenen dosyalar (STL vb.) bu bilgisayarda kalacak."; }
     <div class="card danger-card">
         <h2>Verileri Sıfırla</h2>
-        <p class="field-hint">Bu işlemler geri alınamaz. Önce yukarıdaki <b>Arşiv ve Yedekleme</b> kartında <b>⬇ Yedek al</b> düğmesiyle yedek almanız önerilir. Kullanıcı girişi ve ayarlar silinmez.
+        <p class="field-hint">Bu işlemler geri alınamaz. Önce yukarıdaki <b>Arşiv ve Yedekleme</b> kartında <b>Yedek Al</b> düğmesiyle yedek almanız önerilir. Kullanıcı girişi ve ayarlar silinmez.
             @(delFiles ? "Siparişlere yüklenen dosyalar (STL vb.) da sunucudan silinir; yedek dosyasında bulunmazlar, gerekiyorsa klasörü önceden kopyalayın." : "Program bu bilgisayarda çalıştığı için siparişlere yüklenen dosyalar (STL vb.) silinmez; sunucuda çalışırken silinir.")</p>
         <div class="reset-actions">
             <form method="post" asp-action="ResetEntries" data-confirm="@Model.RecordCount sipariş, @Model.PaymentCount ödeme ve @Model.ExpenseCount gider KALICI olarak silinecek. @filesMsg @Model.CustomerCount müşteri (isim, telefon, profil resmi) kalacak. Emin misiniz?" data-confirm-ok="Evet, sil">

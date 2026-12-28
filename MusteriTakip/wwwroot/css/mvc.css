@@ -178,7 +178,7 @@ html[data-skin="kurumsal"][data-theme="dark"] body :is(.btn, .qa, .save-record, 
   :is(.kasa-list-card, .activity-card) > .records-head, :is(#recordsSubView, #cariSubView) > .records > .records-head, .home-recent > .home-recent-head){
   color-scheme:light;
   --bg:#D7E0EC; --panel:#E9EFF7; --line:#C3CEDD; --ink:#2B2F36; --ink-soft:#4B5260; --fm-ink:#2B2F36; --fm-soft:#4B5260;
-  --fm-blue:#0072BC; --fm-blue-d:#005A96; --fm-blue-l:#E6F1FA; --teal:#0072BC; --teal-dark:#005A96; --amber:#0072BC;
+  --fm-blue:#0072BC; --fm-fill:#0072BC; --fm-blue-d:#005A96; --fm-blue-l:#E6F1FA; --teal:#0072BC; --teal-dark:#005A96; --amber:#0072BC;
   --danger:#B23B3B; --expense:#6B5B95;
   --tk-head:#E6E6E6; --tk-head2:#D9D9D9; --tk-ink:#333333;
 }
@@ -205,7 +205,7 @@ html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body .gsearch input
 html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body .gsearch input::placeholder{color:#6A717D !important; opacity:1;}
 
 /* Koyu mod: sayfalardaki arama kutularının iç rengi açık moddaki gibi */
-html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, .hist-selbar .hs-filter select, input#homeRecentSearch, input#kasaSearch, select#kasaPeriod){
+html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, .hist-selbar .hs-filter select, .cust-sort-row select, input#homeRecentSearch, input#kasaSearch, select#kasaPeriod:not(.mb-page *)){
   background:#FCF0C8 !important; background-color:#FCF0C8 !important; border-color:#DCC37A !important; color:#2B2F36 !important; color-scheme:light;}
 html[data-skin]:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, input#homeRecentSearch, input#kasaSearch)::placeholder{color:#6A717D !important; opacity:1;}
 
@@ -225,7 +225,7 @@ html body #expSideCard #liveRateBtn{margin-top:12px !important;}
 
 /* Açık mod: kutuların sarısı önceki tonunda (#fef9e9); koyu mod yukarıdaki #FCF0C8 ile kalır */
 html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv) body .gsearch input{background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important;}
-html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, .hist-selbar .hs-filter select, input#homeRecentSearch, input#kasaSearch, select#kasaPeriod){
+html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt) body :is(input#custSearch, .cust-sort-row input.search, .hist-selbar .hs-filter input, .hist-selbar .hs-filter select, .cust-sort-row select, input#homeRecentSearch, input#kasaSearch, select#kasaPeriod:not(.mb-page *)){
   background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}
 html[data-skin]:not([data-theme="dark"]):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):not(.zu):not(.zt):not(.zs) body :is(#newCustModal, #recModal, #pickCustModal, #payModal, #debtModal, #expModal, #custEditModal, #mergeModal, #fxModal, #stmtImgModal, #waModal, #expSideCard, .card[data-card="general"], .card[data-card="store"], .card[data-card="lock"], .card[data-card="shortcuts"]) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=hidden]):not([type=color]), textarea, select, .wa-ed):not(.rf-bad){
   background:#fef9e9 !important; background-color:#fef9e9 !important; border-color:#e8d9a0 !important; color:#2B2F36 !important; color-scheme:light;}

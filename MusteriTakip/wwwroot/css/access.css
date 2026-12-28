@@ -11,6 +11,7 @@
   --ac-card: var(--panel, #fff);   /* kart zemini: programdaki diğer kartlarla aynı (aşağıda açık mod) */
   color: var(--ink); font-family: inherit;
 }
+html[data-theme="dark"] #accPage { --bad: #FF9A93; --warn: #E3B566; }
 html body #accPage { max-width: 1240px; margin: 0 auto; padding: 8px 0 40px; display: flex; flex-direction: column; gap: 18px; }
 html body #accPage label { display: inline-flex; margin: 0; font-size: inherit; color: inherit; }
 html body #accPage button { min-height: 0; }
@@ -106,14 +107,14 @@ html body #accPage .ac-go:hover { background: var(--soft); color: var(--ac); }
 
 /* Hareket kayıtları */
 #accPage .ac-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--ac-card); border: 1px dashed color-mix(in srgb, var(--ink-soft, #777) 55%, transparent); border-radius: 14px; overflow: hidden; }
-#accPage .ac-stats > div { padding: 4px 16px; border-right: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+#accPage .ac-stats > div { padding: 10px 16px; border-right: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 #accPage .ac-stats > div:last-child { border-right: 0; }
 #accPage .ac-stats span { display: block; font-size: .78rem; line-height: 1.2; color: color-mix(in srgb, var(--ink-soft) 78%, var(--ink)); }
-#accPage .ac-stats b { display: block; font-size: 1.15rem; line-height: 1.15; margin-top: 0; }
+#accPage .ac-stats b { display: block; font-size: 1.15rem; line-height: 1.2; margin-top: 3px; }
 #accPage .ac-stats b.bad { color: var(--bad); }
 @media (max-width: 760px) { #accPage .ac-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } #accPage .ac-stats > div:nth-child(2) { border-right: 0; } }
 #accPage .ac-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
-html body #accPage .ac-filters :is(select, input[type=date]) { height: 36px !important; min-height: 0 !important; width: auto !important; font-size: .86rem !important; border-radius: 8px; padding: 0 8px !important; margin: 0 !important; }
+html body #accPage .ac-filters :is(select, input[type=date]) { height: 36px !important; min-height: 0 !important; width: auto !important; max-width: 280px; font-size: .86rem !important; border-radius: 8px; padding: 0 8px !important; margin: 0 !important; }
 #accPage .ac-filters .ac-search { margin: 0; }
 #accPage .ac-day { display: flex; justify-content: space-between; align-items: center; padding: 9px 18px; background: var(--sub); border-bottom: 1px solid var(--line); font-size: .8rem; font-weight: 700; color: var(--ink-soft); text-transform: capitalize; position: sticky; top: 0; z-index: 1; }
 #accPage .ac-dayg + .ac-dayg .ac-day { border-top: 1px solid var(--line); }
@@ -163,3 +164,30 @@ html[data-skin] body #accPage .ac-search,
 html[data-skin] body #accPage .ac-filters :is(select, input[type=date]) { background: #fef9e9 !important; background-color: #fef9e9 !important; border: 1px solid #e8d9a0 !important; }
 html[data-skin][data-theme="dark"] body #accPage .ac-search,
 html[data-skin][data-theme="dark"] body #accPage .ac-filters :is(select, input[type=date]) { background: rgba(230,190,70,.06) !important; background-color: rgba(230,190,70,.06) !important; border-color: rgba(230,195,90,.4) !important; }
+
+/* ==== Telefon: hesaplar yana kayan tablo yerine kart olarak dizilir ==== */
+@media (max-width: 760px) {
+  #accPage table.ac-t { min-width: 0; display: block; }
+  #accPage table.ac-t thead { display: block; }
+  #accPage table.ac-t thead tr { display: flex; align-items: center; }
+  html body #accPage table.ac-t thead th { width: auto !important; border: 0; background: none; padding: 10px 14px 6px; }
+  #accPage table.ac-t thead th:not(:first-child) { display: none; }
+  html body #accPage table.ac-t thead th:first-child::after { content: "Tümünü seç"; margin-left: 10px; font-weight: 600; color: var(--ink-soft); }
+  #accPage table.ac-t tbody { display: block; }
+  #accPage table.ac-t tbody tr { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 36px; gap: 8px 10px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+  html body #accPage table.ac-t tbody :is(th, td) { display: block; padding: 0; border: 0; background: none; min-width: 0; }
+  #accPage table.ac-t tbody tr > :nth-child(1) { grid-area: 1 / 1; }
+  #accPage table.ac-t tbody tr > :nth-child(2) { grid-area: 1 / 2; }
+  #accPage table.ac-t tbody tr > :nth-child(6) { grid-area: 1 / 3; }
+  #accPage table.ac-t tbody tr > :nth-child(7) { grid-area: 1 / 4; }
+  #accPage table.ac-t tbody tr > :nth-child(3) { grid-area: 2 / 2 / auto / -1; }
+  #accPage table.ac-t tbody tr > :nth-child(4) { grid-area: 3 / 2 / auto / -1; }
+  #accPage table.ac-t tbody tr > :nth-child(5) { grid-area: 4 / 2 / auto / -1; }
+  #accPage table.ac-t tbody td:nth-child(5)::before { content: "Son giriş: "; }
+  #accPage .ac-name { overflow-wrap: anywhere; }
+  /* Süzgeçler karttan taşmasın: ikişerli dizilir */
+  #accPage .ac-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px 14px; }
+  #accPage .ac-filters :is(.ac-search, #logDates) { grid-column: 1 / -1; }
+  html body #accPage .ac-search { width: 100%; }
+  html body #accPage .ac-filters :is(select, input[type=date]) { width: 100% !important; max-width: none; min-width: 0; height: 44px !important; }
+}

@@ -28,7 +28,7 @@
             <div class="sh-kv">
                 <div><small>Müşteri</small><b>@c.Name</b></div>
                 @if (!string.IsNullOrEmpty(r.Code))
-                {<div><small>Sipariş kodu</small><b><span class="mcode">@r.Code</span></b></div>}
+                {<div><small>Model kodu</small><b><span class="mcode">@r.Code</span></b></div>}
                 <div><small>Tarih</small><b>@Fmt.Date(r.Date)</b></div>
                 @if (Fmt.KindText(r.Kind) is { Length: > 0 } kind)
                 {<div><small>Tür</small><b>@kind</b></div>}
@@ -45,22 +45,22 @@
             else
             {
                 @if (canDl && Model.Locked)
-                {<p class="sh-lock">🔒 @MusteriTakip.Controllers.PortalController.LockedMsg</p>}
+                {<p class="sh-lock">@Ui.Ico("lock") @MusteriTakip.Controllers.PortalController.LockedMsg</p>}
                 <div class="pt-fl">
                     @foreach (var f in files)
                     {
                         var missing = Model.Missing.Contains(f.Id);
-                        var tag = f.Is3D ? "<span class=\"of-3d\">3B</span>" : "⬇";
+                        var tag = f.Is3D ? "<span class=\"of-3d\">3B</span>" : Ui.Ico("download").Value;
                         <span class="pt-fi">@if (missing)
                             {<span class="pt-fonly">@f.FileName (bulunamadı)</span>}
                             else if (canDl && !Model.Locked)
                             {<a class="btn sm" href="@Url.Content("~/s/" + Model.Token + "/f/" + f.Id)" download title="@f.FileName · @OrderFileService.FmtSize(f.Size) — indir">@Html.Raw(tag) <span class="pt-fnm">@f.FileName</span></a>}
                             else
                             {<span class="pt-fonly">@Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span></span>}@if (!missing && OrderFileService.CanPreview(f.FileName))
-                            {<button type="button" class="btn secondary sm" data-v3="@Url.Content("~/s/" + Model.Token + "/p/" + f.Id)" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">👁 Önizle</button>}</span>
+                            {<button type="button" class="btn secondary sm" data-v3="@Url.Content("~/s/" + Model.Token + "/p/" + f.Id)" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}</span>
                     }
                     @if (!string.IsNullOrEmpty(r.DownloadUrl) && canDl && !Model.Locked && Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps))
-                    {<a class="btn sm" href="@du" target="_blank" rel="noopener noreferrer">🔗 Harici link</a>}
+                    {<a class="btn sm" href="@du" target="_blank" rel="noopener noreferrer">@Ui.Ico("link") Harici link</a>}
                 </div>
             }
         </div>

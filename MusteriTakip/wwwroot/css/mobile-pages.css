@@ -11,12 +11,12 @@ html.mb body #mainScreen.mb-screen { display: block !important; margin: 0 !impor
 html.mb body .mb-top { position: sticky; top: 0; z-index: 900; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 8px 0 var(--mb-pad); padding-top: env(safe-area-inset-top, 0px); background: var(--panel); box-shadow: 0 1px 4px rgba(30,40,60,.12); box-sizing: content-box; }
 html.mb body .mb-back { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -8px; border-radius: 10px; color: var(--ink); text-decoration: none; }
 html.mb body .mb-brand { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--fm-blue, #0072BC); text-decoration: none; font-weight: 800; font-size: 1.05rem; }
-html.mb body .mb-brand i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--fm-blue, #0072BC); color: #fff; font-style: normal; font-size: .95rem; }
+html.mb body .mb-brand i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--fm-fill, var(--fm-blue, #0072BC)); color: #fff; font-style: normal; font-size: .95rem; }
 html.mb body .mb-brand b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.mb body .mb-ib { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-soft); cursor: pointer; }
 html.mb body .mb-ib svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 html.mb body .mb-user { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
-html.mb body .mb-user .av { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fm-blue, #0072BC); color: #fff; font-weight: 700; font-size: .9rem; }
+html.mb body .mb-user .av { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fm-fill, var(--fm-blue, #0072BC)); color: #fff; font-weight: 700; font-size: .9rem; }
 html.mb body .mb-user .fm-umenu { position: absolute !important; right: 0 !important; left: auto !important; top: 48px !important; bottom: auto !important; transform: none !important; width: auto !important; min-width: 190px; max-width: 95vw; box-sizing: border-box; }
 html.mb body .mb-user:not(.open) .fm-umenu { display: none !important; }
 html.mb body .mb-user.open .fm-umenu { display: block !important; }
@@ -48,8 +48,8 @@ html.mb body .mb-actions .mb-btn { width: 100%; padding: 0 8px !important; }
 /* Sekmeler (Hareketler / Giderler, Siparişler / Hesap hareketleri) */
 html.mb body .mb-seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--mb-r); background: var(--panel); border: 1px solid var(--line); }
 html.mb body .mb-seg > :is(a, button) { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: var(--ink-soft); font: inherit; font-size: .93rem; font-weight: 700; text-decoration: none; cursor: pointer; }
-html.mb body .mb-seg > .on { background: var(--fm-blue, #0072BC); color: #fff; }
-html.mb body .mb-seg > .on .mb-count { background: rgba(255,255,255,.25); color: #fff; }
+html.mb body .mb-seg > .on { background: var(--fm-fill, var(--fm-blue, #0072BC)); color: #fff; }
+html.mb body .mb-seg > .on .mb-count { background: #fff; color: #0B5394; }
 
 /* Arama + dönem */
 html.mb body .mb-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
@@ -70,7 +70,7 @@ html.mb body .mb-stat span { color: var(--ink-soft); font-size: .78rem; font-wei
 html.mb body .mb-stat b { font-size: 1.05rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 html.mb body .mb-stat small { color: var(--ink-soft); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.mb body .mb-stat.res { border-color: var(--fm-blue, #0072BC); background: color-mix(in srgb, var(--fm-blue, #0072BC) 7%, var(--panel)); }
-html.mb body .mb-stat b.neg { color: #C0392B; }
+html.mb body .mb-stat b.neg { color: var(--bal-debt); }
 html.mb body .mb-stat.k-green { border-left: 4px solid var(--kb); }  /* ciro */
 html.mb body .mb-stat.k-purple { border-left: 4px solid var(--kg); } /* tahsilat */
 html.mb body .mb-stat.k-red { border-left: 4px solid var(--kr); }
@@ -116,10 +116,10 @@ html.mb body .mb-card .mb-l1, html.mb body .mb-card .mb-l2 { display: flex; alig
 html.mb body .mb-card .mb-title { flex: 1 1 auto; min-width: 0; font-size: .98rem; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.mb body .mb-card .mb-l2 > .mb-sub { flex: 1 1 auto; }
 html.mb body .mb-card .mb-amt { flex: none; margin-left: auto; font-weight: 800; font-size: .98rem; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); }
-html.mb body .mb-card .mb-amt.payment { color: #1E8E3E; }
-html.mb body .mb-card .mb-amt.expense { color: #C0392B; }
-html.mb body .mb-card .mb-amt.pos { color: #1E8E3E; }
-html.mb body .mb-card .mb-amt.neg { color: #C0392B; }
+html.mb body .mb-card .mb-amt.payment { color: var(--bal-credit); }
+html.mb body .mb-card .mb-amt.expense { color: var(--bal-debt); }
+html.mb body .mb-card .mb-amt.pos { color: var(--bal-credit); }
+html.mb body .mb-card .mb-amt.neg { color: var(--bal-debt); }
 html.mb body .mb-card .mb-amt-sub { margin-left: auto; color: var(--ink-soft); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html.mb body .mb-card .mb-date { color: var(--ink-soft); font-size: .84rem; white-space: nowrap; }
 html.mb body .mb-card .mb-date .ed { color: var(--ink-soft); opacity: .8; font-size: .76rem; }
@@ -130,7 +130,7 @@ html.mb body .mb-card :is(.mb-tags, .mb-l1) .kind-tag { flex: none; margin: 0 !i
 html.mb body .mb-card .mb-tags .mcode { margin: 0 !important; }
 html.mb body .mb-card .mb-rate { color: var(--ink-soft); font-size: .76rem; }
 html.mb body .mb-card .mb-tagamt { color: var(--ink-soft); font-size: .8rem; font-weight: 600; }
-html.mb body .mb-card .mb-miss { color: #C0392B; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+html.mb body .mb-card .mb-miss { color: var(--bal-debt); font-size: .8rem; font-weight: 600; white-space: nowrap; }
 html.mb body .mb-card .note-info { flex: none; position: static !important; margin: 0 !important; width: 26px !important; height: 26px !important; min-width: 0 !important; min-height: 0 !important; }
 /* Dokunma alanı: (i) 26 px görünür, 44 px dokunulur */
 html.mb body .mb-card .note-info::after { content: ""; position: absolute; inset: -9px; }
@@ -138,7 +138,7 @@ html.mb body .mb-card .note-info { position: relative !important; }
 
 /* Rozet (Ödeme / Gider / Sipariş / Borç / Devir) */
 html.mb body .mb-badge { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: .72rem; font-weight: 700; color: #fff; background: #607D8B; }
-html.mb body .mb-badge.payment { background: #1E8E3E; }
+html.mb body .mb-badge.payment { background: #15803D; }
 html.mb body .mb-badge.expense { background: #C0392B; }
 html.mb body .mb-badge.price { background: #1565C0; }
 html.mb body .mb-badge.carry { background: #8E44AD; }
@@ -162,13 +162,18 @@ html.mb body .mb-av .ini-av { display: inline-flex; align-items: center; justify
 html.mb body .mb-av.lg { width: 56px; height: 56px; }
 html.mb body .mb-av.lg .ini-av { font-size: 1.15rem; }
 html.mb body .mb-card.mb-cust { align-items: center; }
-html.mb body .mb-card .cl-bal { margin: 0 !important; font-size: .78rem !important; }
+html.mb body .mb-card .cl-bal { margin: 0 !important; font-size: .82rem !important; font-weight: 700; color: var(--bal-debt) !important; }
+html.mb body .mb-card .cl-bal.credit { color: var(--bal-credit) !important; }
 
-/* Kart düğmeleri (✎ / ✕): 44 × 44 */
+/* Kart düğmeleri (düzenle / sil): 44 × 44 */
 html.mb body .mb-acts { flex: none; display: flex; flex-direction: column; gap: 4px; margin: -4px -4px -4px 0; }
 html.mb body .mb-acts form { margin: 0; display: block; }
 html.mb body .mb-act { display: inline-flex !important; align-items: center; justify-content: center; width: 44px !important; height: 44px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 1px solid var(--line) !important; border-radius: 10px !important; background: var(--bg) !important; color: var(--ink-soft) !important; font-size: 1.05rem !important; line-height: 1; text-decoration: none; cursor: pointer; box-shadow: none !important; }
-html.mb body .mb-act.del { color: #C0392B !important; }
+html.mb body .mb-act.del { color: var(--bal-debt) !important; }
+/* Düzenle / sil simgeleri masaüstündekiyle aynı (site.css --ia-edit-svg / --ia-del-svg) */
+html.mb body .mb-act:is(.edit, .del) { font-size: 0 !important; }
+html.mb body .mb-act:is(.edit, .del)::before { content: ""; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ia-edit-svg) center/contain no-repeat; mask: var(--ia-edit-svg) center/contain no-repeat; }
+html.mb body .mb-act.del::before { -webkit-mask-image: var(--ia-del-svg); mask-image: var(--ia-del-svg); }
 html.mb body .mb-custhead > .mb-act { flex: none; }
 html.mb body .mb-card .mb-acts { flex-direction: row; align-self: center; }
 html.mb body .mb-card.mb-move .mb-acts, html.mb body .mb-card.mb-rec .mb-acts { flex-direction: column; align-self: flex-start; }

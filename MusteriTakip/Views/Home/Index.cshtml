@@ -26,7 +26,7 @@
 <div class="home-panel active" id="panelRecent">
     <div class="dash-hello" id="dashHello">
         <div><h1 id="helloTitle">@Ui.Greeting(), @userName</h1><p id="helloSub">İşinizin bugünkü durumu burada.</p></div>
-        <div class="hello-r"><span id="helloTime">Son güncelleme: @DateTime.Now.ToString("HH:mm")</span><a class="btn" id="helloRefresh" asp-action="Index">⟳ Yenile</a></div>
+        <div class="hello-r"><span id="helloTime">Son güncelleme: @DateTime.Now.ToString("HH:mm")</span><a class="btn" id="helloRefresh" asp-action="Index">@Ui.Ico("refresh") Yenile</a></div>
     </div>
     <div class="m-hero" id="mHero">
         <div class="mh-top"><div><span>Toplam alacak</span><b id="mhRest">@Fmt.Usd(Model.TotalRest)</b><small id="mhSub">@(Model.This.Tahsilat > 0 ? "↑ bu ay " + Fmt.Usd(Model.This.Tahsilat) + " tahsil edildi" : "")</small></div><a class="mh-plus" id="mhPlus" aria-label="Yeni sipariş" data-modal asp-controller="Orders" asp-action="New">+</a></div>

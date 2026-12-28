@@ -102,7 +102,7 @@
     @if (preview)
     {
         <div id="ptPreviewBar" role="status">
-            <span><b>👁 Önizleme</b> · Müşterinin gördüğü sayfa (kaydedilmiş yetkilerle). Hareket kaydı yazılmaz, e-posta gönderilmez.@if (ViewData["PreviewOff"] is true)
+            <span><b>@Ui.Ico("eye") Önizleme</b> · Müşterinin gördüğü sayfa (kaydedilmiş yetkilerle). Hareket kaydı yazılmaz, e-posta gönderilmez.@if (ViewData["PreviewOff"] is true)
                 {<span class="pv-off"> Müşteri girişi şu an kapalı.</span>}</span>
             <button type="button" onclick="window.close()">Kapat</button>
         </div>

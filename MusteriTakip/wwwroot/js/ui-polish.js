@@ -521,9 +521,10 @@ try {
 (function(){
 var cv=document.createElement('canvas').getContext('2d');
 function fit(sel){if(!sel.offsetParent||sel.multiple||sel.size>1)return;
+ if(innerWidth<=760&&sel.closest(".ac-filters"))return; /* telefonda ızgara hücresine sığar */
  var cs=getComputedStyle(sel);cv.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
  var w=0;for(var i=0;i<sel.options.length;i++){var t=sel.options[i].text;if(sel.options[i].hidden)continue;w=Math.max(w,cv.measureText(t).width);}
- var need=Math.ceil(w+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+ (parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.borderRightWidth)||0)+26);
+ var need=Math.ceil(w+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+ (parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.borderRightWidth)||0)+26);need=Math.min(need,340); /* çok uzun müşteri adı kutuyu sayfadan taşırmasın */
  if(sel.getBoundingClientRect().width<need-1){sel.style.setProperty('min-width',need+'px','important');if(cs.width&&parseFloat(cs.width)<need)sel.style.setProperty('width',need+'px','important');sel.style.setProperty('flex-shrink','0','important');}
 }
 function all(){document.querySelectorAll('select').forEach(fit);}
@@ -713,6 +714,6 @@ try {
 
 /* ==== a11yFix ==== */
 try {
-(function(){function f(){var m={importFile:'Yedek dosyası seç',archFile:'Arşiv dosyası seç',abEmail:'E-posta adresi',importBtn:'Yedeği yükle: yedekteki kayıtları geri yükle'};for(var k in m){var e=document.getElementById(k);if(e&&e.getAttribute('aria-label')!==m[k])e.setAttribute('aria-label',m[k]);}}
+(function(){function f(){var m={importFile:'Yedek dosyası seç',archFile:'Arşiv dosyası seç',abEmail:'E-posta adresi',importBtn:'Yedeği Yükle: yedekteki kayıtları geri yükle'};for(var k in m){var e=document.getElementById(k);if(e&&e.getAttribute('aria-label')!==m[k])e.setAttribute('aria-label',m[k]);}}
 f();document.addEventListener('DOMContentLoaded',f);setTimeout(f,800);setTimeout(f,3000);})();
 } catch (e) { console.warn('ui-polish: a11yFix', e); }

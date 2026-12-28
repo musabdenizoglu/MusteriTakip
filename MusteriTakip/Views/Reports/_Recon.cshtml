@@ -25,7 +25,7 @@
         }
         else
         {
-            <p class="rc-res bad">⚠ Kasa ile müşteri bakiyeleri arasında @Fmt.Usd(Math.Abs(Model.Unexplained)) açıklanamayan fark var.</p>
+            <p class="rc-res bad">@Ui.Ico("warn") Kasa ile müşteri bakiyeleri arasında @Fmt.Usd(Math.Abs(Model.Unexplained)) açıklanamayan fark var.</p>
             @if (Math.Abs(Model.GoldEqCash) >= 0.01m)
             {<p class="rc-explain">Altın borcuna sayılan nakit ödemeler (@Fmt.Usd(Model.GoldEqCash)) farkın bir kısmını açıklıyor; kalan @Fmt.Usd(Math.Abs(Model.Unexplained)) için kayıtları kontrol edin.</p>}
         }

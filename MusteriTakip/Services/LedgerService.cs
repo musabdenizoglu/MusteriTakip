@@ -221,7 +221,7 @@ public class LedgerService
 
     public static string RecDesc(OrderRecord r)
     {
-        if (r.IsDebt) return (r.IsOpening ? "Eski bakiye · " : "Eski borç · ") + r.Model;
+        if (r.IsDebt) return "Eski borç · " + r.Model;
         var k = Fmt.KindText(r.Kind);
         return (k != "" ? k + " · " : "") + r.Model;
     }

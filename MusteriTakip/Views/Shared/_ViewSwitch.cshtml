@@ -9,5 +9,5 @@
 }
 @if (show)
 {
-    <div class="mv-switch"><a href="@Url.Action("Set", "ViewMode", new { v = mobile ? MobileView.Desktop : MobileView.Mobile, returnUrl = here })" rel="nofollow">@(mobile ? "🖥 Masaüstü sürümüne geç" : "📱 Mobil sürüme geç")</a></div>
+    <div class="mv-switch"><a href="@Url.Action("Set", "ViewMode", new { v = mobile ? MobileView.Desktop : MobileView.Mobile, returnUrl = here })" rel="nofollow">@Ui.Ico(mobile ? "monitor" : "mobile") @(mobile ? "Masaüstü sürümüne geç" : "Mobil sürüme geç")</a></div>
 }

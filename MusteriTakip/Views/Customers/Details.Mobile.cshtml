@@ -24,9 +24,9 @@
         <div class="mb-body">
             <h1 class="mb-h1">@c.Name</h1>
             @if (!string.IsNullOrWhiteSpace(c.Phone))
-            {<a class="mb-sub mb-link" href="tel:+@Fmt.WaPhone(c.Phone)">📞 @c.Phone</a>}
+            {<a class="mb-sub mb-link" href="tel:+@Fmt.WaPhone(c.Phone)">@Ui.Ico("phone") @c.Phone</a>}
             @if (!string.IsNullOrWhiteSpace(c.Email))
-            {<a class="mb-sub mb-link" href="mailto:@c.Email">✉ @c.Email</a>}
+            {<a class="mb-sub mb-link" href="mailto:@c.Email">@Ui.Ico("mail") @c.Email</a>}
         </div>
         <a class="mb-act edit" data-modal asp-action="Edit" asp-route-id="@c.Id" title="Müşteri bilgilerini düzenle" aria-label="Müşteri bilgilerini düzenle">✎</a>
     </div>

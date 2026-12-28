@@ -82,7 +82,7 @@ window.mtPerRange = function (p) {
     var modeBtn = $('#modeBtn'), fmMode = $('#fmMode');
     function syncModeBtn() {
         var dark = html.getAttribute('data-theme') === 'dark';
-        if (modeBtn) modeBtn.textContent = dark ? '☀️' : '🌙';
+        if (modeBtn) modeBtn.innerHTML = dark ? SUN : MOON;
         if (fmMode) { fmMode.innerHTML = dark ? SUN : MOON; fmMode.title = dark ? 'Açık görünüme geç' : 'Koyu görünüme geç'; }
     }
     function toggleMode() {
@@ -327,11 +327,13 @@ window.mtPerRange = function (p) {
         fmUser.addEventListener('click', function (e) { if (e.target.closest('form')) return; fmUser.classList.toggle('open'); });
         document.addEventListener('click', function (e) { if (!fmUser.contains(e.target)) fmUser.classList.remove('open'); });
     }
-    // Yedek durumu çipi (HTML: renderBkChip) — son yedek zamanı bu tarayıcıda tutulur
+    // Yedek durumu çipi (HTML: renderBkChip) — bu tarayıcıda ya da programda (sunucu: data-last) alınan son yedek
     var bk = $('#bkChip');
+    function lastBackup() { return Math.max(Number(store.get('mt_last_backup')) || 0, bk ? Number(bk.dataset.last) || 0 : 0); }
+    window.mtLastBackup = lastBackup;
     function renderBkChip() {
         if (!bk) return;
-        var last = Number(store.get('mt_last_backup')) || 0, age = Date.now() - last, days = Math.floor(age / 86400000), t, cls = '';
+        var last = lastBackup(), age = Date.now() - last, days = Math.floor(age / 86400000), t, cls = '';
         if (!last) { t = 'hiç alınmadı'; cls = 'bad'; }
         else if (age < 3600000) t = 'az önce';
         else if (age < 86400000) t = 'bugün';
@@ -349,9 +351,9 @@ window.mtPerRange = function (p) {
         function close() { if (!pop) return; var x = pop; pop = null; x.classList.remove('open'); setTimeout(function () { x.remove(); }, 200); }
         function open() {
             if (pop) { close(); return; }
-            var last = Number(store.get('mt_last_backup')) || 0;
+            var last = lastBackup();
             pop = document.createElement('div'); pop.className = 'bk-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Yedek onayı');
-            pop.innerHTML = '<div class="bk-pop-t">Şimdi yedek alınsın mı?</div><div class="bk-pop-s">' + (last ? 'Son yedek: ' + new Date(last).toLocaleString('tr-TR') : 'Henüz yedek alınmadı.') + '</div><div class="bk-pop-a"><button type="button" class="btn secondary" id="bkPopNo">Vazgeç</button><button type="button" class="btn" id="bkPopYes" aria-expanded="false" aria-controls="bkPopPick">Yedek al</button></div>' +
+            pop.innerHTML = '<div class="bk-pop-t">Şimdi yedek alınsın mı?</div><div class="bk-pop-s">' + (last ? 'Son yedek: ' + new Date(last).toLocaleString('tr-TR') : 'Henüz yedek alınmadı.') + '</div><div class="bk-pop-a"><button type="button" class="btn secondary" id="bkPopNo">Vazgeç</button><button type="button" class="btn" id="bkPopYes" aria-expanded="false" aria-controls="bkPopPick">Yedek Al</button></div>' +
                 // "Yedek al"a basınca aşağı doğru açılan seçim: resimli / resimsiz
                 '<div class="bk-pop-pick" id="bkPopPick" aria-hidden="true"><div class="bk-pop-pick-in">' +
                 '<button type="button" class="btn" data-bk-img="true" tabindex="-1">Resimlerle</button>' +
@@ -563,6 +565,11 @@ window.mtPerRange = function (p) {
                 .catch(function (e) { loading = null; throw e; });
             return loading;
         }
+        // Avatar rengi ve baş harfler: Helpers/Ui.cs AvColor / Initials ile aynı
+        var AV = ['#2E6F5E', '#96661A', '#3A6EA5', '#9B4F96', '#B54E34', '#437833', '#6250D6', '#B23B6B', '#237582', '#7F6334'];
+        function avColor(n) { var h = 0; n = String(n || ''); for (var k = 0; k < n.length; k++) h = (Math.imul(h, 31) + n.charCodeAt(k)) >>> 0; return AV[h % AV.length]; }
+        function initials(n) { var p = String(n || '').trim().split(' ').filter(Boolean); return ((p[0] ? p[0].charAt(0) : '?') + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toLocaleUpperCase('tr'); }
+        var RING = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 2.5h6l2 3-5 4-5-4z"/><circle cx="12" cy="15.5" r="6"/></svg>';
         function search(qs) {
             var cs = [], rs = [];
             data.customers.forEach(function (c) {
@@ -590,10 +597,10 @@ window.mtPerRange = function (p) {
                 if (it.type !== lastT) { h += '<div class="gs-h">' + (it.type === 'c' ? 'Müşteriler' : 'Siparişler') + '</div>'; lastT = it.type; }
                 if (it.type === 'c') {
                     var sub = [it.c.code ? hl(it.c.code, q) : '', it.c.phone ? hl(it.c.phone, q) : ''].filter(Boolean).join(' · ') || 'Müşteri';
-                    h += '<div class="gs-it" data-i="' + i + '"><span class="gs-ph" style="display:flex;align-items:center;justify-content:center;font-weight:700;">' + esc((it.c.name || '?').trim().charAt(0).toLocaleUpperCase('tr')) + '</span><span class="gs-t"><b>' + hl(it.c.name, q) + '</b><small>' + sub + '</small></span></div>';
+                    h += '<div class="gs-it" data-i="' + i + '"><span class="gs-ph gs-av" style="background:' + avColor(it.c.name) + '">' + esc(initials(it.c.name)) + '</span><span class="gs-t"><b>' + hl(it.c.name, q) + '</b><small>' + sub + '</small></span></div>';
                 } else {
                     var r = it.r;
-                    h += '<div class="gs-it" data-i="' + i + '">' + (r.image ? '<img src="' + esc(r.image) + '" alt="">' : '<span class="gs-ph"></span>') +
+                    h += '<div class="gs-it" data-i="' + i + '">' + (r.image ? '<img src="' + esc(r.image) + '" alt="">' : '<span class="gs-ph">' + RING + '</span>') +
                         '<span class="gs-t"><b>' + hl(r.model || '(isimsiz)', q) + (r.code ? ' · ' + hl(r.code, q) : '') + '</b><small>' + hl(it.c.name, q) + ' · ' + hl(fdate(r.date), q) + (r.price != null ? ' · ' + money(r.price) : '') + '</small></span></div>';
                 }
             });
@@ -2255,6 +2262,7 @@ window.mtPerRange = function (p) {
 
     // ================= YEDEK AL / OTOMATİK YEDEK =================
     var LS_AB = 'mt_autobackup';
+    var FOLDER = '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> ';
     function getAB() {
         var c = lsGet(LS_AB, null) || {}, chip = 0;
         try { chip = Number(localStorage.getItem('mt_last_backup')) || 0; } catch (e) { }
@@ -2344,7 +2352,8 @@ window.mtPerRange = function (p) {
         sel.value = c.mode;
         $id('abTime').value = c.time;
         $id('abTimeWrap').style.display = c.mode === 'daily' ? '' : 'none';
-        var parts = [c.last ? 'Son yedek: ' + fmtWhen(c.last) : 'Henüz yedek alınmadı'], nx = nextBackupAt(c);
+        var last = Math.max(c.last, window.mtLastBackup ? window.mtLastBackup() : 0);
+        var parts = [last ? 'Son yedek: ' + fmtWhen(last) : 'Henüz yedek alınmadı'], nx = nextBackupAt(c);
         if (nx) parts.push('Sonraki otomatik yedek: ' + (nx <= Date.now() ? 'şimdi' : fmtWhen(nx)));
         $id('abStatus').textContent = parts.join(' · ');
     }
@@ -2374,14 +2383,14 @@ window.mtPerRange = function (p) {
         btn.style.display = '';
         if (backupDir) {
             info.innerHTML = '';
-            var b = document.createElement('b'); b.textContent = '📁 ' + backupDir.name;
+            var b = document.createElement('b'); b.innerHTML = FOLDER; b.append(backupDir.name);
             info.append(b, document.createTextNode(dirNeedsPerm ? ' — yazma izni gerekiyor' : ' klasörü'));
-            btn.textContent = '📁 Başka klasör seç';
+            btn.innerHTML = FOLDER + 'Başka klasör seç';
             perm.style.display = dirNeedsPerm ? '' : 'none';
             clr.style.display = '';
         } else {
             info.textContent = 'İndirilenler klasörü';
-            btn.textContent = '📁 Klasör seç (örn. Google Drive)';
+            btn.innerHTML = FOLDER + 'Klasör seç (örn. Google Drive)';
             perm.style.display = 'none'; clr.style.display = 'none';
         }
     }
@@ -2460,11 +2469,11 @@ window.mtPerRange = function (p) {
         bmForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             if (bmForm.dataset.busy) return;   // çift tıklamada iki kez gönderilmesin
-            var send = $id('bmSend'), save = $id('bmSave'), b = e.submitter || save, label = send.textContent;
+            var send = $id('bmSend'), save = $id('bmSave'), b = e.submitter || save, label = send.innerHTML;
             var url = b.getAttribute('formaction') || bmForm.getAttribute('action');
             var fd = new FormData(bmForm);
             bmForm.dataset.busy = '1'; send.disabled = true; save.disabled = true;
-            if (b === send) send.textContent = '✉ Gönderiliyor…';
+            if (b === send) send.textContent = 'Gönderiliyor…';
             try {
                 var res = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
                 var ct = res.headers.get('content-type') || '';
@@ -2476,7 +2485,7 @@ window.mtPerRange = function (p) {
             } catch (err) {
                 bmFlash(false, 'İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.');
             } finally {
-                delete bmForm.dataset.busy; send.disabled = false; save.disabled = false; send.textContent = label;
+                delete bmForm.dataset.busy; send.disabled = false; save.disabled = false; send.innerHTML = label;
             }
         });
     }
