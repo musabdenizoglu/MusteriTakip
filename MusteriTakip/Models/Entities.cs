@@ -218,6 +218,12 @@ public class OrderRecord : ISoftDelete
     [MaxLength(32)]
     public string? ShareToken { get; set; }
     public DateTime? ShareCreatedAt { get; set; }
+    /// <summary>Seçilen geçerlilik süresi (gün); boşsa süresiz. "Yeni link" aynı süreyi baştan başlatır.</summary>
+    public int? ShareDays { get; set; }
+    /// <summary>Linkin biteceği an (UTC); boşsa süresiz.</summary>
+    public DateTime? ShareExpiresAt { get; set; }
+    /// <summary>Link var ama süresi dolmuş.</summary>
+    public bool ShareExpired => ShareToken != null && ShareExpiresAt is { } e && e <= DateTime.UtcNow;
     /// <summary>Linkte fiyat görünsün.</summary>
     public bool SharePrice { get; set; }
     /// <summary>Linkte dosyalar indirilebilsin (önizleme her zaman açık).</summary>

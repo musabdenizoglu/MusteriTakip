@@ -72,6 +72,12 @@
         if (t.matches && t.matches('[data-of-opt]') && (body = bodyOf(t))) {
             var fd = new FormData(); fd.append('on', t.checked ? 'true' : 'false');
             post(body, t.getAttribute('data-of-opt'), fd);
+            return;
+        }
+        // Özel linkin geçerlilik süresi
+        if (t.matches && t.matches('[data-of-life]') && (body = bodyOf(t))) {
+            var fl = new FormData(); fl.append('days', t.value);
+            post(body, t.getAttribute('data-of-life'), fl);
         }
     });
 

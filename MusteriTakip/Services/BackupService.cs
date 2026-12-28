@@ -304,6 +304,7 @@ public class BackupService
                 && !_pendingTokens.Contains(tok))
             {
                 rec.ShareToken = tok; rec.ShareCreatedAt = FromMs(Dec(sh, "createdAt")) ?? DateTime.UtcNow;
+                rec.ShareDays = (int?)Dec(sh, "days"); rec.ShareExpiresAt = FromMs(Dec(sh, "expiresAt"));
                 _pendingTokens.Add(tok);
             }
         }
@@ -622,7 +623,7 @@ public class BackupService
         // Sipariş dosyalarının yalnız bilgileri (içerik App_Data/SiparisDosyalari/{rid}/ altında) ve özel link
         ["rid"] = r.Files.Count > 0 ? r.Id : null,
         ["files"] = r.Files.Count > 0 ? r.Files.Select(f => new { name = f.FileName, stored = f.StoredName, size = f.Size, at = Ms(f.CreatedAt), seen = f.CustomerSeenAt is { } fs ? Ms(fs) : (long?)null }).ToList() : null,
-        ["share"] = r.ShareToken != null ? new { token = r.ShareToken, price = r.SharePrice, download = r.ShareDownload, createdAt = r.ShareCreatedAt is { } sc ? Ms(sc) : (long?)null } : null,
+        ["share"] = r.ShareToken != null ? new { token = r.ShareToken, price = r.SharePrice, download = r.ShareDownload, createdAt = r.ShareCreatedAt is { } sc ? Ms(sc) : (long?)null, days = r.ShareDays, expiresAt = r.ShareExpiresAt is { } se ? Ms(se) : (long?)null } : null,
         ["archDevir"] = r.ArchDevirYear,
         ["createdAt"] = Ms(r.CreatedAt),
         ["editedAt"] = r.EditedAt is { } ed ? Ms(ed) : null,

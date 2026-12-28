@@ -69,7 +69,7 @@
 
 <div class="of-share">
     <div class="of-shead"><b>🔗 Siparişe özel link</b>@if (Model.ShareUrl != null)
-        {<span class="of-st">Açık</span>}</div>
+        {<span class="of-st@(r.ShareExpired ? " bad" : "")">@(r.ShareExpired ? "Süresi doldu" : "Açık")</span>}</div>
     @if (Model.ShareUrl == null)
     {
         <p class="of-hint">Müşteri şifre girmeden yalnız bu siparişi görebileceği bir link. Link tahmin edilemez; istediğiniz an kapatabilir ya da yenileyebilirsiniz.</p>
@@ -81,6 +81,20 @@
             <input type="text" readonly value="@Model.ShareUrl" data-of-url aria-label="Sipariş linki">
             <button type="button" class="btn secondary sm" data-of-copy>Kopyala</button>
             <a class="btn secondary sm" href="https://wa.me/@phone?text=@Uri.EscapeDataString(waText)" target="_blank" rel="noopener" data-of-wa="@Url.Action("ShareWa", "Orders", new { id = r.Id })">WhatsApp</a>
+        </div>
+        <div class="of-life">
+            <label for="ofLife">Geçerlilik süresi</label>
+            <select id="ofLife" data-of-life="@Url.Action("ShareLife", "Orders", new { id = r.Id })">
+                @if (r.ShareExpired)
+                {<option value="" selected disabled>Süre seçin…</option>}
+                <option value="0" selected="@(r.ShareExpiresAt == null)">Süresiz</option>
+                @foreach (var d in OrderFileService.ShareDayOptions)
+                {<option value="@d" selected="@(!r.ShareExpired && r.ShareDays == d)">@d gün</option>}
+            </select>
+            @if (r.ShareExpired)
+            {<span class="of-meta">@L(r.ShareExpiresAt) tarihinde doldu; süre seçerseniz aynı link yeniden açılır.</span>}
+            else if (r.ShareExpiresAt != null)
+            {<span class="of-meta">Bitiş: @L(r.ShareExpiresAt)</span>}
         </div>
         <div class="of-shopt">
             <label class="ca-chk"><input type="checkbox" class="sw-in" role="switch" data-of-opt="@Url.Action("ShareOpt", "Orders", new { id = r.Id, key = "price" })" @(r.SharePrice ? "checked" : null)><i class="sw-ui" aria-hidden="true"></i><span>Linkte fiyat görünsün</span></label>

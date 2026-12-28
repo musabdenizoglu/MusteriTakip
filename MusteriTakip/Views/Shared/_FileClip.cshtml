@@ -5,7 +5,7 @@
     // özel link açıksa sol üstte yeşil nokta
     var n = Model.Files.Count;
     var has3d = Model.Files.Any(f => f.Is3D);
-    var share = Model.ShareToken != null;
+    var share = Model.ShareToken != null && !Model.ShareExpired;
     var ext = !string.IsNullOrEmpty(Model.DownloadUrl);
     var title = (n > 0 ? n + " dosya" + (has3d ? " (3B dosya var)" : "") : "Dosya ekle") + (ext ? " · harici link var" : "") + (share ? " · özel link açık" : "");
 }

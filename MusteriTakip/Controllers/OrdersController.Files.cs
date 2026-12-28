@@ -137,6 +137,7 @@ public partial class OrdersController
         if (r.ShareToken != null && !renew) return Body(r);
         r.ShareToken = OrderFileService.NewToken();
         r.ShareCreatedAt = DateTime.UtcNow;
+        r.ShareExpiresAt = r.ShareDays is { } d ? r.ShareCreatedAt.Value.AddDays(d) : null;   // yenilenince aynı süre baştan başlar
         r.ShareViews = 0;
         r.ShareLastView = null;
         _act.Add(ActivityCat.Account, (renew ? "Sipariş linki yenilendi (eski link geçersiz)" : "Siparişe özel link oluşturuldu") + " → " + RecTxt(r), r.CustomerId);
@@ -152,6 +153,8 @@ public partial class OrdersController
         if (r == null) return NotFound();
         if (r.ShareToken == null) return Body(r);
         r.ShareToken = null;
+        r.ShareDays = null;
+        r.ShareExpiresAt = null;
         _act.Add(ActivityCat.Account, "Sipariş linki kapatıldı → " + RecTxt(r), r.CustomerId);
         await _db.SaveChangesAsync();
         return Body(r, "Link kapatıldı.");
@@ -170,6 +173,22 @@ public partial class OrdersController
         _act.Add(ActivityCat.Account, txt + " → " + RecTxt(r), r.CustomerId);
         await _db.SaveChangesAsync();
         return Body(r);
+    }
+
+    // POST /Orders/ShareLife/5 (days=0: süresiz, 1/3/7/30: şu andan itibaren gün) — link adresi değişmez
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ShareLife(int id, int days)
+    {
+        if (days != 0 && !OrderFileService.ShareDayOptions.Contains(days)) return BadRequest();
+        var r = await LoadForFilesAsync(id);
+        if (r == null) return NotFound();
+        if (r.ShareToken == null) return Body(r, "Link kapalı. Önce link oluşturun.", true);
+        r.ShareDays = days == 0 ? null : days;
+        r.ShareExpiresAt = days == 0 ? null : DateTime.UtcNow.AddDays(days);
+        var txt = days == 0 ? "süresiz" : days + " gün";
+        _act.Add(ActivityCat.Account, $"Sipariş linkinin süresi ayarlandı: {txt} → {RecTxt(r)}", r.CustomerId);
+        await _db.SaveChangesAsync();
+        return Body(r, days == 0 ? "Link süresiz yapıldı." : $"Link {txt} geçerli olacak.");
     }
 
     // POST /Orders/ShareWa/5 — WhatsApp ile paylaşıldı kaydı (pencereyi tarayıcı açar)

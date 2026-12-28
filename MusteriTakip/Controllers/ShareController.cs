@@ -44,12 +44,12 @@ public class ShareController : Controller
     private static string RecTxt(OrderRecord r) => string.Join(" · ", new[] { r.Code, r.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
     private const string Who = "Sipariş linki";
 
-    /// <summary>Anahtarı geçerli (açık, silinmemiş) siparişi müşterisi ve dosyalarıyla yükler.</summary>
+    /// <summary>Anahtarı geçerli (açık, süresi dolmamış, silinmemiş) siparişi müşterisi ve dosyalarıyla yükler.</summary>
     private async Task<(OrderRecord r, Customer c)?> FindAsync(string token)
     {
         if (string.IsNullOrEmpty(token) || token.Length > 32) return null;
         var r = await _db.OrderRecords.Include(x => x.Files).FirstOrDefaultAsync(x => x.ShareToken == token && !x.IsDebt);
-        if (r == null) return null;
+        if (r == null || r.ShareExpired) return null;
         // Bakiye limiti hesabı için müşterinin tüm kayıtları gerekir (silinmiş müşteride null döner)
         var c = await _ledger.LoadCustomerAsync(r.CustomerId);
         return c == null ? null : (r, c);
@@ -74,7 +74,7 @@ public class ShareController : Controller
     [HttpGet("s/{token}")]
     public async Task<IActionResult> Index(string token)
     {
-        if (await FindAsync(token) is not { } hit) return await InvalidAsync("Geçersiz sipariş linki açılmaya çalışıldı");
+        if (await FindAsync(token) is not { } hit) return await InvalidAsync("Geçersiz / süresi dolmuş sipariş linki açılmaya çalışıldı");
         var (r, c) = hit;
         if (FirstViewIn10Min("v:" + Ip + ":" + token))
         {
@@ -96,7 +96,7 @@ public class ShareController : Controller
     [HttpGet("s/{token}/f/{fileId:int}")]
     public async Task<IActionResult> File(string token, int fileId)
     {
-        if (await FindAsync(token) is not { } hit) return await InvalidAsync("Geçersiz sipariş linkinden dosya indirilmek istendi");
+        if (await FindAsync(token) is not { } hit) return await InvalidAsync("Geçersiz / süresi dolmuş sipariş linkinden dosya indirilmek istendi");
         var (r, c) = hit;
         var f = r.Files.FirstOrDefault(x => x.Id == fileId);
         if (f == null) return NotFound();

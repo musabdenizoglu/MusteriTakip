@@ -152,6 +152,9 @@ public class OrderFileService
         return res;
     }
 
+    /// <summary>Siparişe özel link için seçilebilen süreler (gün); bunların dışında "Süresiz" vardır.</summary>
+    public static readonly int[] ShareDayOptions = { 1, 3, 7, 30 };
+
     /// <summary>Siparişe özel link anahtarı: 16 rastgele bayt, base64url (22 karakter).</summary>
     public static string NewToken() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(16)).TrimEnd('=').Replace('+', '-').Replace('/', '_');

@@ -4446,6 +4446,10 @@ html body #custAccModal .ca-meter.over .ca-mtop b{color:var(--danger, #B42318);}
 .of-share{margin-top:18px; padding-top:14px; border-top:1px solid var(--line);}
 .of-shead{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
 .of-st{display:inline-block; padding:2px 9px; border-radius:10px; font-size:.75rem; font-weight:700; background:rgba(34,160,107,.15); color:#1a8a5a;}
+.of-st.bad{background:rgba(192,57,43,.14); color:#c0392b;}
+.of-life{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; font-size:.88rem;}
+.of-life label{margin:0;}
+.of-life select{width:auto; min-width:120px; height:34px; margin:0; padding:4px 10px; font-size:.84rem;}
 .of-shrow{display:flex; gap:6px; align-items:center;}
 .of-shrow input{flex:1; min-width:0; height:34px !important; min-height:0 !important; margin:0 !important; padding:4px 10px !important; font-size:.82rem; box-sizing:border-box;}
 .of-share .of-shrow input[readonly]{font-family:ui-monospace, Consolas, monospace;}

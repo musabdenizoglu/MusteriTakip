@@ -198,6 +198,9 @@ BEGIN
         ShareLastView datetime2 NULL;
     EXEC('CREATE UNIQUE INDEX IX_OrderRecords_ShareToken ON OrderRecords(ShareToken) WHERE ShareToken IS NOT NULL');
 END
+-- Siparişe özel linkin geçerlilik süresi (boş = süresiz)
+IF COL_LENGTH('OrderRecords', 'ShareExpiresAt') IS NULL
+    ALTER TABLE OrderRecords ADD ShareDays int NULL, ShareExpiresAt datetime2 NULL;
 -- Altın kârı: siparişte satış milyemi (gerçek milyem + fire payı), Ayarlar'da fire payı
 IF COL_LENGTH('OrderRecords', 'AltinSatisMilyem') IS NULL
     ALTER TABLE OrderRecords ADD AltinSatisMilyem decimal(18,0) NULL;
