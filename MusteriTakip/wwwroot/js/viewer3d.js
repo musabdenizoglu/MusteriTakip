@@ -8,7 +8,7 @@
     'use strict';
     if (window.Viewer3D) return;
     var me = document.currentScript, base = me.src.replace(/[^/]*$/, ''), admin = me.hasAttribute('data-admin');
-    var V = '2';   // viewer3d-scene.js ya da viewer3d-worker.js değişince artırın (tarayıcı eski kopyayı kullanmasın)
+    var V = '3';   // viewer3d-scene.js ya da viewer3d-worker.js değişince artırın (tarayıcı eski kopyayı kullanmasın)
 
     var METALS = [['Sarı altın', '#FBEBC4', '#E3B968', '#A87C35'], ['Beyaz altın / gümüş', '#FFFFFF', '#CFCFD2', '#8E8F94'], ['Rose altın', '#FBE1D5', '#E0A48B', '#A66A54'], ['Mum (döküm)', '#A9C8E4', '#6C9DCB', '#4A78A3']];
     var MSG = {

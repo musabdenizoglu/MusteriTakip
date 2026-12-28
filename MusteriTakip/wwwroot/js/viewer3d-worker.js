@@ -1,6 +1,6 @@
 /* 3B önizleme — arka plan işçisi (Web Worker): sayfa donmadan dosyayı okur ve çizime hazırlar.
    Girdi : { buf: ArrayBuffer, obj: bool }
-   Çıktı : { ok, pos, nor, idx, smp, hull, vox, rH, h, tris, size } ya da { ok:false }
+   Çıktı : { ok, pos, nor, idx, smp, hull, rH, h, tris, size } ya da { ok:false }
    Model ortalanır, yarıçapı 1 olacak şekilde ölçeklenir. STL'de Z yukarıdır; OBJ olduğu gibi alınır (Y yukarı). */
 'use strict';
 
@@ -9,7 +9,7 @@ self.onmessage = function (e) {
     try { out = build(e.data.obj ? parseOBJ(new Uint8Array(e.data.buf)) : parseSTL(e.data.buf), !e.data.obj); }
     catch (err) { out = null; }
     if (!out) { self.postMessage({ ok: false }); return; }
-    self.postMessage(out, [out.pos.buffer, out.nor.buffer, out.idx.buffer, out.smp.buffer, out.hull.buffer, out.vox.buffer]);
+    self.postMessage(out, [out.pos.buffer, out.nor.buffer, out.idx.buffer, out.smp.buffer, out.hull.buffer]);
 };
 
 // ---------------- Büyüyen dizi ----------------
@@ -205,18 +205,6 @@ function build(src, zUp) {
         var a0 = idx[j * 3] * 3, a1 = idx[j * 3 + 1] * 3, a2 = idx[j * 3 + 2] * 3;
         for (c = 0; c < 3; c++) smp[i * 3 + c] = ps[a0 + c] * wa + ps[a1 + c] * wb + ps[a2 + c] * wc;
     }
-    // Doluluk haritası (64³): girinti ve dip köşelerdeki yumuşak koyuluk bundan hesaplanır
-    var G = 64, vox = new Uint8Array(G * G * G), gs = G / 2.2;
-    for (i = 0; i < N; i++) {
-        var v0 = idx[i * 3] * 3, v1 = idx[i * 3 + 1] * 3, v2 = idx[i * 3 + 2] * 3, me = 0;
-        var o0 = [ps[v0], ps[v0 + 1], ps[v0 + 2]], d1 = [ps[v1] - o0[0], ps[v1 + 1] - o0[1], ps[v1 + 2] - o0[2]], d2 = [ps[v2] - o0[0], ps[v2 + 1] - o0[1], ps[v2 + 2] - o0[2]];
-        me = Math.max(Math.hypot(d1[0], d1[1], d1[2]), Math.hypot(d2[0], d2[1], d2[2]), Math.hypot(d1[0] - d2[0], d1[1] - d2[1], d1[2] - d2[2]));
-        var st = Math.min(200, Math.ceil(me * gs / 0.7));
-        for (var ia = 0; ia <= st; ia++) for (var ib = 0; ib <= st - ia; ib++) {
-            var fa = ia / st, fb = ib / st;
-            vox[(((o0[2] + d1[2] * fa + d2[2] * fb + 1.1) * gs) | 0) * G * G + (((o0[1] + d1[1] * fa + d2[1] * fb + 1.1) * gs) | 0) * G + (((o0[0] + d1[0] * fa + d2[0] * fb + 1.1) * gs) | 0)] = 255;
-        }
-    }
     // Uç noktalar: model çevrilince en alt nokta (gölgenin yeri) bunlardan bulunur
     var H = 64, hull = new Float32Array(H * 3);
     for (i = 0; i < H; i++) {
@@ -224,5 +212,5 @@ function build(src, zUp) {
         for (j = 0; j < M; j++) { var dt = ps[j * 3] * dx + ps[j * 3 + 1] * yy + ps[j * 3 + 2] * dz; if (dt > best) { best = dt; bi = j; } }
         hull[i * 3] = ps[bi * 3]; hull[i * 3 + 1] = ps[bi * 3 + 1]; hull[i * 3 + 2] = ps[bi * 3 + 2];
     }
-    return { ok: true, pos: ps, nor: ni, idx: idx, smp: smp, hull: hull, vox: vox, rH: Math.sqrt(rH), h: hh, tris: N, size: size };
+    return { ok: true, pos: ps, nor: ni, idx: idx, smp: smp, hull: hull, rH: Math.sqrt(rH), h: hh, tris: N, size: size };
 }

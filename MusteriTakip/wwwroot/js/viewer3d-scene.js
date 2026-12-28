@@ -5,9 +5,9 @@ import * as T from '../lib/three/three-0.188.0.min.js';
 
 // Metaller: renk, metal oranı, pürüzlülük, ortam ışığı
 const METALS = [
-    { c: '#F9D998', m: 1, r: 0.15, e: 1.0 },     // Sarı altın
-    { c: '#EDECEB', m: 1, r: 0.15, e: 0.87 },   // Beyaz altın / gümüş
-    { c: '#F4CBB8', m: 1, r: 0.15, e: 1.0 },     // Rose altın
+    { c: '#F9D998', m: 1, r: 0.09, e: 1.0 },     // Sarı altın
+    { c: '#EDECEB', m: 1, r: 0.085, e: 0.9 },   // Beyaz altın / gümüş
+    { c: '#F4CBB8', m: 1, r: 0.09, e: 1.0 },     // Rose altın
     { c: '#7FA9CF', m: 0, r: 0.66, e: 0.92 }    // Mum (döküm)
 ];
 const FOV = 28, TAN = Math.tan(FOV * Math.PI / 360), Z_MIN = 0.75, Z_MAX = 16, IDLE = 4000, YAW0 = -0.62;
@@ -26,41 +26,84 @@ float box(vec3 d, vec3 c, vec2 h, float s){
 void main(){
   vec3 d = normalize(vD);
   float up = smoothstep(-.9, .9, d.y);
-  vec3 c = mix(vec3(.27,.255,.24), vec3(.56,.565,.575), up);
-  c += vec3(1.,.985,.96) * 1.5 * box(d, vec3(.1,1.,.35), vec2(1.0,.7), .5);
-  c += vec3(1.,.98,.95) * 1.65 * box(d, vec3(-1.,.35,.55), vec2(.4,.95), .26);
-  c += vec3(.95,.975,1.) * 1.15 * box(d, vec3(1.,.25,.4), vec2(.28,.9), .22);
-  c += vec3(1.) * 1.0 * box(d, vec3(.15,.4,-1.), vec2(1.1,.3), .28);
-  c += vec3(1.,.98,.95) * .22 * box(d, vec3(.25,.1,1.), vec2(.5,.5), .5);
-  c *= 1. - .42 * box(d, vec3(-.35,-.05,1.), vec2(.14,1.2), .16);
-  c *= 1. - .38 * box(d, vec3(.62,-.1,1.), vec2(.12,1.2), .16);
+  vec3 c = mix(vec3(.285,.27,.25), vec3(.5,.495,.495), up);
+  c += vec3(1.,.985,.96) * 1.7 * box(d, vec3(.1,1.,.35), vec2(.95,.6), .22);
+  c += vec3(1.,.98,.95) * (1.45 + .75 * d.y) * box(d, vec3(-1.,.35,.55), vec2(.36,.95), .1);
+  c += vec3(.95,.975,1.) * (1.1 + .6 * d.y) * box(d, vec3(1.,.25,.4), vec2(.24,.9), .09);
+  c += vec3(1.) * 1.1 * box(d, vec3(.15,.4,-1.), vec2(1.1,.3), .16);
+  c += vec3(1.,.98,.95) * .34 * box(d, vec3(.2,.15,1.), vec2(.55,.4), .3);
+  c *= 1. - .5 * box(d, vec3(-.35,-.05,1.), vec2(.12,1.2), .1);
+  c *= 1. - .45 * box(d, vec3(.62,-.1,1.), vec2(.1,1.2), .1);
   gl_FragColor = vec4(c, 1.);
 }`;
 function studio(renderer) {
     const sc = new T.Scene(), g = new T.SphereGeometry(5, 48, 32);
     const m = new T.ShaderMaterial({ side: T.BackSide, toneMapped: false, fragmentShader: STUDIO, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}' });
     sc.add(new T.Mesh(g, m));
-    const p = new T.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.012, 0.1, 20);
+    const p = new T.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.006, 0.1, 20, { size: 512 });
     p.dispose(); g.dispose(); m.dispose();
     return rt;
 }
 
-// ---------------- Girinti koyuluğu: doluluk haritasında yüzeyden dışarı ve yansıma yönünde birkaç adım bakılır ----------------
-function addCavity(mat, tex) {
+// ---------------- Parçaların birbirine gölgesi ----------------
+// Model açılırken bir kez hesaplanır: her noktanın hangi yönlere açık olduğu 96 yönden bakılarak bulunur ve dokuya yazılır
+// (a = açıklık, rgb = açık yönlerin ortalaması). Çizimde yansıma yönü kapalıysa stüdyo yerine metalin kendi koyu tonu görünür.
+const BW = 2048, BN = 96, BD = 1024;
+function addOcclusion(mat, tex) {
     mat.onBeforeCompile = s => {
-        s.uniforms.tVox = { value: tex };
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP, vON, vOV;')
-            .replace('#include <project_vertex>', '#include <project_vertex>\nvOP = position; vON = normal; vOV = (cameraPosition - (modelMatrix * vec4(position, 1.)).xyz) * mat3(modelMatrix);');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-            precision highp sampler3D; uniform sampler3D tVox; varying vec3 vOP, vON, vOV;
-            float vx(vec3 p, float l){ return textureLod(tVox, (p + 1.1) / 2.2, l).r; }`)
+        s.uniforms.tOcc = { value: tex };
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nprecision highp sampler2D; uniform sampler2D tOcc; varying vec4 vOc; varying vec3 vON, vOV;')
+            .replace('#include <project_vertex>', `#include <project_vertex>
+                vOc = texelFetch(tOcc, ivec2(gl_VertexID % ${BW}, gl_VertexID / ${BW}), 0); vON = normal;
+                vOV = (cameraPosition - (modelMatrix * vec4(position, 1.)).xyz) * mat3(modelMatrix);`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vOc; varying vec3 vON, vOV;')
             .replace('#include <aomap_fragment>', `
-            vec3 oN = normalize(vON), oV = normalize(vOV); if (dot(oN, oV) < 0.) oN = -oN; vec3 oR = reflect(-oV, oN), oP = vOP + oN * .05;
-            float oc = vx(oP + oN * .03, .6) * .55 + vx(oP + oN * .1, 1.6) * .8 + vx(oP + oN * .24, 2.6) * .9;
-            float os = vx(oP + oR * .08, .8) * .4 + vx(oP + oR * .2, 1.8) * .6 + vx(oP + oR * .4, 2.6) * .6;
-            float aD = exp(-1.3 * oc), aS = exp(-1.1 * (oc * .6 + os));
-            reflectedLight.indirectDiffuse *= mix(vec3(.35), vec3(1.), aD);
-            reflectedLight.indirectSpecular *= mix(diffuseColor.rgb * .42, vec3(1.), aS);`);
+            vec3 oN = normalize(vON), oV = normalize(vOV); float back = step(dot(oN, oV), 0.); oN *= 1. - 2. * back;
+            float aD = mix(clamp(vOc.a, 0., 1.), .6, back);
+            float aS = mix(clamp(vOc.a + 2.4 * dot(vOc.rgb - vOc.a * oN * .5, reflect(-oV, oN)), 0., 1.), .6, back);
+            aS = smoothstep(-.05, .95, aS);
+            reflectedLight.indirectDiffuse *= mix(vec3(.3), vec3(1.), aD);
+            reflectedLight.indirectSpecular *= mix(diffuseColor.rgb * vec3(.58, .58, .62), vec3(1.), aS * mix(.75, 1., aD));`);
+    };
+}
+function occlusion(renderer, geo) {
+    const n = geo.attributes.position.count, h = Math.ceil(n / BW);
+    const opt = { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter };
+    const rt = new T.WebGLRenderTarget(BW, h, { ...opt, depthBuffer: false }), dep = new T.WebGLRenderTarget(BD, BD, opt);
+    const dm = new T.ShaderMaterial({ side: T.DoubleSide, toneMapped: false, vertexShader: 'varying float vZ; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); vZ = gl_Position.z; }', fragmentShader: 'varying float vZ; void main(){ gl_FragColor = vec4(vZ, 0., 0., 1.); }' });
+    const vm = new T.ShaderMaterial({
+        depthTest: false, depthWrite: false, transparent: true, toneMapped: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor,
+        uniforms: { tD: { value: dep.texture }, uM: { value: null }, uL: { value: new T.Vector3() } },
+        vertexShader: `precision highp sampler2D; uniform sampler2D tD; uniform mat4 uM; uniform vec3 uL; varying vec4 vC;
+            void main(){ vec2 t = (vec2(float(gl_VertexID % ${BW}), float(gl_VertexID / ${BW})) + .5) / vec2(${BW}., ${h}.);
+              gl_Position = vec4(t * 2. - 1., 0., 1.); gl_PointSize = 1.; vC = vec4(0.);
+              vec3 N = normalize(normal); if (dot(N, uL) > 0.) { vec3 p = (uM * vec4(position + N * .012, 1.)).xyz; vec2 u = p.xy * .5 + .5; float e = 1. / ${BD}., v = 0.;
+                for (int i = 0; i < 4; i++) v += step(p.z - .008, texture2D(tD, u + vec2(i % 2 == 0 ? -e : e, i < 2 ? -e : e)).r);
+                vC = vec4(uL, 1.) * v * .25 * ${(2 / BN).toFixed(6)}; } }`,
+        fragmentShader: 'varying vec4 vC; void main(){ gl_FragColor = vC; }'
+    });
+    const ds = new T.Scene(), me = new T.Mesh(geo, dm), pg = new T.BufferGeometry(), vs = new T.Scene(), oc = new T.OrthographicCamera(-1.03, 1.03, 1.03, -1.03, 0, 4);
+    pg.setAttribute('position', geo.attributes.position); pg.setAttribute('normal', geo.attributes.normal);
+    const pt = new T.Points(pg, vm); me.frustumCulled = pt.frustumCulled = false; ds.add(me); vs.add(pt);
+    const M = oc.projectionMatrix.clone(), L = vm.uniforms.uL.value; vm.uniforms.uM.value = M;
+    let k = 0;
+    return {
+        rt, done: () => k >= BN,
+        step(m) {
+            const ac = renderer.autoClear, col = renderer.getClearColor(new T.Color()), al = renderer.getClearAlpha(); renderer.autoClear = false;
+            if (!k) { renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); }
+            for (; m-- && k < BN; k++) {
+                // Yönler karşılıklı çiftlerdir: her nokta için yarısı hep yüzeyin üst tarafında kalır
+                const i = k >> 1, y = 1 - (i + 0.5) / (BN / 2), r = Math.sqrt(1 - y * y), a = i * 2.399963, g = k & 1 ? -1 : 1;
+                L.set(Math.cos(a) * r * g, y * g, Math.sin(a) * r * g);
+                oc.position.copy(L).multiplyScalar(2); oc.up.set(0, Math.abs(L.y) > 0.9 ? 0 : 1, Math.abs(L.y) > 0.9 ? 1 : 0); oc.lookAt(0, 0, 0); oc.updateMatrixWorld();
+                M.multiplyMatrices(oc.projectionMatrix, oc.matrixWorldInverse);
+                renderer.setRenderTarget(dep); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(ds, oc);
+                renderer.setRenderTarget(rt); renderer.render(vs, oc);
+            }
+            renderer.setRenderTarget(null); renderer.setClearColor(col, al); renderer.autoClear = ac;
+        },
+        end() { dep.dispose(); dm.dispose(); vm.dispose(); pg.dispose(); }
     };
 }
 
@@ -74,7 +117,7 @@ export function create(o) {
     let env = studio(renderer); scene.environment = env.texture; scene.add(group);
 
     // ---------------- Durum ----------------
-    let mesh = null, geo = null, mat = null, vox = null, smp = null, hull = null, prof = [];
+    let mesh = null, geo = null, mat = null, occ = null, smp = null, hull = null, prof = [];
     let W = 1, H = 1, ins = { t: 0, r: 0, b: 0, l: 0 }, cxp = 0, cyp = 0, dist = 5, pitch = 0.3;
     const q = new T.Quaternion(), q0 = new T.Quaternion(), off = new T.Vector3();       // modelin duruşu ve ekran merkezine göre yeri
     let zoom = 1, zGoal = 1, zAt = null;                                               // yakınlaştırma (hedefe yumuşakça gider)
@@ -209,6 +252,31 @@ export function create(o) {
         renderer.render(scene, cam);
     }
 
+    // Durunca: aynı görüntü 16 kez piksel altı kaymalarla çizilip ortalanır; kenarlar ve ince parıltılar pürüzsüzleşir
+    const SN = 16; let sup = null, supK = SN;
+    const qScene = new T.Scene(), qCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), QV = 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }';
+    const addM = new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor,
+        uniforms: { t: { value: null } }, vertexShader: QV, fragmentShader: `uniform sampler2D t; void main(){ gl_FragColor = texelFetch(t, ivec2(gl_FragCoord.xy), 0) * ${(1 / SN).toFixed(6)}; }` });
+    const outM = new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, blending: T.NoBlending,
+        uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: QV, fragmentShader: 'uniform sampler2D t; uniform float k; void main(){ gl_FragColor = texelFetch(t, ivec2(gl_FragCoord.xy), 0) * k; }' });
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), addM); quad.frustumCulled = false; qScene.add(quad);
+    function refine() {
+        const w = cv.width, h = cv.height;
+        if (!sup || sup.w !== w || sup.h !== h) {
+            if (sup) { sup.t.dispose(); sup.rt.dispose(); }
+            sup = { w, h, t: new T.FramebufferTexture(w, h), rt: new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }) };
+            addM.uniforms.t.value = sup.t; outM.uniforms.t.value = sup.rt.texture;
+        }
+        const jx = (supK * 0.754877) % 1 - 0.5, jy = (supK * 0.569840) % 1 - 0.5;
+        cam.setViewOffset(W, H, W / 2 - cxp + jx / applied, H / 2 - cyp + jy / applied, W, H);
+        renderer.render(scene, cam); renderer.copyFramebufferToTexture(sup.t);
+        cam.setViewOffset(W, H, W / 2 - cxp, H / 2 - cyp, W, H);
+        renderer.setRenderTarget(sup.rt); if (!supK) renderer.clear();
+        const ac = renderer.autoClear; renderer.autoClear = false; quad.material = addM; renderer.render(qScene, qCam); renderer.autoClear = ac;
+        renderer.setRenderTarget(null); supK++; outM.uniforms.k.value = SN / supK; quad.material = outM; renderer.render(qScene, qCam);
+    }
+    function refineLoop() { raf = 0; if (dead || lost || hidden || !mesh) return; refine(); if (supK < SN) raf = requestAnimationFrame(refineLoop); }
+
     function frame(now) {
         raf = 0; if (dead || lost || hidden || !mesh) return;
         const raw = last ? now - last : 16, dt = Math.min(raw, 50) / 1000; if (last) measure(raw); last = now;
@@ -241,9 +309,11 @@ export function create(o) {
         if (ptrs.size && moved) { live = true; moved = false; }
         draw(!live && !ptrs.size);
         if (live) raf = requestAnimationFrame(frame);
-        else { last = 0; dts.length = 0; if (!reduce && !ptrs.size) { clearTimeout(timer); timer = setTimeout(kick, Math.max(0, autoAt - performance.now()) + 5); } }
+        else {
+            last = 0; dts.length = 0; if (!ptrs.size) { supK = 0; raf = requestAnimationFrame(refineLoop); }
+            if (!reduce && !ptrs.size) { clearTimeout(timer); timer = setTimeout(kick, Math.max(0, autoAt - performance.now()) + 5); } }
     }
-    function kick() { if (!raf && !dead && !hidden && mesh) raf = requestAnimationFrame(frame); }
+    function kick() { if (raf && supK < SN) { cancelAnimationFrame(raf); raf = 0; } supK = SN; if (!raf && !dead && !hidden && mesh) raf = requestAnimationFrame(frame); }
     function touch() { autoAt = performance.now() + IDLE; auto = 0; anim = null; }
 
     // ---------------- Fare / dokunma ----------------
@@ -323,7 +393,9 @@ export function create(o) {
     L(document, 'visibilitychange', () => { hidden = document.hidden; if (hidden) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); } else { last = 0; kick(); } });
     // Tarayıcı ekran kartı bağlamını geri alırsa beklenir; geri gelmezse kullanıcıya söylenir
     L(cv, 'webglcontextlost', e => { e.preventDefault(); lost = true; clearTimeout(lostT); lostT = setTimeout(() => { if (!dead && lost && o.onLost) o.onLost(); }, 6000); });
-    L(cv, 'webglcontextrestored', () => { clearTimeout(lostT); env = studio(renderer); scene.environment = env.texture; lost = false; shadowDirty = true; kick(); });
+    L(cv, 'webglcontextrestored', () => { clearTimeout(lostT); env = studio(renderer); scene.environment = env.texture; lost = false; shadowDirty = true;
+        if (mat) { const oc = occlusion(renderer, geo), old = occ; oc.step(BN); oc.end(); occ = oc.rt; addOcclusion(mat, occ.texture); mat.needsUpdate = true; if (old) old.dispose(); }
+        kick(); });
 
     const val = i => ({ c: new T.Color(METALS[i].c), m: METALS[i].m, r: METALS[i].r, e: METALS[i].e });
     function setMetal(i) {
@@ -344,9 +416,10 @@ export function create(o) {
             geo.setIndex(new T.BufferAttribute(d.idx, 1));
             const v = val(metal);
             mat = new T.MeshPhysicalMaterial({ color: v.c, metalness: v.m, roughness: v.r, envMapIntensity: v.e, side: T.DoubleSide });
-            vox = new T.Data3DTexture(d.vox, 64, 64, 64); vox.format = T.RedFormat; vox.unpackAlignment = 1;
-            vox.minFilter = T.LinearMipmapLinearFilter; vox.magFilter = T.LinearFilter; vox.generateMipmaps = true; vox.needsUpdate = true;
-            addCavity(mat, vox);
+            // Sayfa donmasın diye birkaç kareye bölünür
+            const oc = occlusion(renderer, geo); occ = oc.rt;
+            while (!oc.done()) { oc.step(8); await new Promise(ok => setTimeout(ok, 0)); if (dead) { oc.end(); occ && occ.dispose(); return; } if (lost) break; }
+            oc.end(); addOcclusion(mat, occ.texture);
             const me = new T.Mesh(geo, mat); me.frustumCulled = false; group.add(me);
             smp = d.smp; hull = d.hull;
             prof = []; for (let i = 0; i < hull.length; i += 3) prof.push([Math.hypot(hull[i], hull[i + 2]), hull[i + 1]]);
@@ -363,10 +436,10 @@ export function create(o) {
         dispose() {
             if (dead) return; dead = true;
             cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(lostT); on.abort(); ptrs.clear();
-            [geo, mat, vox, shPts && shPts.geometry, shPM, shMat, shPlane.geometry, shRT, env].forEach(x => x && x.dispose());
+            [geo, mat, occ, sup && sup.t, sup && sup.rt, addM, outM, quad.geometry, shPts && shPts.geometry, shPM, shMat, shPlane.geometry, shRT, env].forEach(x => x && x.dispose());
             scene.environment = null; scene.clear(); group.clear(); shScene.clear();
             renderer.dispose(); renderer.forceContextLoss();
-            mesh = geo = mat = vox = smp = hull = shPts = null;
+            mesh = geo = mat = occ = smp = hull = shPts = null;
         }
     };
 }
