@@ -238,7 +238,9 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedUICultures = new[] { invariant }
 });
 
-app.UseHttpsRedirection();
+// Geliştirmede kapalı: telefon yerel ağdan http://<bilgisayar-ip>:5180 ile girer, https sertifikası yalnızca localhost için geçerli
+if (!app.Environment.IsDevelopment())
+    app.UseHttpsRedirection();
 app.UseResponseCompression();
 app.UseStaticFiles();
 // Sol menü sayfaları önceden hazırlar (site.js fmPrepare). Kayıt / silme sonrası bu kopyalar eskir: tarayıcıya attırılır,
