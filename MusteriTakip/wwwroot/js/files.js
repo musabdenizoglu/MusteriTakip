@@ -89,7 +89,7 @@
             var go = function () { post(body, b.getAttribute('data-of-post')); };
             if (b.getAttribute('data-ask')) ask(b.getAttribute('data-ask'), b.getAttribute('data-ok'), go); else go();
         } else if (b.hasAttribute('data-of-copy')) {
-            var inp = body.querySelector('input[data-of-url]'), ok = false;
+            var inp = body.querySelector('input[data-of-share-url]'), ok = false;
             try { await navigator.clipboard.writeText(inp.value); ok = true; }
             catch (x) { inp.select(); try { ok = document.execCommand('copy'); } catch (y) { } }
             toast(ok ? 'Link kopyalandı.' : 'Kopyalanamadı; linki seçip kopyalayın.');
@@ -109,7 +109,7 @@
         e.preventDefault(); var body = bodyOf(e.target), b = body && body.querySelector('[data-of-ext]'); if (b) b.click();
     });
     // Salt okunur link kutusuna tıklayınca tamamı seçilir
-    document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('input[data-of-url]')) e.target.select(); });
+    document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('input[data-of-share-url]')) e.target.select(); });
 
     // Karta sürükle-bırak
     function dropTarget(e) { var d = e.target.closest && e.target.closest('.of-card'); return d && d.querySelector('[data-of-body]'); }

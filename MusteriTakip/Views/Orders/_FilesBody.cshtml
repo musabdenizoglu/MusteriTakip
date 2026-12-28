@@ -78,7 +78,7 @@
     else
     {
         <div class="of-shrow">
-            <input type="text" readonly value="@Model.ShareUrl" data-of-url aria-label="Sipariş linki">
+            <input type="text" readonly value="@Model.ShareUrl" data-of-share-url aria-label="Sipariş linki">
             <button type="button" class="btn secondary sm" data-of-copy>Kopyala</button>
             <a class="btn secondary sm" href="https://wa.me/@phone?text=@Uri.EscapeDataString(waText)" target="_blank" rel="noopener" data-of-wa="@Url.Action("ShareWa", "Orders", new { id = r.Id })">WhatsApp</a>
         </div>
