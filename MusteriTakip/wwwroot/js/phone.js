@@ -50,24 +50,28 @@
         ['touchstart', 'touchend', 'touchcancel'].forEach(function (t) { stage.addEventListener(t, function () { gap = 0; }, { passive: true }); });
     }
 
-    // ---- Aşağı çekince kapanan pencereler: fotoğraf, yeni müşteri ve yeni sipariş kartları. Kutu parmağı izler;
+    // ---- Aşağı çekince kapanan pencereler: fotoğraf ve bütün açılır kartlar (.confirm-modal). Kutu parmağı izler;
     // far pikseli geçince bırakılınca kapanır, geçmezse yerine döner. İçerik kaydırılmışsa önce o başa döner. ----
     var PULL_IMG = 110, PULL_CARD = 250;
-    function pullClose(m, box, closeSel, far, dim, skip) {
-        if (!m || !box || m.__pull) return; m.__pull = true;
-        var pull = null, leaving = 0;
+    function pullClose(m, boxSel, closeSel, far, dim, skip) {
+        if (!m || m.__pull) return; m.__pull = true;
+        var box = null, pull = null, leaving = 0, tidy = 0;
         var css = function (el, k, v) { if (v) el.style.setProperty(k, v, 'important'); else el.style.removeProperty(k); };
         var place = function (y, ms) {
+            if (!box) return;
+            clearTimeout(tidy);
             css(box, 'transition', ms ? 'transform ' + ms + 'ms ease-out' : 'none');
             css(m, 'transition', ms ? 'background-color ' + ms + 'ms ease-out' : 'none');
             css(box, 'transform', y ? 'translateY(' + y + 'px)' : '');
             css(m, 'background-color', y ? 'rgba(0,0,0,' + (dim * Math.max(0, 1 - y / 450)).toFixed(3) + ')' : '');
+            if (!y) tidy = setTimeout(function () { css(box, 'transition', ''); css(m, 'transition', ''); }, ms);   // kartın kendi geçişleri (yükseklik vb.) geri gelsin
         };
         m.addEventListener('touchstart', function (e) {
             if (pull && pull.on) place(0, 180);   // ikinci parmak değdi: çekme bırakılır (fotoğrafta büyütme çalışır)
             pull = null;
             if (leaving || e.touches.length !== 1 || e.target.closest(closeSel) || skip(e.target)) return;
             for (var el = e.target; el && el !== m; el = el.parentElement) if (el.scrollTop > 0) return;
+            box = m.querySelector(boxSel); if (!box) return;   // kartın içi yenilenmiş olabilir (ödemede müşteri seçilince): her seferinde bulunur
             pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0, on: false };
         }, { passive: true });
         m.addEventListener('touchmove', function (e) {
@@ -88,8 +92,10 @@
             if (p.dy < far) { place(0, 180); return; }
             place(window.innerHeight, 180);
             leaving = setTimeout(function () {
-                leaving = 0; m.querySelector(closeSel).click();
-                if (!m.classList.contains('open')) place(0, 0);   // ayrı sayfa olarak açılan kart önceki sayfaya dönerken yeniden görünmesin
+                leaving = 0; (m.querySelector(closeSel) || m).click();   // ✕ yoksa (soru kartı, dönem raporu) boş alana dokunulmuş gibi kapanır
+                if (!m.classList.contains('open')) place(0, 0);
+                else if (!m.hasAttribute('data-standalone')) place(0, 180);   // kapanmadı (kaydedilmemiş değişiklik soruldu): kart yerine döner
+                // ayrı sayfa olarak açılan kart, önceki sayfaya dönerken yeniden görünmesin
             }, 180);
         });
         m.addEventListener('touchcancel', function () { if (pull && pull.on) place(0, 180); pull = null; });
@@ -97,13 +103,14 @@
     }
     // Büyütülmüş fotoğrafta çalışmaz: orada tek parmak resmin içinde gezdirir
     var im = $('imgModal');
-    if (stage && im) pullClose(im, im.querySelector('.modal-inner'), '.modal-close', PULL_IMG, 0.72, function () { return stage.classList.contains('zoomed'); });
-    // Kartlar sayfaya sonradan eklenir (site.js mountModal). Yazılan kutuda imleç, müşteri listesinde liste kaydırılır.
+    if (stage && im) pullClose(im, '.modal-inner', '.modal-close', PULL_IMG, 0.72, function () { return stage.classList.contains('zoomed'); });
+    // Kartlar sayfaya sonradan eklenir (site.js mountModal). Yazılan kutuda imleç, açılan listede liste kaydırılır.
+    var busy = function (t) {
+        var a = d.activeElement;
+        return !!t.closest('[role=listbox]') || (!!a && a.matches('input, textarea, select, [contenteditable=true]') && a.contains(t));
+    };
     var wirePull = function () {
-        ['newCustModal', 'pickCustModal', 'recModal'].forEach(function (id) {
-            var m = $(id);
-            if (m) pullClose(m, m.querySelector('.confirm-card'), '.x-close', PULL_CARD, 0.55, function (t) { return t === d.activeElement || !!t.closest('.pc-list'); });
-        });
+        d.querySelectorAll('.confirm-modal').forEach(function (m) { pullClose(m, '.confirm-card', '.x-close', PULL_CARD, 0.55, busy); });
     };
     wirePull(); new MutationObserver(wirePull).observe(d.body, { childList: true });
 

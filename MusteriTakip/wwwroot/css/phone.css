@@ -55,11 +55,12 @@ html.tel body .img-modal{z-index:1100 !important;}
 html.tel body .lock-screen{z-index:1200 !important; overflow-y:auto;}
 html.tel body .lock-screen > *{margin:auto;}   /* yatayda kart ekrandan uzunsa başı kesilmesin, kaysın */
 html.tel body .confirm-modal:not(#pickCustModal) > .confirm-card:is(.confirm-card, #_#_){max-height:calc(100vh - 20px - var(--sat) - var(--sab)) !important; max-height:calc(100dvh - 20px - var(--sat) - var(--sab)) !important; overflow-y:auto; -webkit-overflow-scrolling:touch;}
-/* Yeni müşteri ve sipariş kartı yalnız yukarı aşağı kayar. iPhone tarih kutusuna kendi asgari genişliğini verip kartı yana taşırıyordu. */
-html.tel body :is(#newCustModal, #recModal) > .confirm-card:is(.confirm-card, #_#_){overflow-x:hidden !important; touch-action:pan-y;}
+/* Açılır kartlar yalnız yukarı aşağı kayar (müşteri seçme kartında liste karttan taşar, orada kesilmez). iPhone tarih kutusuna kendi asgari genişliğini verip kartı yana taşırıyordu. */
+html.tel body .confirm-modal:not(#pickCustModal) > .confirm-card:is(.confirm-card, #_#_#_){overflow-x:hidden !important; touch-action:pan-y;}
 html.tel body #recModal #recordForm :is(.field, .rec-specs, .rec-exps, .has-mic){max-width:100%; box-sizing:border-box;}
-html.tel body #recModal #recordForm input[type=date]{-webkit-appearance:none; appearance:none; display:block; box-sizing:border-box; width:100%; min-width:0; max-width:100%;}
-html.tel body #recModal #recordForm input[type=date]::-webkit-date-and-time-value{margin:0; text-align:left;}
+html.tel body .confirm-modal :is(input[type=date], input[type=time], #_#_){-webkit-appearance:none; appearance:none; box-sizing:border-box; min-width:0; max-width:100%;}
+html.tel body .confirm-modal .field > :is(input[type=date], input[type=time], #_#_){display:block; width:100%;}
+html.tel body .confirm-modal input[type=date]::-webkit-date-and-time-value{margin:0; text-align:left;}
 html.tel body .img-modal .modal-inner{max-height:94vh; max-height:94dvh;}
 html.tel body .img-modal .img-stage{max-height:84vh; max-height:calc(84dvh - var(--sat) - var(--sab));}
 html.tel body .img-modal .modal-close{top:calc(14px + var(--sat)); right:calc(14px + var(--sar)); z-index:2;}
