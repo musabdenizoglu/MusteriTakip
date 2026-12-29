@@ -13,6 +13,7 @@
     var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
     var hist = Model.History.Where(h => h.Type != MovementType.Expense && (h.IsCarry || h.Type == MovementType.Payment || h.Rec?.Price != null)).ToList();
     var cari = Model.Tab == "cari";
+    var insight = ReportService.Insight(Model.Full ?? c);
     var gold = t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0;
 }
 <section class="mb-page" id="mbCust">
@@ -22,7 +23,7 @@
             else
             {<span class="ini-av" style="background:@Ui.AvColor(c.Name)">@Ui.Initials(c.Name)</span>}</span>
         <div class="mb-body">
-            <h1 class="mb-h1">@c.Name</h1>
+            <div class="mb-nametop"><h1 class="mb-h1">@c.Name</h1><button type="button" class="ci-info-btn @insight.PillCls" id="custInfoBtn" data-sync hidden="@(!insight.HasAny)" aria-expanded="false" aria-controls="custInsightWrap" title="Müşteri özeti" aria-label="Müşteri özetini göster">i</button></div>
             @if (!string.IsNullOrWhiteSpace(c.Phone))
             {<a class="mb-sub mb-link" href="tel:+@Fmt.WaPhone(c.Phone)">@Ui.Ico("phone") @c.Phone</a>}
             @if (!string.IsNullOrWhiteSpace(c.Email))
@@ -30,6 +31,12 @@
         </div>
         <a class="mb-act edit" data-modal asp-action="Edit" asp-route-id="@c.Id" title="Müşteri bilgilerini düzenle" aria-label="Müşteri bilgilerini düzenle">✎</a>
     </div>
+
+    @* Müşteri Özeti (masaüstüyle ortak): kapalı gelir; isim yanındaki (i) ile açılır / kapanır, ✕ ile kapanır (mobile.js) *@
+    <div class="ci-collapse" id="custInsightWrap"><div class="ci-collapse-in">
+        <button type="button" class="ci-close" id="ciCloseBtn" title="Müşteri özetini gizle" aria-label="Müşteri özetini gizle">✕</button>
+        <partial name="_CustInsight" model="insight" />
+    </div></div>
 
     <div class="mb-stats three" id="mbCustStats" data-sync>
         <div class="mb-stat"><span>Ciro</span><b>@Fmt.Usd(t.Ciro)</b></div>
@@ -42,9 +49,6 @@
             <div class="mb-stat res"><span>Kalan Altın Bakiyesi</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
         }
     </div>
-
-    @* Müşteri Özeti: bakiye kutusunun altında (masaüstüyle ortak) *@
-    <partial name="_CustInsight" model="ReportService.Insight(Model.Full ?? c)" />
 
     <div class="mb-actions three">
         <a class="btn mb-btn" data-modal asp-controller="Orders" asp-action="Create" asp-route-customerId="@c.Id">+ Sipariş</a>

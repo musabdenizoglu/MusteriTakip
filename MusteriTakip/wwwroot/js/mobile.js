@@ -111,6 +111,18 @@
         });
     });
 
+    // ---- Müşteri özeti: isim yanındaki (i) açar / kapatır, ✕ kapatır ----
+    var ib = $('custInfoBtn'), iw = $('custInsightWrap'), ic = $('ciCloseBtn');
+    if (ib && iw && ic) {
+        var setInfo = function (open) {
+            iw.classList.toggle('open', open);
+            ib.setAttribute('aria-expanded', open ? 'true' : 'false');
+            ib.setAttribute('aria-label', open ? 'Müşteri özetini gizle' : 'Müşteri özetini göster');
+        };
+        ib.addEventListener('click', function () { setInfo(!iw.classList.contains('open')); });
+        ic.addEventListener('click', function () { setInfo(false); ib.focus({ preventScroll: true }); });
+    }
+
     // ---- Karta dokununca: sipariş → ayrıntı penceresi (varsa), değilse kartın sayfası ----
     document.addEventListener('click', function (e) {
         var card = e.target.closest && e.target.closest('.mb-card');

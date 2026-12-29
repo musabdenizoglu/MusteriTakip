@@ -242,6 +242,14 @@ html.mb[data-theme="dark"] body .mb-tabbar a.on, html.mb[data-theme="dark"] body
 /* Müşteri Özeti (Raporlar ile ortak parça): rakamlar sayfanın yazı tipinde */
 html.mb body .mb-page .cust-insight :is(b, small){font-family:inherit;}
 html.mb body .mb-page .cust-insight{margin:0;}
+/* İsim yanındaki yanıp sönen (i) düğmesi ve açılır özet kartı (kapalıyken sayfadaki boşluğu da kaplamaz) */
+html.mb body .mb-custhead .mb-nametop{display:flex; align-items:center; gap:12px; min-width:0;}
+html.mb body .mb-custhead .mb-nametop .mb-h1{min-width:0;}
+html.mb body .mb-custhead .mb-nametop > .ci-info-btn{margin:0 !important; padding:0 1px 0 0 !important; line-height:1;}
+html.mb body .mb-page > .ci-collapse{grid-template-columns:minmax(0,1fr); transition:grid-template-rows .3s ease, margin-bottom .3s ease;}
+html.mb body .mb-page > .ci-collapse:is(:not(.open), :has(.cust-insight:not(.on))){margin-bottom:-12px;}
+html.mb body .mb-page > .ci-collapse .ci-close{top:4px; right:4px; width:40px; height:40px;}
+html.mb body .mb-page > .ci-collapse .ci-top{padding-right:36px;}
 
 /* Kasa: 5. kutu (Kasadaki Nakit) tam satır */
 html.mb body .mb-stats .mb-stat.mb-wide{grid-column:1 / -1;}
