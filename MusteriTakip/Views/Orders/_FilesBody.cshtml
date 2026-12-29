@@ -21,7 +21,7 @@
 <div class="of-drop" data-of-drop>
     @if (files.Count == 0)
     {
-        <p class="of-empty">Henüz dosya eklenmedi. Dosyaları buraya sürükleyin ya da “+ Dosya ekle”ye basın.</p>
+        <p class="of-empty">Henüz dosya eklenmedi. @(MobileView.UseMobile(Context) ? "“+ Dosya ekle”ye dokunun." : "Dosyaları buraya sürükleyin ya da “+ Dosya ekle”ye basın.")</p>
     }
     else
     {

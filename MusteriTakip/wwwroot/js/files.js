@@ -13,7 +13,7 @@
         body.innerHTML = html;
         var m = body.querySelector('[data-of-msg]');
         if (m && m.getAttribute('data-of-msg')) {
-            if (m.hasAttribute('data-of-del') && window.mtFlash) window.mtFlash(m.getAttribute('data-of-msg'), 'del');   // silindi: kırmızı balon
+            if (m.getAttribute('data-of-del') === '1' && window.mtFlash) window.mtFlash(m.getAttribute('data-of-msg'), 'del');   // silindi: kırmızı balon
             else toast(m.getAttribute('data-of-msg'));
         }
         var tpl = body.querySelector('template[data-of-clip]');

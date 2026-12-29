@@ -4317,7 +4317,7 @@ html body .exp-list-card > #expenseEmptyNote:not([hidden]){flex:1 1 auto; displa
 
 /* ---- Müşteri sayfası → "Müşteri Erişimi" düğmesi ve kartı (Views/Access/_CustCard.cshtml) ---- */
 html body .ca-open{display:inline-flex; align-items:center; gap:8px;}
-.ca-dot{width:8px; height:8px; border-radius:50%; background:#B8BEC4; display:inline-block; flex:0 0 auto;}
+.ca-dot{width:8px; height:8px; border-radius:50%; background:#D92D20; box-shadow:0 0 0 3px color-mix(in srgb, #D92D20 22%, transparent); display:inline-block; flex:0 0 auto;}
 .ca-dot.on{background:#1FA463; box-shadow:0 0 0 3px color-mix(in srgb, #1FA463 22%, transparent);}
 html body .confirm-card.ca-card{max-width:920px; width:96vw; max-height:calc(100vh - 48px); overflow:auto; padding:24px; text-align:left;}
 .ca-card .ca-head h2{font-size:1.2rem; margin:0;}

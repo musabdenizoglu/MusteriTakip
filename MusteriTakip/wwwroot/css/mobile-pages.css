@@ -253,3 +253,40 @@ html.mb body .mb-page > .ci-collapse .ci-top{padding-right:36px;}
 
 /* Kasa: 5. kutu (Kasadaki Nakit) tam satır */
 html.mb body .mb-stats .mb-stat.mb-wide{grid-column:1 / -1;}
+
+/* Müşteri sayfası: başlık kartının sağında anahtar (müşteri erişimi) ve altında düzenle; nokta yeşil = giriş açık, kırmızı = kapalı */
+html.mb body .mb-headacts{flex:none; align-self:stretch; display:flex; flex-direction:column; justify-content:space-between; gap:6px;}
+html.mb body .mb-headacts .mb-key{position:relative; color:var(--fm-blue, #0072BC) !important;}
+html.mb body .mb-headacts .mb-key svg{flex:none; width:23px; height:23px; stroke-width:1.8;}
+html.mb[data-theme="dark"] body .mb-headacts .mb-key{color:#6CB4EE !important;}
+html.mb body .mb-headacts .mb-key .ca-dot{position:absolute; top:-4px; right:-4px; width:13px; height:13px; box-sizing:border-box; border:2px solid var(--panel); box-shadow:none;}
+html.mb body .mb-custhead .mb-sub[hidden]{display:none;}
+/* Sık işlemler: dört düğme eşit genişlikte */
+html.mb body .mb-custacts{grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px;}
+html.mb body .mb-custacts > .mb-btn{min-width:0; padding:0 4px !important; font-size:.88rem !important;}
+html.mb body .mb-custacts > .more-wrap{min-width:0; display:block;}
+html.mb body .mb-custacts #custMoreBtn{width:100%; min-height:44px; margin:0 !important; padding:0 4px !important; font-size:.88rem !important; white-space:nowrap;}
+html.mb body .mb-custacts .more-menu :is(a, button){min-height:44px; box-sizing:border-box; display:flex; align-items:center;}
+@media (max-width:350px){
+  html.mb body .mb-custacts{gap:4px;}
+  html.mb body .mb-custacts :is(.mb-btn, #custMoreBtn){padding:0 2px !important; font-size:.8rem !important;}
+}
+
+/* Sipariş kartı: dosya / 3B düğmesi (_FileClip). Kesikli = dosya yok, mavi = dosya var, mor = 3B dosya var; köşede sayı, yeşil nokta = özel link açık */
+html.mb body .mb-card .mb-acts .clip{position:relative; display:inline-flex; align-items:center; justify-content:center; flex:none; width:38px; height:38px; min-width:0; min-height:0; margin:0; padding:0; box-sizing:border-box; border:1.5px dashed var(--fm-blue, #0072BC); border-radius:10px; background:transparent; color:var(--fm-blue, #0072BC); box-shadow:none; cursor:pointer;}
+html.mb body .mb-card .mb-acts .clip svg{width:20px; height:20px; pointer-events:none;}
+html.mb body .mb-card .mb-acts .clip.on{border-style:solid; background:var(--fm-fill, var(--fm-blue, #0072BC)); color:#fff;}
+html.mb body .mb-card .mb-acts .clip.on.has3d{border-color:#7c3aed; background:#7c3aed;}
+html.mb body .mb-card .mb-acts .clip .cnt{position:absolute; top:-6px; right:-6px; min-width:19px; height:19px; padding:0 4px; box-sizing:border-box; border-radius:999px; background:var(--panel); color:var(--ink); border:1.5px solid currentColor; font-size:.7rem; font-weight:800; line-height:16px; text-align:center; pointer-events:none;}
+html.mb body .mb-card .mb-acts .clip .lk{position:absolute; top:-4px; left:-4px; width:12px; height:12px; box-sizing:border-box; border-radius:50%; background:#22A06B; border:2px solid var(--panel); pointer-events:none;}
+html.mb[data-theme="dark"] body .mb-card .mb-acts .clip:not(.on){border-color:#6CB4EE; color:#6CB4EE;}
+/* Sipariş kartı: düzenle, sil ve dosya düğmeleri alt alta, 38 × 38; kart yüksekliği üçüne göre uzar */
+html.mb body #mbRecList .mb-acts{gap:6px; margin:-2px -2px -2px 0;}
+html.mb body #mbRecList .mb-act{width:38px !important; height:38px !important;}
+html.mb body #mbRecList .mb-act:is(.edit, .del)::before{width:19px; height:19px;}
+/* Dosya kartı: parmakla rahat basılacak düğmeler */
+html.mb body .of-modal :is(.of-acts, .of-shrow, .of-shfoot) .btn{height:44px !important; justify-content:center;}
+html.mb body .of-modal .of-acts .btn{flex:1 1 0;}
+html.mb body .of-modal .of-shrow input{flex:1 1 100%; height:44px !important;}
+html.mb body .of-modal .of-shrow .btn{flex:1 1 0;}
+html.mb body .of-modal .of-life select{height:44px;}

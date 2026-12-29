@@ -158,6 +158,7 @@ public class CustomersController : Controller
     // GET /Customers/Details/5?tab=records|cari&kind=Altın&year=2026|all
     public async Task<IActionResult> Details(int id, string? tab, string? kind, string? year)
     {
+        if (MobileView.UseMobile(HttpContext)) kind = null;   // telefon sürümünde işlem türü süzgeci yok
         var full = await _ledger.LoadCustomerAsync(id);
         if (full == null) return NotFound();
         // Yıl sonu devri yapıldıysa tablolar seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını gösterir

@@ -1,0 +1,14 @@
+@model CustomerDetailsVm
+@* ⋯ İşlemler menüsü (masaüstü ve telefon ortak); pencereleri ve betiği: _CustActions *@
+@{ var c = Model.Customer; }
+<span class="more-wrap">
+    <button class="btn" id="custMoreBtn" type="button" aria-haspopup="true">İşlemler</button>
+    <div class="more-menu" id="custMoreMenu" hidden>
+        <button type="button" data-wa-open>WhatsApp ile Hesap Özeti</button>
+        <a asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap Ekstresi / PDF</a>
+        <button type="button" id="stmtImgOpen">Hesap Ekstresi / Resim</button>
+        <a data-modal asp-action="Edit" asp-route-id="@c.Id">Müşteri bilgilerini düzenle</a>
+        <button type="button" id="mergeOpen" title="Bu müşterinin kayıtlarını başka bir müşteriye taşı">Müşteriyi Birleştir</button>
+        <form method="post" asp-action="Delete" asp-route-id="@c.Id" data-confirm="“@c.Name” adlı müşteriyi ve tüm kayıtlarını silmek istediğinize emin misiniz? 30 gün içinde Admin Paneli → Çöp Kutusu'ndan geri alabilirsiniz."><button type="submit" class="more-danger">Müşteriyi sil…</button></form>
+    </div>
+</span>
