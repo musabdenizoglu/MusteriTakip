@@ -50,44 +50,62 @@
         ['touchstart', 'touchend', 'touchcancel'].forEach(function (t) { stage.addEventListener(t, function () { gap = 0; }, { passive: true }); });
     }
 
-    // ---- Fotoğraf penceresi: aşağı çekince kapanır. Resim parmağı izler; PULL pikseli geçince bırakılınca kapanır, geçmezse yerine döner.
-    // Büyütülmüş resimde çalışmaz: orada tek parmak resmin içinde gezdirir. ----
-    var im = $('imgModal'), inner = im && im.querySelector('.modal-inner'), PULL = 110;
-    if (stage && inner) {
+    // ---- Aşağı çekince kapanan pencereler: fotoğraf, yeni müşteri ve yeni sipariş kartları. Kutu parmağı izler;
+    // far pikseli geçince bırakılınca kapanır, geçmezse yerine döner. İçerik kaydırılmışsa önce o başa döner. ----
+    var PULL_IMG = 110, PULL_CARD = 250;
+    function pullClose(m, box, closeSel, far, dim, skip) {
+        if (!m || !box || m.__pull) return; m.__pull = true;
         var pull = null, leaving = 0;
+        var css = function (el, k, v) { if (v) el.style.setProperty(k, v, 'important'); else el.style.removeProperty(k); };
         var place = function (y, ms) {
-            inner.style.transition = ms ? 'transform ' + ms + 'ms ease-out' : 'none';
-            im.style.transition = ms ? 'background-color ' + ms + 'ms ease-out' : 'none';
-            inner.style.transform = y ? 'translateY(' + y + 'px)' : '';
-            im.style.backgroundColor = y ? 'rgba(0,0,0,' + (0.72 * Math.max(0, 1 - y / 450)).toFixed(3) + ')' : '';
+            css(box, 'transition', ms ? 'transform ' + ms + 'ms ease-out' : 'none');
+            css(m, 'transition', ms ? 'background-color ' + ms + 'ms ease-out' : 'none');
+            css(box, 'transform', y ? 'translateY(' + y + 'px)' : '');
+            css(m, 'background-color', y ? 'rgba(0,0,0,' + (dim * Math.max(0, 1 - y / 450)).toFixed(3) + ')' : '');
         };
-        im.addEventListener('touchstart', function (e) {
-            if (pull && pull.on) place(0, 180);   // ikinci parmak değdi: çekme bırakılır, büyütme çalışır
+        m.addEventListener('touchstart', function (e) {
+            if (pull && pull.on) place(0, 180);   // ikinci parmak değdi: çekme bırakılır (fotoğrafta büyütme çalışır)
             pull = null;
-            if (leaving || e.touches.length !== 1 || stage.classList.contains('zoomed') || e.target.closest('.modal-close')) return;
-            for (var el = e.target; el && el !== im; el = el.parentElement) if (el.scrollTop > 0) return;   // uzun not kaydırılmışsa önce o başa döner
+            if (leaving || e.touches.length !== 1 || e.target.closest(closeSel) || skip(e.target)) return;
+            for (var el = e.target; el && el !== m; el = el.parentElement) if (el.scrollTop > 0) return;
             pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0, on: false };
         }, { passive: true });
-        im.addEventListener('touchmove', function (e) {
+        m.addEventListener('touchmove', function (e) {
             if (!pull || e.touches.length !== 1) return;
             var dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
             if (!pull.on) {
-                if (Math.abs(dx) + Math.abs(dy) < 6) return;
+                if (!e.cancelable) { pull = null; return; }   // tarayıcı kaydırmaya başladı
+                if (Math.abs(dx) + Math.abs(dy) < 6) { if (dy > Math.abs(dx)) e.preventDefault(); return; }   // iPhone ilk harekette karar verir: kart esnemesin
                 if (dy <= Math.abs(dx)) { pull = null; return; }   // yana ya da yukarı hareket
                 pull.on = true;
             }
             if (e.cancelable) e.preventDefault();
             pull.dy = Math.max(0, dy); place(pull.dy, 0);
         }, NP);
-        im.addEventListener('touchend', function () {
+        m.addEventListener('touchend', function () {
             var p = pull; pull = null;
             if (!p || !p.on) return;
-            if (p.dy < PULL) { place(0, 180); return; }
+            if (p.dy < far) { place(0, 180); return; }
             place(window.innerHeight, 180);
-            leaving = setTimeout(function () { leaving = 0; im.querySelector('.modal-close').click(); place(0, 0); }, 180);
+            leaving = setTimeout(function () {
+                leaving = 0; m.querySelector(closeSel).click();
+                if (!m.classList.contains('open')) place(0, 0);   // ayrı sayfa olarak açılan kart önceki sayfaya dönerken yeniden görünmesin
+            }, 180);
         });
-        im.addEventListener('touchcancel', function () { if (pull && pull.on) place(0, 180); pull = null; });
+        m.addEventListener('touchcancel', function () { if (pull && pull.on) place(0, 180); pull = null; });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) place(0, 0); });   // geri / ileri ile dönülünce kart yerinde olsun
     }
+    // Büyütülmüş fotoğrafta çalışmaz: orada tek parmak resmin içinde gezdirir
+    var im = $('imgModal');
+    if (stage && im) pullClose(im, im.querySelector('.modal-inner'), '.modal-close', PULL_IMG, 0.72, function () { return stage.classList.contains('zoomed'); });
+    // Kartlar sayfaya sonradan eklenir (site.js mountModal). Yazılan kutuda imleç, müşteri listesinde liste kaydırılır.
+    var wirePull = function () {
+        ['newCustModal', 'pickCustModal', 'recModal'].forEach(function (id) {
+            var m = $(id);
+            if (m) pullClose(m, m.querySelector('.confirm-card'), '.x-close', PULL_CARD, 0.55, function (t) { return t === d.activeElement || !!t.closest('.pc-list'); });
+        });
+    };
+    wirePull(); new MutationObserver(wirePull).observe(d.body, { childList: true });
 
     // ---- Klavye açıkken alt menü çekilir (html.kb) ----
     var vv = window.visualViewport, full = {};
