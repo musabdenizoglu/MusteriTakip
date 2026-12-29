@@ -12,7 +12,7 @@ html.tel{
   --tel-top:calc(52px + var(--sat));      /* üst başlığın yüksekliği */
   --tel-bar:calc(61px + var(--sab));      /* alt menünün yüksekliği */
   touch-action:pan-x pan-y;               /* iki parmakla / çift dokunuşla yakınlaşma yok, kaydırma var */
-  overscroll-behavior-y:none;             /* aşağı çekince yenilenmesin */
+  overscroll-behavior-y:none;             /* tarayıcının çekip yenilemesi kapalı: phone.js kendisi yapar (.tel-ptr) */
   scroll-padding:calc(var(--tel-top) + 10px) 0 calc(var(--tel-bar) + 10px);   /* yazılan kutu başlığın / alt menünün altında kalmasın */
 }
 html.tel body{touch-action:pan-x pan-y;}
@@ -123,6 +123,16 @@ html.standalone .a2h{display:none;}
 .a2h li + li{margin-top:4px;}
 .a2h-ic{width:20px; height:20px; vertical-align:-4px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
 #a2hAsk{padding:2px 14px 14px;}
+
+/* ---------- Aşağı çekince yenileme simgesi (phone.js) ---------- */
+.tel-ptr{position:fixed; top:calc(var(--sat) + 6px); left:50%; z-index:960; display:flex; align-items:center; justify-content:center; width:40px; height:40px; margin-left:-20px; box-sizing:border-box; border:1px solid var(--line); border-radius:50%; background:var(--panel); color:var(--ink-soft); box-shadow:0 3px 12px rgba(0,0,0,.22);
+  opacity:0; visibility:hidden; pointer-events:none; transform:translateY(0); transition:transform .18s ease-out, opacity .18s ease-out, visibility .18s;}
+.tel-ptr.on{opacity:1; visibility:visible; transform:translateY(var(--y, 0px)); transition:opacity .12s ease-out;}
+.tel-ptr.ready, .tel-ptr.spin{color:var(--fm-blue, #0072BC);}
+.tel-ptr svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; transform:rotate(var(--r, 0deg));}
+.tel-ptr.spin svg{animation:tel-ptr .8s linear infinite;}
+@keyframes tel-ptr{from{transform:rotate(0);} to{transform:rotate(360deg);}}
+@media print{ .tel-ptr{display:none;} }
 
 /* ---------- Dosya hazır şeridi (iPhone'da ikondan açılınca indirme, phone.js) ---------- */
 .sa-dl{position:fixed; left:calc(12px + var(--sal)); right:calc(12px + var(--sar)); bottom:calc(var(--tel-bar) + 10px); z-index:10060; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); box-shadow:0 8px 28px rgba(0,0,0,.28);}

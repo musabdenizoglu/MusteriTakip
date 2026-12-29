@@ -1,5 +1,5 @@
 /* Müşteri Takip — telefonda uygulama davranışı (yalnız telefon görünümünde yüklenir, bkz. _PhoneAssets.cshtml).
-   Yakınlaştırmayı kapatma, pencere açıkken arkayı sabitleme, klavye, tema rengi, fotoğrafta iki parmakla büyütme,
+   Yakınlaştırmayı kapatma, pencere açıkken arkayı sabitleme, klavye, tema rengi, fotoğrafta iki parmakla büyütme, aşağı çekince yenileme,
    ikondan açılınca (adres çubuğu yokken) geri dönüş ve dosya kaydetme, "Ana ekrana ekle" satırı. */
 (function () {
     'use strict';
@@ -113,6 +113,57 @@
         d.querySelectorAll('.confirm-modal').forEach(function (m) { pullClose(m, '.confirm-card', '.x-close', PULL_CARD, 0.55, busy); });
     };
     wirePull(); new MutationObserver(wirePull).observe(d.body, { childList: true });
+
+    // ---- Sayfayı aşağı çekip bırakınca yenileme (bütün telefon sayfaları) ----
+    // Yalnız sayfa en üstteyken ve açık pencere yokken. Tarayıcının kendi çekip yenilemesi kapalıdır (phone.css): ikondan açılınca da aynı çalışsın.
+    // Sayfadaki bir formda kaydedilmemiş değişiklik varsa önce sorulur.
+    var PULL_PAGE = 130, ptr = d.createElement('div'), tug = null, edited = false, reloading = false;
+    ptr.className = 'tel-ptr'; ptr.setAttribute('role', 'status');
+    ptr.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4.5h-4.5"/></svg>';
+    d.body.appendChild(ptr);
+    d.addEventListener('input', function (e) { if (e.isTrusted && e.target.closest('form[method=post]') && !e.target.closest('.confirm-modal, .lock-screen')) edited = true; }, true);
+    window.addEventListener('submit', function () { edited = false; }, true);
+    var tugTo = function (dy) {   // simge parmağın yarısı kadar iner, sınırda durur
+        ptr.style.setProperty('--y', Math.min(dy, PULL_PAGE + 20) / 2 + 'px');
+        ptr.style.setProperty('--r', dy / PULL_PAGE * 270 + 'deg');
+        ptr.classList.toggle('ready', dy >= PULL_PAGE);
+    };
+    var tugEnd = function () { tug = null; ptr.classList.remove('on', 'ready'); };
+    var refresh = function () {
+        reloading = true; tug = null; ptr.classList.add('on', 'spin'); ptr.setAttribute('aria-label', 'Sayfa yenileniyor');
+        location.replace(location.href.split('#')[0]);   // reload() değil: hatalı kayıttan sonra açılan sayfada form yeniden gönderilmesin
+    };
+    d.addEventListener('touchstart', function (e) {
+        if (tug && tug.on) tugEnd();   // ikinci parmak değdi: vazgeçilir
+        tug = null;
+        var t = e.target;
+        if (reloading || e.touches.length !== 1 || window.scrollY > 0 || d.querySelector(LAYER) || busy(t) || t.closest('input[type=range]')) return;
+        for (var el = t; el && el !== d.body && el !== h; el = el.parentElement) if (el.scrollTop > 0) return;   // önce içteki liste başa döner
+        tug = { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0, on: false };
+    }, { passive: true });
+    d.addEventListener('touchmove', function (e) {
+        if (!tug || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - tug.x, dy = e.touches[0].clientY - tug.y;
+        if (!tug.on) {
+            if (!e.cancelable || String(getSelection())) { tug = null; return; }   // tarayıcı kaydırıyor ya da yazı seçiliyor
+            if (Math.abs(dx) + Math.abs(dy) < 6) { if (dy > Math.abs(dx)) e.preventDefault(); return; }
+            if (dy <= Math.abs(dx)) { tug = null; return; }   // yana ya da yukarı hareket
+            tug.on = true; ptr.classList.add('on');
+        }
+        if (e.cancelable) e.preventDefault();
+        tug.dy = Math.max(0, dy); tugTo(tug.dy);
+    }, NP);
+    d.addEventListener('touchend', function () {
+        var p = tug; if (!p) return;
+        tugEnd();
+        if (!p.on || p.dy < PULL_PAGE) return;
+        if (!edited) { refresh(); return; }
+        var q = 'Kaydedilmemiş değişiklikler var. Sayfa yenilensin mi?';
+        if (window.mtAsk) window.mtAsk(q, { okLabel: 'Yenile', cancelLabel: 'Vazgeç', onOk: refresh });
+        else if (window.confirm(q)) refresh();
+    });
+    d.addEventListener('touchcancel', tugEnd);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { reloading = false; ptr.classList.remove('spin'); tugEnd(); } });
 
     // ---- Klavye açıkken alt menü çekilir (html.kb) ----
     var vv = window.visualViewport, full = {};
