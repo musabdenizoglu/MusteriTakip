@@ -168,6 +168,8 @@ html.mb body .mb-av.lg .ini-av { font-size: 1.15rem; }
 html.mb body .mb-card.mb-cust { align-items: center; }
 html.mb body .mb-card .cl-bal { margin: 0 !important; font-size: .82rem !important; font-weight: 700; color: var(--bal-debt) !important; }
 html.mb body .mb-card .cl-bal.credit { color: var(--bal-credit) !important; }
+/* Müşteriler listesi: borç yazısı masaüstündeki sipariş fiyatıyla aynı mavi */
+html.mb body #mbCustList .cl-bal.debt { color: var(--fm-blue, #0072BC) !important; }
 
 /* Kart düğmeleri (düzenle / sil): 44 × 44 */
 html.mb body .mb-acts { flex: none; display: flex; flex-direction: column; gap: 4px; margin: -4px -4px -4px 0; }
