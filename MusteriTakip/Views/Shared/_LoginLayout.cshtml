@@ -5,14 +5,12 @@
     if (string.IsNullOrWhiteSpace(shopName)) shopName = "Müşteri Takip";
 }
 <!DOCTYPE html>
-<html lang="tr" data-skin="kurumsal" data-theme="light">
+<html lang="tr" data-skin="kurumsal" data-theme="light" class="@(MobileView.UseMobile(Context) ? "tel tel-login" : null)">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <partial name="_Head" model="@("login")" />
     <title>@ViewData["Title"] · @shopName</title>
-    <partial name="_Favicon" />
-    <script>try { var m = localStorage.getItem("mt_mode"); if (m) document.documentElement.setAttribute("data-theme", m); localStorage.removeItem("mt_theme"); } catch (e) { }</script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_PhoneAssets" />
 </head>
 <body>
     <div class="login-wrap">

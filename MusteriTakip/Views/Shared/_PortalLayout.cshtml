@@ -12,16 +12,10 @@
     var anon = ViewData["Anon"] is true;
 }
 <!DOCTYPE html>
-<html lang="tr" data-skin="kurumsal" data-theme="light" data-tbl="klasik" class="pt">
+<html lang="tr" data-skin="kurumsal" data-theme="light" data-tbl="klasik" class="pt@(MobileView.UseMobile(Context) ? " tel" : "")">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0072BC" />
-    <meta name="format-detection" content="telephone=no" />
-    <meta name="robots" content="noindex" />
+    <partial name="_Head" model="@(anon ? "share" : "portal")" />
     <title>@(ViewData["Title"] != null ? ViewData["Title"] + " · " : "")@shop</title>
-    <partial name="_Favicon" />
-    <script>try { if (localStorage.getItem("mt_mode") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { }</script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/mvc.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/tablo-klasik.css" asp-append-version="true" />
@@ -46,6 +40,7 @@
     </style>
     @* Telefon düzeltmeleri — yalnızca 760px altında etkili; en son yüklenmeli *@
     <link rel="stylesheet" href="~/css/mobile.css" asp-append-version="true" />
+    <partial name="_PhoneAssets" />
 </head>
 <body>
     <div id="mainScreen" style="display:block">

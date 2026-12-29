@@ -9,6 +9,10 @@
     var trashN = Model.Trash.Count;
 }
 <div class="home-panel active" id="panelAyarlar" data-open="@openCard">
+    @if (MobileView.UseMobile(Context))
+    {
+        <partial name="_AddToHome" />
+    }
 
     <div class="card" data-card="general">
         <h2>Genel Ayarlar</h2>

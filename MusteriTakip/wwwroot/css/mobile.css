@@ -182,21 +182,22 @@
   html.pt body #mainScreen#mainScreen #recordsListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
   html.pt body #mainScreen#mainScreen #recordsListHead > span:nth-child(2){padding-right:0 !important}
   html.pt body #mainScreen#mainScreen #recordsListHead > .pt-xh{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; text-align:center !important; justify-content:center !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
-
-  /* ---------- 10. Mobil sürümü olmayan sayfalar (Müşteri Yönetimi, Admin Paneli…) ----------
-     Üst çubuk diğer telefon sayfalarındaki .mb-top ile aynı: logo + ad, koyu/açık düğmesi, kullanıcı menüsü. */
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar{position:sticky !important; top:0; left:0; height:52px !important; padding:0 8px 0 12px !important; gap:8px !important; flex-wrap:nowrap !important;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar :is(.gsearch, .live-ticker, .topbar-actions, #fmBurger, #bkChip, .car){display:none !important;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar > :is(.gsearch, .live-ticker, .topbar-actions, #fmBurger){display:none !important;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar #appTitle{display:flex !important; flex:1 1 auto; min-width:0; gap:8px; margin:0; font-size:1.05rem !important; font-family:inherit;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar #appTitle::before{width:30px; height:30px; margin:0; border:0 !important; border-radius:8px; background:#0072BC !important; color:#fff !important; font-family:inherit; font-size:.95rem; font-weight:800;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-icons{display:flex !important; gap:8px; margin-left:auto;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-ib{width:44px; height:44px; border-radius:10px;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-ib svg{width:21px; height:21px; stroke-width:1.8;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-user{width:44px; height:44px; margin:0; justify-content:center;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-umenu{top:48px; max-width:95vw; box-sizing:border-box;}
-  html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-umenu button{min-height:44px;}
 }
+
+/* ---------- 10. Mobil sürümü olmayan sayfalar (Müşteri Yönetimi, Admin Paneli…) ----------
+   Üst çubuk diğer telefon sayfalarındaki .mb-top ile aynı: logo + ad, koyu/açık düğmesi, kullanıcı menüsü.
+   html.mbt yalnız telefon görünümünde yazılır; telefon yan çevrilince de (761px üstü) geçerli olsun diye @media dışındadır. */
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar{position:sticky !important; top:0; left:0; height:52px !important; padding:0 8px 0 12px !important; gap:8px !important; flex-wrap:nowrap !important;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar :is(.gsearch, .live-ticker, .topbar-actions, #fmBurger, #bkChip, .car){display:none !important;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar > :is(.gsearch, .live-ticker, .topbar-actions, #fmBurger){display:none !important;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar #appTitle{display:flex !important; flex:1 1 auto; min-width:0; gap:8px; margin:0; font-size:1.05rem !important; font-family:inherit;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar #appTitle::before{width:30px; height:30px; margin:0; border:0 !important; border-radius:8px; background:#0072BC !important; color:#fff !important; font-family:inherit; font-size:.95rem; font-weight:800;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-icons{display:flex !important; gap:8px; margin-left:auto;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-ib{width:44px; height:44px; border-radius:10px;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-ib svg{width:21px; height:21px; stroke-width:1.8;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-user{width:44px; height:44px; margin:0; justify-content:center;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-umenu{top:48px; max-width:95vw; box-sizing:border-box;}
+html.mbt[data-skin] body #mainScreen#mainScreen .topbar .fm-umenu button{min-height:44px;}
 
 @media (max-width:480px){
   /* Özet kutuları tek sütun: rakam tam görünsün */

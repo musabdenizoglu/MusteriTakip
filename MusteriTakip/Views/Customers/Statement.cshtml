@@ -15,10 +15,9 @@
 <!DOCTYPE html>
 <html lang="tr" data-skin="kurumsal" data-theme="light">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    @* Belge: telefonda da yakınlaştırma açık kalır (bkz. _Head "doc") *@
+    <partial name="_Head" model="@("doc")" />
     <title>Hesap Ekstresi @c.Name @Fmt.Date(Dates.Today)</title>
-    <partial name="_Favicon" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="print-page">

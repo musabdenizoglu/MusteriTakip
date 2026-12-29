@@ -1,0 +1,10 @@
+@* Telefonda uygulama davranışı (phone.css + phone.js). İskeletlerde diğer stil dosyalarından SONRA çağrılır; bilgisayar ve tablette hiçbir şey yazmaz. *@
+@if (MobileView.UseMobile(Context))
+{
+    <link rel="stylesheet" href="~/css/phone.css" asp-append-version="true" />
+    @* Sayfalar arasında kısa solma. Yalnız Chrome tabanlı tarayıcılarda: Safari'nin motoru (WebKit) testlerde bu özellikle çöktü,
+       iPhone'da geçiş efektsizdir (zemin rengi _Head'de hazır olduğu için beyaz parlama yine olmaz). *@
+    if (Context.Request.Headers.UserAgent.ToString().Contains("Chrome/"))
+    {<style>@@media (prefers-reduced-motion:no-preference){@@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.14s}}</style>}
+    <script src="~/js/phone.js" asp-append-version="true" defer></script>
+}

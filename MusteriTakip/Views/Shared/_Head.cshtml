@@ -1,0 +1,64 @@
+@model string
+@inject SettingsService SettingsSvc
+@{
+    // Bütün iskeletlerin ortak başlık etiketleri (görünüm alanı, tema rengi, sekme ikonu, ana ekran ikonu).
+    // Model: "app" yönetici · "portal" müşteri · "share" siparişe özel link · "login" giriş / kayıt · "doc" hesap ekstresi (belge)
+    // Telefon kuralları yalnız MobileView.UseMobile doğruyken yazılır; bilgisayar, tablet ve telefonda
+    // "Masaüstü sürümü" seçiliyken etiketler eskisi gibidir (yakınlaştırma serbest).
+    var tel = MobileView.UseMobile(Context);
+    var doc = Model == "doc";            // belge: telefonda da yakınlaştırılabilir
+    var app = tel && !doc;
+    var install = app && Model != "share";   // ana ekrana eklenebilen sayfalar (paylaşım linki hariç)
+    // Üst başlığın rengi (site.css "kurumsal" --panel / --bg); giriş ekranında başlık yoktur, zemin rengi kullanılır
+    var light = Model == "login" ? "#D7E0EC" : "#E9EFF7";
+    var dark = Model == "login" ? "#15181D" : "#1E2228";
+}
+<meta charset="utf-8" />
+@if (app)
+{
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" id="mtThemeColor" content="@light" data-light="@light" data-dark="@dark" />
+}
+else if (doc || Model == "login")
+{
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    if (tel)
+    {
+        <meta name="theme-color" content="#FFFFFF" />
+        @* Ekstrenin tarih kutuları: yan çevrilmiş telefonda da en az 16px (iPhone kutuya dokununca büyütmesin) *@
+        <style>@@media screen{body .stmt-bar input[type]{font-size:16px !important}}</style>
+    }
+}
+else
+{
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0072BC" />
+}
+@if (Model != "login" && !doc)
+{<meta name="format-detection" content="telephone=no" />}
+@if (Model is "portal" or "share")
+{<meta name="robots" content="noindex" />}
+<partial name="_Favicon" />
+@if (!doc)
+{
+    <script>try { if (localStorage.getItem("mt_mode") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { }</script>
+}
+@if (app)
+{
+    @* Zemin rengi stil dosyası inmeden hazır olur: sayfa geçişinde beyaz parlama olmaz *@
+    <style>html{background:#D7E0EC;color-scheme:light}html[data-theme="dark"]{background:#15181D;color-scheme:dark}</style>
+    <script>(function () { var m = document.getElementById("mtThemeColor"); if (document.documentElement.getAttribute("data-theme") === "dark") m.content = m.dataset.dark; })();</script>
+}
+@if (install)
+{
+    var st = await SettingsSvc.GetAsync();
+    var shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName.Trim();
+    <link rel="manifest" href="@Url.Action("Manifest", "App")" />
+    <link rel="apple-touch-icon" sizes="180x180" href="~/icons/apple-touch-icon.png" asp-append-version="true" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="@shop" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    @* Tarayıcının kendi yükleme şeridi hiç kimseye gösterilmez; istek saklanır, yalnız Admin Paneli'ndeki "Ana ekrana ekle" kullanır *@
+    <script>addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.mtInstall = e; dispatchEvent(new Event("mt:install")); });</script>
+}

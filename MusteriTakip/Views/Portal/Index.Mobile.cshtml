@@ -56,9 +56,9 @@
     {
         <div class="mb-actions">
             @if (pv != null)
-            {<a class="btn secondary mb-btn" asp-controller="Access" asp-action="PreviewStatement" asp-route-id="@pv" target="_blank">Hesap Ekstresi / PDF</a>}
+            {<a class="btn secondary mb-btn" asp-controller="Access" asp-action="PreviewStatement" asp-route-id="@pv">Hesap Ekstresi / PDF</a>}
             else
-            {<a class="btn secondary mb-btn" asp-controller="Portal" asp-action="Statement" target="_blank">Hesap Ekstresi / PDF</a>}
+            {<a class="btn secondary mb-btn" asp-controller="Portal" asp-action="Statement">Hesap Ekstresi / PDF</a>}
         </div>
     }
 

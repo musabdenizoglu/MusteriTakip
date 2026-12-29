@@ -1,0 +1,25 @@
+@{
+    // Telefonda "Ana ekrana ekle" satırı. Program zaten ikondan açıldıysa gizlenir (phone.css + phone.js).
+    var ua = Context.Request.Headers.UserAgent.ToString();
+    var ios = ua.Contains("iPhone") || ua.Contains("iPad") || ua.Contains("iPod");
+}
+<details class="a2h" id="a2h">
+    <summary>@Ui.Ico("mobile") <span><b>Ana ekrana ekle</b><small>Programı telefonda ikonundan, adres çubuğu olmadan açın</small></span></summary>
+    @if (ios)
+    {
+        <ol>
+            <li>Bu sayfayı <b>Safari</b>’de açın.</li>
+            <li><b>Paylaş</b> düğmesine dokunun <svg class="a2h-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M7 10.5H5.5v10h13v-10H17" /></svg> (görünmüyorsa önce <b>•••</b> menüsünü açın).</li>
+            <li><b>Ana Ekrana Ekle</b>’yi seçip <b>Ekle</b>’ye dokunun.</li>
+        </ol>
+    }
+    else
+    {
+        <div id="a2hAsk" hidden><button type="button" class="btn" id="a2hBtn">Ana ekrana ekle</button></div>
+        <ol id="a2hSteps">
+            <li>Bu sayfayı <b>Chrome</b>’da açın.</li>
+            <li>Sağ üstteki <b>⋮</b> menüsüne dokunun.</li>
+            <li><b>Ana ekrana ekle</b>’yi seçip onaylayın.</li>
+        </ol>
+    }
+</details>

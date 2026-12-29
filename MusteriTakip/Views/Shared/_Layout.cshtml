@@ -31,20 +31,15 @@
     var contentCls = ViewData["ContentClass"] as string ?? "";
 }
 <!DOCTYPE html>
-<html lang="tr" data-skin="kurumsal" data-theme="light" data-tbl="klasik" class="@(MobileView.UseMobile(Context) ? "mbt" : null)">
+<html lang="tr" data-skin="kurumsal" data-theme="light" data-tbl="klasik" class="@(MobileView.UseMobile(Context) ? "tel mbt" : null)">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0072BC" />
-    <meta name="format-detection" content="telephone=no" />
+    <partial name="_Head" model="@("app")" />
     <title>@(ViewData["Title"] != null ? ViewData["Title"] + " · " : "")@shop</title>
-    <partial name="_Favicon" />
     <script>
-        // Koyu mod ve daraltılmış menü tarayıcıda hatırlanır — sayfa çizilmeden uygulanır
+        // Yazı boyutu ve daraltılmış menü tarayıcıda hatırlanır (koyu mod: _Head) — sayfa çizilmeden uygulanır
         (function () {
             var h = document.documentElement;
             try {
-                if (localStorage.getItem("mt_mode") === "dark") h.setAttribute("data-theme", "dark");
                 var f = localStorage.getItem("mt_fs"); if (f === "l" || f === "xl") h.setAttribute("data-fs", f);
                 if (localStorage.getItem("mt_fmcol") === "1") h.classList.add("fm-col");
             } catch (e) { }
@@ -55,6 +50,7 @@
     <link rel="stylesheet" href="~/css/tablo-klasik.css" asp-append-version="true" />
     @* Telefon düzeltmeleri — yalnızca 760px altında etkili; en son yüklenmeli *@
     <link rel="stylesheet" href="~/css/mobile.css" asp-append-version="true" />
+    <partial name="_PhoneAssets" />
 </head>
 <body data-edited-rec="@(TempData["EditedRec"] as string)">
     <div id="mainScreen" style="display:block">

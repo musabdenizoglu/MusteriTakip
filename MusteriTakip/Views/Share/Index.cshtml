@@ -8,6 +8,9 @@
     string? msg = ViewData["Msg"] as string;
 }
 <div class="sh-main">
+    @* Yalnız program ana ekrandaki ikondan açıldıysa görünür: orada tarayıcının geri düğmesi yoktur *@
+    @if (MobileView.UseMobile(Context))
+    {<a class="btn secondary sa-only" asp-controller="App" asp-action="Start">← Programa dön</a>}
     @if (Model == null)
     {
         <div class="card sh-bad">
