@@ -28,13 +28,13 @@ html.tel body :is(#_#_#_, input:not([type=checkbox], [type=radio], [type=range],
 /* ---------- Seçme ve dokunma ---------- */
 /* site.css ikondan açılınca bütün sayfada yazı seçimini kapatıyordu: telefon, tutar, kod ve notlar kopyalanabilsin */
 html.tel:is(.tel, #_#_) body{-webkit-user-select:auto; user-select:auto;}
-html.tel :is(button, summary, [role=tab], .btn, .mb-btn, .mb-plus, .mb-back, .mb-brand, .mb-ib, .mb-user, .mb-tabbar a, .m-tabbar a, .mb-seg > a, .fm-ib, .fm-user, .mb-act, .kind-tag button, .mv-switch a){
+html.tel :is(button, summary, [role=tab], .btn, .mb-btn, .mb-back, .mb-brand, .mb-ib, .mb-user, .mb-tabbar a, .m-tabbar a, .mb-seg > a, .fm-ib, .fm-user, .mb-act, .kind-tag button, .mv-switch a){
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;}
 /* Basılma tepkisi (scale ayrı özellik: öğenin kendi transform'unu bozmaz) */
-html.tel :is(button, .btn, .mb-btn, .mb-plus, .mb-back, .mb-ib, .mb-user, .mb-act, .mb-stat[href], .mb-tabbar a, .m-tabbar a, .mb-seg > a, summary):not(:disabled):active{scale:.96; opacity:.8;}
+html.tel :is(button, .btn, .mb-btn, .mb-back, .mb-ib, .mb-user, .mb-act, .mb-stat[href], .mb-tabbar a, .m-tabbar a, .mb-seg > a, summary):not(:disabled):active{scale:.96; opacity:.8;}
 html.tel .mb-card:active:not(:has(:is(button, a, .thumb, .note-info):active)){scale:.99;}
 @media (prefers-reduced-motion:no-preference){
-  html.tel :is(.mb-plus, .mb-back, .mb-ib, .mb-user, .mb-act, .mb-stat[href], .mb-tabbar a, .m-tabbar a, .mb-seg > a, .mb-card){transition:scale .12s ease, opacity .12s ease;}
+  html.tel :is(.mb-back, .mb-ib, .mb-user, .mb-act, .mb-stat[href], .mb-tabbar a, .m-tabbar a, .mb-seg > a, .mb-card){transition:scale .12s ease, opacity .12s ease;}
 }
 
 /* ---------- Çentik ve alt çizgi (dik / yatay) ---------- */

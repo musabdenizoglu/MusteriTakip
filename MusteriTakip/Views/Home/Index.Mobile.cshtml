@@ -1,6 +1,6 @@
 @model DashboardVm
 @{
-    // Telefon sürümü: Ana sayfa. Toplam alacak + yeni sipariş, özet kutuları, son eklenen kayıtlar (arama, ilk 40 kayıt).
+    // Telefon sürümü: Ana sayfa. Karşılama, özet kutuları, son eklenen kayıtlar (arama, ilk 40 kayıt).
     // Sipariş kartına dokununca ayrıntı penceresi, ödeme / gider kartına dokununca ilgili sayfa açılır.
     Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
     ViewData["Title"] = "Güncel Durum";
@@ -9,15 +9,7 @@
     var detailsUrl = Url.Action("Details", "Customers");
 }
 <section class="mb-page" id="mbHome">
-    <p class="mb-hello">@Ui.Greeting(), <b>@userName</b></p>
-    <div class="mb-hero">
-        <div><span>Toplam alacak</span><b>@Fmt.Usd(Model.TotalRest)</b>@if (Model.This.Tahsilat > 0)
-            {<small>↑ bu ay @Fmt.Usd(Model.This.Tahsilat) tahsil edildi</small>}</div>
-        <a class="mb-plus" data-modal asp-controller="Orders" asp-action="New" aria-label="Yeni sipariş">+</a>
-    </div>
-    <div class="mb-hero-cards"><div><span>Müşteri</span><b>@Model.CustomerCount</b></div><div><span>Bu ay iş</span><b>@Model.This.Jobs</b></div><div><span>Borçlu</span><b>@Model.DebtorCount</b></div></div>
-
-    <h2 class="mb-h2">Bu Ay · @Model.MonthTitle</h2>
+    <h2 class="mb-h2">@Ui.Greeting(), @userName</h2>
     <div class="mb-stats">
         <a class="mb-stat k-green" asp-controller="Kasa" asp-action="Index"><span>Ciro</span><b>@Fmt.Usd(Model.All.Ciro)</b><small>@ThisMonth(Model.This.Ciro, "+")</small></a>
         <a class="mb-stat k-purple" asp-controller="Kasa" asp-action="Index"><span>Tahsilat</span><b>@Fmt.Usd(Model.All.Tahsilat)</b><small>@ThisMonth(Model.This.Tahsilat, "+")</small></a>
@@ -42,13 +34,13 @@
                         else
                         {@Html.Raw(Ui.PhRing)}</div>
                     <div class="mb-body">
-                        <div class="mb-l1"><b class="mb-title">@(string.IsNullOrEmpty(it.Model) ? "—" : it.Model)</b>@if (!string.IsNullOrWhiteSpace(it.Note) || !string.IsNullOrWhiteSpace(it.EditNote))
-                            {<button type="button" class="note-info" data-note="@it.Note" data-note2="@it.EditNote" aria-label="Notu göster" title="Not">i</button>}</div>
-                        <div class="mb-l2"><a class="mb-sub mb-link" href="@detailsUrl/@it.CustomerId">@it.CustName</a><span class="mb-date">@Fmt.Date(it.Date)</span></div>
+                        <div class="mb-l1"><b class="mb-title">@(string.IsNullOrEmpty(it.Model) ? "—" : it.Model)</b></div>
                         <div class="mb-tags">@if (it.Code != "")
                             {<span class="mcode">@it.Code</span>}@if (it.Kind != "")
-                            {<span class="kind-tag@(it.KindCls)">@it.Kind</span>}@if (it.TlAmt != "")
-                            {<span class="mb-tagamt">@it.TlAmt</span>}</div>
+                            {<span class="kind-tag@(it.KindCls)">@it.Kind</span>}</div>
+                        <span class="mb-amt">@it.TlAmt</span>
+                        <div class="mb-l2"><div class="mb-who"><a class="mb-sub mb-link" href="@detailsUrl/@it.CustomerId">@it.CustName</a>@if (!string.IsNullOrWhiteSpace(it.Note) || !string.IsNullOrWhiteSpace(it.EditNote))
+                            {<button type="button" class="note-info" data-note="@it.Note" data-note2="@it.EditNote" aria-label="Notu göster" title="Not">i</button>}</div><span class="mb-date">@Fmt.Date(it.Date)</span></div>
                     </div>
                 </div>
             }
@@ -61,10 +53,17 @@
                         else
                         {<span class="ev-ic ev-@it.Ev@(it.Ev == "pay" && !string.IsNullOrEmpty(it.CodeCls) ? " " + it.CodeCls : "")">@it.Badge</span>}</div>
                     <div class="mb-body">
-                        <div class="mb-l1"><b class="mb-title">@(it.Ev == "exp" ? "Gider" : "Ödeme") · @it.CustName</b><span class="mb-amt @(it.Ev == "exp" ? "expense" : "payment")">@it.TlAmt</span></div>
-                        <div class="mb-l2"><span class="mb-sub">@(it.Model != it.CustName ? it.Model : "")</span><span class="mb-date">@Fmt.Date(it.Date)</span></div>
-                        <div class="mb-tags"><span class="kind-tag @(it.Ev == "exp" ? "k-gider" : "k-pay " + it.CodeCls)">@it.Kind</span>@if (it.TlAmtSub != null)
-                            {<small class="mb-rate">@it.TlAmtSub</small>}</div>
+                        <div class="mb-l1"><b class="mb-title">@(it.Ev == "exp" ? "Gider · " : "")@it.CustName</b></div>
+                        <div class="mb-tags"><span class="kind-tag @(it.Ev == "exp" ? "k-gider" : "k-pay " + it.CodeCls)">@it.Kind</span></div>
+                        <span class="mb-amt @(it.Ev == "exp" ? "expense" : "payment")">@it.TlAmt</span>
+                        <div class="mb-l2"><span class="mb-sub">@(it.Model != it.CustName ? it.Model : "")</span>@if (it.TlAmtSub != null)
+                            {<span class="mb-amt-sub">@it.TlAmtSub</span>}
+                            else
+                            {<span class="mb-date">@Fmt.Date(it.Date)</span>}</div>
+                        @if (it.TlAmtSub != null)
+                        {
+                            <div class="mb-l2"><span class="mb-date">@Fmt.Date(it.Date)</span></div>
+                        }
                     </div>
                 </div>
             }

@@ -33,8 +33,6 @@ html.mb body .mb-h1 { margin: 0; font-size: 1.25rem; font-weight: 800; color: va
 html.mb body .mb-h2 { margin: 6px 0 -2px; font-size: 1.02rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
 html.mb body .mb-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--line); color: var(--ink); font-size: .78rem; font-weight: 700; box-sizing: border-box; }
 html.mb body .mb-headrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-html.mb body .mb-hello { margin: 0; color: var(--ink-soft); font-size: .95rem; }
-html.mb body .mb-hello b { color: var(--ink); }
 html.mb body .mb-sub { color: var(--ink-soft); font-size: .88rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.mb body a.mb-link { color: var(--fm-blue, #0072BC); text-decoration: none; }
 
@@ -78,18 +76,6 @@ html.mb body .mb-stats:is(.three, .gold) .mb-stat { padding: 8px; justify-conten
 html.mb body .mb-stats:is(.three, .gold) .mb-stat span { white-space: normal; line-height: 1.2; }
 html.mb body .mb-stats:is(.three, .gold) .mb-stat b { font-size: .84rem; }
 
-/* Ana sayfa: toplam alacak */
-html.mb body .mb-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, #0072BC, #0B5394); color: #fff; }
-html.mb body .mb-hero > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-html.mb body .mb-hero span { font-size: .82rem; opacity: .85; }
-html.mb body .mb-hero b { font-size: 1.6rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-html.mb body .mb-hero small { font-size: .78rem; opacity: .9; }
-html.mb body .mb-plus { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; background: #E0A412; color: #2B2100; font-size: 2rem; font-weight: 700; line-height: 1; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
-html.mb body .mb-hero-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-html.mb body .mb-hero-cards > div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: var(--mb-r); background: var(--panel); border: 1px solid var(--line); }
-html.mb body .mb-hero-cards span { color: var(--ink-soft); font-size: .76rem; }
-html.mb body .mb-hero-cards b { font-size: 1.15rem; font-weight: 800; color: var(--ink); }
-
 /* Giderler: toplam + açılır "Gider Ekle" kartı */
 html.mb body .mb-total { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--mb-r); background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--kr); }
 html.mb body .mb-total span { color: var(--ink-soft); font-size: .8rem; font-weight: 600; }
@@ -129,12 +115,30 @@ html.mb body .mb-card .mb-tags:empty { display: none; }
 html.mb body .mb-card :is(.mb-tags, .mb-l1) .kind-tag { flex: none; margin: 0 !important; }
 html.mb body .mb-card .mb-tags .mcode { margin: 0 !important; }
 html.mb body .mb-card .mb-rate { color: var(--ink-soft); font-size: .76rem; }
-html.mb body .mb-card .mb-tagamt { color: var(--ink-soft); font-size: .8rem; font-weight: 600; }
 html.mb body .mb-card .mb-miss { color: var(--bal-debt); font-size: .8rem; font-weight: 600; white-space: nowrap; }
 html.mb body .mb-card .note-info { flex: none; position: static !important; margin: 0 !important; width: 26px !important; height: 26px !important; min-width: 0 !important; min-height: 0 !important; }
 /* Dokunma alanı: (i) 26 px görünür, 44 px dokunulur */
 html.mb body .mb-card .note-info::after { content: ""; position: absolute; inset: -9px; }
 html.mb body .mb-card .note-info { position: relative !important; }
+
+/* Ana sayfa listesi: sütunlar bütün kartlarda ortak (resim | ad | etiketler | tutar); etiketler en uzun ada göre aynı hizada başlar */
+html.mb body #mbHomeList { display: grid; grid-template-columns: max-content minmax(0, max-content) max-content 1fr; gap: 8px; }
+html.mb body #mbHomeList > .mb-card { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 8px; }
+html.mb body #mbHomeList .mb-thumb { width: 56px !important; height: 56px !important; }
+html.mb body #mbHomeList .mb-ev .mb-thumb { width: 44px !important; height: 44px !important; justify-self: center; }
+html.mb body #mbHomeList .mb-body { display: grid; grid-column: 2 / -1; grid-template-columns: subgrid; align-items: center; gap: 4px 8px; }
+html.mb body #mbHomeList .mb-l1 { grid-area: 1 / 1; }
+html.mb body #mbHomeList .mb-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html.mb body #mbHomeList .mb-tags { grid-area: 1 / 2; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 4px; }
+html.mb body #mbHomeList .mb-rec .mb-tags { grid-row: 1 / span 2; }
+html.mb body #mbHomeList .mb-tags > * { font-size: .7rem !important; padding-inline: 7px !important; letter-spacing: 0; }
+html.mb body #mbHomeList .mb-amt { grid-area: 1 / 3; justify-self: end; }
+html.mb body #mbHomeList .mb-l2 { display: contents; }
+html.mb body #mbHomeList .mb-l2 > :is(.mb-date, .mb-amt-sub) { grid-column: 3; justify-self: end; white-space: nowrap; }
+/* İkinci satırdaki yazı sütun genişliğini etkilemesin: hizayı yalnız ad belirler */
+html.mb body #mbHomeList .mb-l2 > :is(.mb-sub, .mb-who) { grid-area: 2 / 1; width: 0; min-width: 100%; }
+html.mb body #mbHomeList .mb-ev .mb-l2 > .mb-sub { grid-column: 1 / span 2; }
+html.mb body #mbHomeList .mb-who { display: flex; align-items: center; gap: 6px; }
 
 /* Rozet (Ödeme / Gider / Sipariş / Borç / Devir) */
 html.mb body .mb-badge { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: .72rem; font-weight: 700; color: #fff; background: #607D8B; }

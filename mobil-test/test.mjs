@@ -245,8 +245,8 @@ async function runDevice(dev) {
     const c = page.locator('#mbHomeList .mb-rec:visible .mb-l1').first(); await c.click();
     const m = await modalAudit(page, cur, 'pencere-siparis-ayrinti', `anasayfa-siparis-ayrinti-${K}.png`); await closeModal(page); return m ? `kart ${m.card.w}x${m.card.h}` : 'açılmadı';
   });
-  await step(cur, '"+" Yeni sipariş penceresi', async () => {
-    await page.click('.mb-plus'); const m = await modalAudit(page, cur, 'pencere-yeni-siparis', `anasayfa-yeni-siparis-${K}.png`); return m ? `kart ${m.card.w}x${m.card.h}` : '';
+  await step(cur, 'Alttaki "Sipariş" → yeni sipariş penceresi', async () => {
+    await page.click('#mbTabbar .mb-order'); const m = await modalAudit(page, cur, 'pencere-yeni-siparis', `anasayfa-yeni-siparis-${K}.png`); return m ? `kart ${m.card.w}x${m.card.h}` : '';
   });
   await step(cur, 'Yeni sipariş: müşteri seç → sipariş formu', async () => {
     await page.click('#pickCust'); await page.waitForTimeout(300);
