@@ -46,6 +46,9 @@ html.mb body .mb-actions .mb-btn { width: 100%; padding: 0 8px !important; }
 /* Sekmeler (Hareketler / Giderler, Siparişler / Hesap hareketleri) */
 html.mb body .mb-seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--mb-r); background: var(--panel); border: 1px solid var(--line); }
 html.mb body .mb-seg > :is(a, button) { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: var(--ink-soft); font: inherit; font-size: .93rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+/* Kasa sekmeleri (Hareketler / Giderler / Raporlar): alçak */
+html.mb body .mb-seg.slim { padding: 3px; }
+html.mb body .mb-seg.slim > a { min-height: 34px; }
 html.mb body .mb-seg > .on { background: var(--fm-fill, var(--fm-blue, #0072BC)); color: #fff; }
 html.mb body .mb-seg > .on .mb-count { background: #fff; color: #0B5394; }
 
@@ -75,6 +78,16 @@ html.mb body .mb-stat.k-red { border-left: 4px solid var(--kr); }
 html.mb body .mb-stats:is(.three, .gold) .mb-stat { padding: 8px; justify-content: space-between; }
 html.mb body .mb-stats:is(.three, .gold) .mb-stat span { white-space: normal; line-height: 1.2; }
 html.mb body .mb-stats:is(.three, .gold) .mb-stat b { font-size: .84rem; }
+/* Kasa: Ciro / Tahsilat / Gider tek satırda; 999.999,99 $ üstü tutarlar .uzun ile küçülür */
+html.mb body #mbKasa .mb-stats:is(.three, .gold) { gap: 6px; }
+html.mb body #mbKasa .mb-stats:has(+ .mb-stats) { margin-bottom: -5px; }
+/* Kasa kutuları: hepsi 46px */
+html.mb body #mbKasa .mb-stats .mb-stat { gap: 0; height: 46px; padding: 0 10px; box-sizing: border-box; justify-content: center; }
+html.mb body #mbKasa .mb-stat :is(span, b) { line-height: 1.25; }
+html.mb body #mbKasa .mb-stats:is(.three, .gold) .mb-stat { padding: 0 5px; }
+html.mb body #mbKasa .mb-stats .mb-stat b { font-size: 16px; font-weight: 800; }
+html.mb body #mbKasa .mb-stats:is(.three, .gold) .mb-stat b { letter-spacing: -.04em; }
+html.mb body #mbKasa .mb-stats:is(.three, .gold) .mb-stat b.uzun { font-size: 12.5px; } /* 1 milyon ve üstü: kesilmesin */
 
 /* Giderler: toplam + açılır "Gider Ekle" kartı */
 html.mb body .mb-total { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--mb-r); background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--kr); }
@@ -250,9 +263,6 @@ html.mb body .mb-page > .ci-collapse{grid-template-columns:minmax(0,1fr); transi
 html.mb body .mb-page > .ci-collapse:is(:not(.open), :has(.cust-insight:not(.on))){margin-bottom:-12px;}
 html.mb body .mb-page > .ci-collapse .ci-close{top:4px; right:4px; width:40px; height:40px;}
 html.mb body .mb-page > .ci-collapse .ci-top{padding-right:36px;}
-
-/* Kasa: 5. kutu (Kasadaki Nakit) tam satır */
-html.mb body .mb-stats .mb-stat.mb-wide{grid-column:1 / -1;}
 
 /* Müşteri sayfası: başlık kartının sağında anahtar (müşteri erişimi) ve altında düzenle; nokta yeşil = giriş açık, kırmızı = kapalı */
 html.mb body .mb-headacts{flex:none; align-self:stretch; display:flex; flex-direction:column; justify-content:space-between; gap:6px;}

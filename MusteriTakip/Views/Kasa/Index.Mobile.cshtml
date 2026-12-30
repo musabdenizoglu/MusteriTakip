@@ -8,28 +8,32 @@
     var items = Model.Items.Where(m => m.Type is MovementType.Payment or MovementType.Expense || m.Rec?.Price != null)
                            .OrderByDescending(m => m.KasaSortAt).ToList();
     var count = items.Count + Model.CarryRows.Count;
+    // Üçlü kutularda 16px'e sığmayan uzun tutarlar (999.999,99 $ üstü) küçük yazılır
+    string? Uzun(string v) => v.Length > 12 ? "uzun" : null;
 }
 <section class="mb-page" id="mbKasa">
-    <div class="mb-seg">
+    <div class="mb-seg slim">
         <a class="on" asp-controller="Kasa" asp-action="Index" aria-current="page">Hareketler</a>
         <a asp-controller="Expenses" asp-action="Index">Giderler</a>
         <a asp-controller="Reports" asp-action="Index">Raporlar</a>
     </div>
 
     <h1 class="mb-h1">Kasa Son Durumu</h1>
+    <div class="mb-stats three">
+        <div class="mb-stat"><span>Ciro</span><b id="mbKasaCiro" data-sync class="@Uzun(Fmt.Usd(t.Ciro))">@Fmt.Usd(t.Ciro)</b></div>
+        <div class="mb-stat"><span>Tahsilat</span><b id="mbKasaPaid" data-sync class="@Uzun(Fmt.Usd(t.Tahsilat))">@Fmt.Usd(t.Tahsilat)</b></div>
+        <div class="mb-stat"><span>Gider</span><b id="mbKasaExp" data-sync class="@Uzun(Fmt.Usd(t.GiderUsd))">@Fmt.Usd(t.GiderUsd)</b></div>
+    </div>
     <div class="mb-stats">
-        <div class="mb-stat"><span>Ciro</span><b id="mbKasaCiro" data-sync>@Fmt.Usd(t.Ciro)</b></div>
-        <div class="mb-stat"><span>Tahsilat</span><b id="mbKasaPaid" data-sync>@Fmt.Usd(t.Tahsilat)</b></div>
-        <div class="mb-stat"><span>Gider</span><b id="mbKasaExp" data-sync>@Fmt.Usd(t.GiderUsd)</b><small id="mbKasaExpTl" data-sync>@(t.GiderTl > 0 ? Fmt.Tl(t.GiderTl) : "")</small></div>
         <div class="mb-stat res"><span>Kalan Alacak</span><b id="mbKasaAlacak" data-sync>@Fmt.Usd(t.Rest)</b></div>
-        <div class="mb-stat res mb-wide"><span>Kasadaki Nakit</span><b id="mbKasaRest" data-sync class="@(t.Bakiye < 0 ? "neg" : null)">@Fmt.Usd(t.Bakiye)</b><small>tahsilat − gider</small></div>
+        <div class="mb-stat res"><span>Kasadaki Nakit</span><b id="mbKasaRest" data-sync class="@(t.Bakiye < 0 ? "neg" : null)">@Fmt.Usd(t.Bakiye)</b></div>
     </div>
     @if (t.GoldTotal != 0 || t.GoldPaid != 0 || t.GoldRest != 0)
     {
         <div class="mb-stats gold">
-            <div class="mb-stat"><span>Altın Ciro</span><b id="mbKasaGoldTotal" data-sync>@Fmt.Gr(t.GoldTotal)</b></div>
-            <div class="mb-stat"><span>Alınan Altın</span><b id="mbKasaGoldPaid" data-sync>@Fmt.Gr(t.GoldPaid)</b></div>
-            <div class="mb-stat res"><span>Kalan Altın Alacağı</span><b id="mbKasaGoldRest" data-sync>@Fmt.Gr(t.GoldRest)</b></div>
+            <div class="mb-stat"><span>Altın Ciro</span><b id="mbKasaGoldTotal" data-sync class="@Uzun(Fmt.Gr(t.GoldTotal))">@Fmt.Gr(t.GoldTotal)</b></div>
+            <div class="mb-stat"><span>Alınan Altın</span><b id="mbKasaGoldPaid" data-sync class="@Uzun(Fmt.Gr(t.GoldPaid))">@Fmt.Gr(t.GoldPaid)</b></div>
+            <div class="mb-stat res"><span>Altın Alacağı</span><b id="mbKasaGoldRest" data-sync class="@Uzun(Fmt.Gr(t.GoldRest))">@Fmt.Gr(t.GoldRest)</b></div>
         </div>
     }
 
