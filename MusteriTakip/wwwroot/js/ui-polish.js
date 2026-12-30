@@ -8,6 +8,11 @@ try {
   var CLK='#custList li, .home-rec-row, .hist-row.kasa-row, .top-cust-row, li.linkable, td.cp-name, .m-stat';
   var last=null;
   document.addEventListener('focusin',function(e){ if(!e.target.closest('.modal, [class*="modal"]')) last=e.target; });
+  // Dokunulan yer odak alamıyorsa (sipariş kartı gibi) önceki kutu hatırlanmasın; yoksa pencere kapanınca arama / dönem kutusu yeniden açılır
+  document.addEventListener('click',function(e){
+    if(!e.detail||!e.target.closest||e.target.closest('.modal, [class*="modal"]')) return;   // detail 0: klavyeyle tıklama
+    last=e.target.closest('a[href], button, input, select, textarea, [tabindex]');
+  },true);
   function tag(){
     document.querySelectorAll(CLK).forEach(function(el){
       if(el.hasAttribute('tabindex')||el.tagName==='BUTTON') return;
@@ -45,7 +50,11 @@ try {
       if(m.type==='attributes'&&m.attributeName==='class'){
         var el=m.target; if(!el.classList||!/modal/i.test(el.id+' '+el.className)) return;
         var was=openSet.get(el), now=el.classList.contains('open');
-        if(now&&!was){ openSet.set(el,last||true); }
+        if(now&&!was){
+          openSet.set(el,last||true);
+          var a=document.activeElement;   // iPhone karta dokununca kutunun odağını bırakmayabilir: klavye pencerenin arkasında açık kalmasın
+          if(!last&&a&&a.matches('input, select, textarea')&&!a.closest('.modal, [class*="modal"]')) a.blur();
+        }
         else if(!now&&was){ openSet.set(el,false); if(was&&was!==true&&document.contains(was)){ try{was.focus();}catch(e){} } }
       }
     });
