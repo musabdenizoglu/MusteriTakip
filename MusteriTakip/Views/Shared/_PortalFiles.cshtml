@@ -13,6 +13,9 @@
     var canDl = c.PortalDownload;
     var files = Model.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToList();
     var ext = !string.IsNullOrEmpty(Model.DownloadUrl);
+    // Drive / Dropbox dosyası: site açılmadan iner (aynı sekmede: sayfa yerinde kalır); diğer linkler yeni sekmede açılır
+    var extName = ext ? LinkPreviewService.Label(Model) : "";
+    var direct = LinkPreviewService.DirectUrl(Model.DownloadUrl);
     var n = files.Count + (ext ? 1 : 0);
     var has3d = files.Any(f => f.Is3D);
     var hasNew = files.Any(f => f.CustomerSeenAt == null);
@@ -47,16 +50,16 @@
         {
             <div class="ptf-row">
                 @if (!canDl || locked)
-                {<button type="button" class="btn ptf-dl" disabled title="@lockTitle">@Ui.Ico("lock") <span class="ptf-nm">Harici link</span></button>}
+                {<button type="button" class="btn ptf-dl" disabled title="@lockTitle">@Ui.Ico("lock") <span class="ptf-nm">@extName</span></button>}
                 else if (pv != null)
-                {<a class="btn ptf-dl" href="@(Uri.TryCreate(Model.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">@Ui.Ico("link") <span class="ptf-nm">Harici link</span></a>}
+                {<a class="btn ptf-dl" href="@(direct ?? (Uri.TryCreate(Model.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#"))" target="@(direct == null ? "_blank" : null)" rel="noopener noreferrer" title="Önizleme: @(direct != null ? "dosya iner" : "link açılır"), müşterinin hareketlerine kaydedilmez">@Ui.Ico(direct != null ? "download" : "link") <span class="ptf-nm">@extName</span></a>}
                 else
-                {<a class="btn ptf-dl" href="@Url.Action("Download", "Portal", new { id = Model.Id })" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">@Ui.Ico("link") <span class="ptf-nm">Harici link</span></a>}
+                {<a class="btn ptf-dl" href="@Url.Action("Download", "Portal", new { id = Model.Id })" target="@(direct == null ? "_blank" : null)" rel="noopener noreferrer" title="@extName — @(direct != null ? "indir" : "linki aç")">@Ui.Ico(direct != null ? "download" : "link") <span class="ptf-nm">@extName</span></a>}
                 @* Drive / Dropbox linki: dosya adresi tarayıcıya gittiği için indirme izni de gerekir *@
-                @if (Links.Get(Model.DownloadUrl) != null)
+                @if (Links.Get(Model) != null)
                 {
                     if (c.PortalFiles && canDl && !locked)
-                    {<button type="button" class="btn secondary ptf-pv" data-v3="@(pv != null ? Url.Action("LinkPreview", "Orders", new { id = Model.Id }) : Url.Action("LinkPreview", "Portal", new { id = Model.Id }))" data-v3-link data-name="Harici link" data-title="@OrderFileService.PreviewTitle(Model, basic)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
+                    {<button type="button" class="btn secondary ptf-pv" data-v3="@(pv != null ? Url.Action("LinkPreview", "Orders", new { id = Model.Id }) : Url.Action("LinkPreview", "Portal", new { id = Model.Id }))" data-v3-link data-name="@extName" data-title="@OrderFileService.PreviewTitle(Model, basic)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
                     else
                     {<button type="button" class="btn secondary ptf-pv" disabled title="@(c.PortalFiles ? lockTitle : "3B önizleme izni kapalı")">@Ui.Ico("lock") Önizle</button>}
                 }

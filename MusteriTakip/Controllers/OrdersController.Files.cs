@@ -111,7 +111,7 @@ public partial class OrdersController
     public async Task<IActionResult> LinkPreview(int id, [FromServices] LinkPreviewService links)
     {
         var r = await _db.OrderRecords.FirstOrDefaultAsync(x => x.Id == id && !x.IsDebt);
-        return links.Get(r?.DownloadUrl) is { } p ? Json(p) : NotFound();
+        return links.Get(r) is { } p ? Json(p) : NotFound();
     }
 
     // POST /Orders/ExternalLink/5 — harici link (Drive, WeTransfer…); boş gönderilirse kaldırılır
@@ -123,11 +123,15 @@ public partial class OrdersController
         var clean = CleanUrl(url);
         if (!string.IsNullOrWhiteSpace(url) && clean == null)
             return Body(r, "Harici link http:// ya da https:// ile başlayan geçerli bir adres olmalı.", true);
-        if (clean == r.DownloadUrl) return Body(r);
+        var remote = LinkPreviewService.HasRemoteName(clean);
+        if (clean == r.DownloadUrl && !(remote && r.DownloadName == null)) return Body(r);
+        var same = clean == r.DownloadUrl;   // yalnız dosya adı yeniden deneniyor
         r.DownloadUrl = clean;
-        _act.Add(ActivityCat.File, (clean == null ? "Harici link kaldırıldı" : "Harici link kaydedildi") + " → " + RecTxt(r), r.CustomerId);
+        r.DownloadName = await LinkPreviewService.FetchNameAsync(clean);
+        var warn = remote && r.DownloadName == null ? " Dosyanın adı alınamadı: Drive’da “bağlantıya sahip olan herkes” olarak paylaşıldığından emin olup yeniden Kaydet’e basın." : "";
+        if (!same) _act.Add(ActivityCat.File, (clean == null ? "Harici link kaldırıldı" : "Harici link kaydedildi") + " → " + RecTxt(r), r.CustomerId);
         await _db.SaveChangesAsync();
-        return Body(r, clean == null ? "Harici link kaldırıldı." : "Harici link kaydedildi.", del: clean == null);
+        return Body(r, clean == null ? "Harici link kaldırıldı." : "Harici link kaydedildi." + warn, del: clean == null);
     }
 
     // POST /Orders/ShareOn/5 — siparişe özel link oluştur

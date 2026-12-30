@@ -61,13 +61,15 @@
 </div>
 
 <div class="of-ext-link">
-    <label for="ofExt">Harici link <small>(isteğe bağlı — Drive, WeTransfer…; müşteri ekranında “Harici link” olarak görünür)</small></label>
+    <label for="ofExt">Harici link <small>(isteğe bağlı — Drive, WeTransfer…; müşteri ekranında dosyanın adıyla görünür)</small></label>
     <div class="of-shrow">
         <input type="text" id="ofExt" value="@r.DownloadUrl" maxlength="1000" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" data-of-ext-in>
         <button type="button" class="btn secondary sm" data-of-ext="@Url.Action("ExternalLink", "Orders", new { id = r.Id })">Kaydet</button>
-        @if (Links.Get(r.DownloadUrl) != null)
-        {<button type="button" class="btn secondary sm" data-v3="@Url.Action("LinkPreview", "Orders", new { id = r.Id })" data-v3-link data-name="Harici link" data-title="@OrderFileService.PreviewTitle(r, false)" title="Kayıtlı linkteki dosyayı tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
+        @if (Links.Get(r) != null)
+        {<button type="button" class="btn secondary sm" data-v3="@Url.Action("LinkPreview", "Orders", new { id = r.Id })" data-v3-link data-name="@LinkPreviewService.Label(r)" data-title="@OrderFileService.PreviewTitle(r, false)" title="Kayıtlı linkteki dosyayı tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
     </div>
+    @if (!string.IsNullOrEmpty(r.DownloadUrl))
+    {<p class="of-hint of-ext-nm">Müşteride görünen ad: <b>@LinkPreviewService.Label(r)</b></p>}
     @if (Links.NeedsKey(r.DownloadUrl))
     {<p class="of-hint">Google Drive linklerinde 3B önizleme için Google API anahtarı girilmeli (bilgisayarda User Secrets, sunucuda ortam değişkeni: GoogleDrive__ApiKey).</p>}
 </div>

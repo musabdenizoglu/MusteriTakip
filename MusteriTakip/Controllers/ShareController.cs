@@ -134,10 +134,10 @@ public class ShareController : Controller
     {
         if (await FindAsync(token) is not { } hit) return NotFound();
         var (r, c) = hit;
-        if (links.Get(r.DownloadUrl) is not { } p) return NotFound();
+        if (links.Get(r) is not { } p) return NotFound();
         if (!r.ShareDownload || LedgerService.DownloadLocked(c)) return StatusCode(403);
         if (FirstViewIn10Min("pl:" + Ip + ":" + r.Id))
-            await _act.LogAsync(ActivityCat.File, $"3B önizleme açıldı: Harici link → {RecTxt(r)} (sipariş linki)", c.Id, who: ActivityWho.Customer, user: Who);
+            await _act.LogAsync(ActivityCat.File, $"3B önizleme açıldı: {LinkPreviewService.Label(r)} → {RecTxt(r)} (sipariş linki)", c.Id, who: ActivityWho.Customer, user: Who);
         return Json(p);
     }
 

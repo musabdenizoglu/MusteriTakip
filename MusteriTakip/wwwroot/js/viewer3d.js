@@ -19,7 +19,7 @@
         ag: ['Model indirilemedi', 'İnternet bağlantınızı kontrol edip tekrar deneyin.'],
         bozuk: ['Bu dosya açılamadı', 'Dosya bozuk ya da eksik olabilir.'],
         paylasim: ['Dosyaya ulaşılamadı', 'Dosya silinmiş ya da “bağlantıya sahip olan herkes” olarak paylaşılmamış olabilir.'],
-        servis: ['Önizleme şu anda açılamıyor', admin ? 'Google isteği kabul etmedi. API anahtarını, izinli site adreslerini ve Drive API’nin açık olduğunu denetleyin.' : 'Dosyayı “Harici link” düğmesiyle açabilirsiniz.'],
+        servis: ['Önizleme şu anda açılamıyor', admin ? 'Google isteği kabul etmedi. API anahtarını, izinli site adreslerini ve Drive API’nin açık olduğunu denetleyin.' : 'Dosyayı adının yazdığı düğmeye basarak indirebilirsiniz.'],
         tur: ['Bu dosya önizlenemiyor', 'Yalnız STL ve OBJ dosyaları önizlenebilir.'],
         buyuk: ['Dosya önizleme için çok büyük', 'En fazla 200 MB’lık dosyalar önizlenebilir.'],
         kayip: ['Görüntü durdu', 'Önizlemeyi kapatıp yeniden açın.'],

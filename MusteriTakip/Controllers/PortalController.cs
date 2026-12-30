@@ -60,7 +60,7 @@ public class PortalController : Controller
         await _act.LogAsync(ActivityCat.View, text, c.Id);
     }
 
-    // GET /Portal/Download/5 — siparişin indirme linkini açar (yetki ve bakiye limiti denetlenir, kaydedilir)
+    // GET /Portal/Download/5 — harici linki açar; Drive / Dropbox dosyasıysa doğrudan indirir (yetki ve bakiye limiti denetlenir, kaydedilir)
     public async Task<IActionResult> Download(int id)
     {
         var c = await CurrentAsync();
@@ -83,7 +83,7 @@ public class PortalController : Controller
         if (!Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps))
             return RedirectToAction(nameof(Index));
         await _act.LogAsync(ActivityCat.File, $"Dosyayı indirdi · {title}", c.Id);
-        return Redirect(u.ToString());
+        return Redirect(LinkPreviewService.DirectUrl(r.DownloadUrl) ?? u.ToString());
     }
 
     /// <summary>Müşterinin kendi (silinmemiş, borç olmayan) siparişindeki dosya; yoksa null.</summary>
@@ -150,9 +150,9 @@ public class PortalController : Controller
         var c = await CurrentAsync();
         if (c == null) return Unauthorized();
         var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
-        if (r == null || links.Get(r.DownloadUrl) is not { } p) return NotFound();
+        if (r == null || links.Get(r) is not { } p) return NotFound();
         if (!c.PortalFiles || !c.PortalDownload || LedgerService.DownloadLocked(c)) return StatusCode(403);
-        var title = string.Join(" · ", new[] { r.Code, !c.PortalRecords && c.PortalRecordsBasic ? null : r.Model, "Harici link" }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var title = string.Join(" · ", new[] { r.Code, !c.PortalRecords && c.PortalRecordsBasic ? null : r.Model, LinkPreviewService.Label(r) }.Where(s => !string.IsNullOrWhiteSpace(s)));
         await LogViewAsync(c, "pl:" + r.Id, "3B önizledi · " + title);
         return Json(p);
     }
@@ -295,7 +295,7 @@ public class PortalController : Controller
         // Her dosya için 7 gün geçerli kişisel indirme linki (/s/m/…); tıklandığında bakiye limiti yeniden denetlenir
         string Links(OrderRecord r) => string.Concat(r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).Select(f =>
                 $"<a href=\"{H(_files.MailLink(Request, f))}\">{H(f.FileName)}</a> <span style=\"color:#777\">({H(OrderFileService.FmtSize(f.Size))})</span><br>"))
-            + (string.IsNullOrEmpty(r.DownloadUrl) ? "" : $"<a href=\"{H(r.DownloadUrl)}\">{H(r.DownloadUrl)}</a><br>");
+            + (string.IsNullOrEmpty(r.DownloadUrl) ? "" : $"<a href=\"{H(r.DownloadUrl)}\">{H(LinkPreviewService.Label(r))}</a><br>");
         var items = string.Concat(recs.Select(r =>
             $"<li style=\"margin:0 0 12px\"><b>{H(Title(r))}</b> ({H(Fmt.Date(r.Date))})<br>{Links(r)}</li>"));
         var html =

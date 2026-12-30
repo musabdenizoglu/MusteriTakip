@@ -252,6 +252,7 @@ public class BackupService
             Note = Cut(Str(r, "note"), 2000),
             EditNote = Cut(Str(r, "editNote"), 2000),
             DownloadUrl = Cut(Str(r, "downloadUrl"), 1000),
+            DownloadName = Cut(Str(r, "downloadName"), 260),
             ArchDevirYear = (int?)Dec(r, "archDevir"),
             LegacyId = Cut(Str(r, "id"), 40),
             CreatedAt = FromMs(Dec(r, "createdAt")) ?? FromLegacyId(Str(r, "id")) ?? DateTime.UtcNow,
@@ -620,6 +621,7 @@ public class BackupService
         ["note"] = r.Note,
         ["editNote"] = r.EditNote,
         ["downloadUrl"] = r.DownloadUrl,
+        ["downloadName"] = r.DownloadName,
         // Sipariş dosyalarının yalnız bilgileri (içerik App_Data/SiparisDosyalari/{rid}/ altında) ve özel link
         ["rid"] = r.Files.Count > 0 ? r.Id : null,
         ["files"] = r.Files.Count > 0 ? r.Files.Select(f => new { name = f.FileName, stored = f.StoredName, size = f.Size, at = Ms(f.CreatedAt), seen = f.CustomerSeenAt is { } fs ? Ms(fs) : (long?)null }).ToList() : null,

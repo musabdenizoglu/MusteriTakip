@@ -31,6 +31,7 @@ builder.Services.AddScoped<CodeService>();
 builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<OrderFileService>();
 builder.Services.AddSingleton<LinkPreviewService>();
+builder.Services.AddHostedService<LinkNameWorker>();   // önceden kaydedilmiş Drive linklerinin dosya adları
 // E-postadaki dosya linklerinin imzası için anahtarlar App_Data altında kalıcı tutulur (yeniden başlatmada linkler bozulmasın)
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Anahtarlar")))
@@ -107,6 +108,8 @@ IF COL_LENGTH('OrderRecords', 'EditNote') IS NULL
     ALTER TABLE OrderRecords ADD EditNote nvarchar(2000) NULL;
 IF COL_LENGTH('OrderRecords', 'DownloadUrl') IS NULL
     ALTER TABLE OrderRecords ADD DownloadUrl nvarchar(1000) NULL;
+IF COL_LENGTH('OrderRecords', 'DownloadName') IS NULL
+    ALTER TABLE OrderRecords ADD DownloadName nvarchar(260) NULL;
 IF COL_LENGTH('Payments', 'Eur') IS NULL
     ALTER TABLE Payments ADD Eur decimal(18,2) NULL, EurRate decimal(18,4) NULL;
 IF COLUMNPROPERTY(OBJECT_ID('Payments'), 'Kind', 'AllowsNull') = 0

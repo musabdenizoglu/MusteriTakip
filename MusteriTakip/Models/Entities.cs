@@ -210,6 +210,10 @@ public class OrderRecord : ISoftDelete
     [MaxLength(1000)]
     public string? DownloadUrl { get; set; }
 
+    /// <summary>Harici linkteki dosyanın adı. Yalnız linkinde ad yazmayan Google Drive dosyalarında dolar (LinkPreviewService.Label gösterir).</summary>
+    [MaxLength(260)]
+    public string? DownloadName { get; set; }
+
     /// <summary>Siparişe yüklenen dosyalar (📎 kartı). Diskte App_Data/SiparisDosyalari/{Id}/ altında.</summary>
     public List<OrderFile> Files { get; set; } = new();
 
