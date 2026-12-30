@@ -1,5 +1,6 @@
 @model OrderFilesVm
 @using MusteriTakip.Services
+@inject LinkPreviewService Links
 @{
     var r = Model.R;
     var c = Model.C;
@@ -64,7 +65,11 @@
     <div class="of-shrow">
         <input type="text" id="ofExt" value="@r.DownloadUrl" maxlength="1000" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" data-of-ext-in>
         <button type="button" class="btn secondary sm" data-of-ext="@Url.Action("ExternalLink", "Orders", new { id = r.Id })">Kaydet</button>
+        @if (Links.Get(r.DownloadUrl) != null)
+        {<button type="button" class="btn secondary sm" data-v3="@Url.Action("LinkPreview", "Orders", new { id = r.Id })" data-v3-link data-name="Harici link" data-title="@OrderFileService.PreviewTitle(r, false)" title="Kayıtlı linkteki dosyayı tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
     </div>
+    @if (Links.NeedsKey(r.DownloadUrl))
+    {<p class="of-hint">Google Drive linklerinde 3B önizleme için Google API anahtarı girilmeli (appsettings.json → GoogleDrive → ApiKey).</p>}
 </div>
 
 <div class="of-share">

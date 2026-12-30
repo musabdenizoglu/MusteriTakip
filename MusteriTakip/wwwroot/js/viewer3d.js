@@ -2,6 +2,8 @@
    Yönetici 📎 kartı, müşteri portalı ve siparişe özel link sayfası ortak kullanır:
    Viewer3D.open({ url: 'dosya verisinin adresi', name: 'yuzuk.stl', title: 'isteğe bağlı başlık' }) · Viewer3D.close()
    ya da data-v3="adres" data-name="ad" (isteğe bağlı data-title="başlık") işaretli düğme.
+   Harici link (Drive / Dropbox): data-v3-link da varsa (link: true) adres dosyayı değil, dosyanın yerini JSON verir (LinkPreviewService);
+   dosya oradan doğrudan bu cihazın geçici belleğine alınır, indirilenlere ve tarayıcı önbelleğine yazılmaz.
    Asıl çizim viewer3d-scene.js'tedir (Three.js); o ve viewer3d-worker.js yalnız önizleme açılınca yüklenir.
    Üçgen sayısı / ölçüler yalnız yönetici ekranında görünür: script etiketinde data-admin varsa. */
 (function () {
@@ -16,6 +18,10 @@
         izin: ['Önizleme açılamadı', 'Oturumunuz sona ermiş olabilir. Sayfayı yenileyip tekrar deneyin.'],
         ag: ['Model indirilemedi', 'İnternet bağlantınızı kontrol edip tekrar deneyin.'],
         bozuk: ['Bu dosya açılamadı', 'Dosya bozuk ya da eksik olabilir.'],
+        paylasim: ['Dosyaya ulaşılamadı', 'Dosya silinmiş ya da “bağlantıya sahip olan herkes” olarak paylaşılmamış olabilir.'],
+        servis: ['Önizleme şu anda açılamıyor', admin ? 'Google isteği kabul etmedi. API anahtarını, izinli site adreslerini ve Drive API’nin açık olduğunu denetleyin.' : 'Dosyayı “Harici link” düğmesiyle açabilirsiniz.'],
+        tur: ['Bu dosya önizlenemiyor', 'Yalnız STL ve OBJ dosyaları önizlenebilir.'],
+        buyuk: ['Dosya önizleme için çok büyük', 'En fazla 200 MB’lık dosyalar önizlenebilir.'],
         kayip: ['Görüntü durdu', 'Önizlemeyi kapatıp yeniden açın.'],
         webgl: ['Tarayıcınız 3B önizlemeyi desteklemiyor', 'Tarayıcınızı güncelleyin ya da başka bir tarayıcıyla deneyin.']
     };
@@ -29,14 +35,41 @@
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     function fail(code) { var e = new Error(code); e.v3 = code; return e; }
 
-    // Dosyayı ilerleme yüzdesiyle indirir (pencere kapanınca signal ile iptal edilir)
-    async function fetchBuf(url, signal, onPct) {
+    // Harici link: dosyanın yerini sunucudan (izin orada denetlenir), adını ve boyutunu Drive'dan öğrenir
+    var LINK_MAX = 200 * 1024 * 1024;
+    async function linkInfo(url, signal) {
+        var res, p;
+        try { res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: signal }); } catch (e) { throw fail('ag'); }
+        if (res.status === 401 || res.status === 403 || res.redirected) throw fail('izin');
+        if (!res.ok) throw fail(res.status === 404 ? 'yok' : 'ag');
+        try { p = await res.json(); } catch (e) { throw fail('ag'); }
+        if (p.kind !== 'drive') return { url: p.url, name: p.name, total: 0, headers: {} };
+        var h = {}; if (p.resourceKey) h['X-Goog-Drive-Resource-Keys'] = p.url.match(/files\/([^?]+)/)[1] + '/' + p.resourceKey;
+        res = await fetchLink(p.url + '&fields=name,size', h, signal);
+        try { p.meta = await res.json(); } catch (e) { throw fail('ag'); }
+        if (!/\.(stl|obj)$/i.test(p.meta.name || '')) throw fail('tur');
+        if (+p.meta.size > LINK_MAX) throw fail('buyuk');
+        return { url: p.url + '&alt=media', name: p.meta.name, total: +p.meta.size || 0, headers: h };
+    }
+    async function fetchLink(url, headers, signal) {
         var res;
-        try { res = await fetch(url, { credentials: 'same-origin', signal: signal }); } catch (e) { throw fail('ag'); }
+        try { res = await fetch(url, { credentials: 'omit', cache: 'no-store', headers: headers, signal: signal }); } catch (e) { throw fail('ag'); }
+        if (res.status === 404 || res.status === 410 || (res.ok && /text\/html/i.test(res.headers.get('Content-Type') || ''))) throw fail('paylasim');
+        if (!res.ok) throw fail(/googleapis\.com/.test(url) ? 'servis' : 'paylasim');
+        return res;
+    }
+
+    // Dosyayı ilerleme yüzdesiyle indirir (pencere kapanınca signal ile iptal edilir); link = linkInfo sonucu
+    async function fetchBuf(url, signal, onPct, link) {
+        var res;
+        if (link) {
+            res = await fetchLink(url, link.headers, signal);
+            if (+res.headers.get('Content-Length') > LINK_MAX) throw fail('buyuk');
+        } else try { res = await fetch(url, { credentials: 'same-origin', signal: signal }); } catch (e) { throw fail('ag'); }
         if (res.status === 401 || res.status === 403 || (res.redirected && /text\/html/i.test(res.headers.get('Content-Type') || ''))) throw fail('izin');
         if (!res.ok) throw fail(res.status === 404 ? 'yok' : 'ag');
         try {
-            var total = +res.headers.get('Content-Length') || 0;
+            var total = +res.headers.get('Content-Length') || (link && link.total) || 0;
             if (!res.body || !total) return await res.arrayBuffer();
             var reader = res.body.getReader(), got = 0, out = new Uint8Array(total);
             for (;;) {
@@ -179,10 +212,13 @@
             // Dosya inerken Three.js ve arka plan işçisi de hazırlanır
             var modP = import(base + 'viewer3d-scene.js?v=' + V).catch(function () { throw fail('ag'); });
             modP.catch(function () { });
-            var data = recall(o.url);
+            var link = o.link ? await linkInfo(o.url, ac.signal) : null, src = link ? link.url : o.url;
+            if (dead) return;
+            if (link) name = link.name;
+            var data = recall(src);
             if (!data) {
                 worker = new Worker(base + 'viewer3d-worker.js?v=' + V);
-                var buf = await fetchBuf(o.url, ac.signal, function (p) { if (!dead) { load.classList.add('pct'); arc.style.strokeDashoffset = 100 - p; pct.textContent = '%' + p; } });
+                var buf = await fetchBuf(src, ac.signal, function (p) { if (!dead) { load.classList.add('pct'); arc.style.strokeDashoffset = 100 - p; pct.textContent = '%' + p; } }, link);
                 if (dead) return;
                 load.classList.remove('pct'); arc.style.strokeDashoffset = ''; pct.textContent = ''; txt.textContent = 'Model hazırlanıyor';
                 var dataP = new Promise(function (ok, no) {
@@ -193,7 +229,7 @@
                 dataP.catch(function () { });
                 data = await dataP; if (dead) return;
                 worker.terminate(); worker = null;
-                keep(o.url, data);
+                keep(src, data);
             }
             var mod = await modP; if (dead) return;
 
@@ -231,6 +267,6 @@
     document.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-v3]'); if (!b) return;
         e.preventDefault();
-        open({ url: b.getAttribute('data-v3'), name: b.getAttribute('data-name') || '', title: b.getAttribute('data-title') || '' });
+        open({ url: b.getAttribute('data-v3'), name: b.getAttribute('data-name') || '', title: b.getAttribute('data-title') || '', link: b.hasAttribute('data-v3-link') });
     });
 })();

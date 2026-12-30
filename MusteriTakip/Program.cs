@@ -30,6 +30,7 @@ builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<CodeService>();
 builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<OrderFileService>();
+builder.Services.AddSingleton<LinkPreviewService>();
 // E-postadaki dosya linklerinin imzası için anahtarlar App_Data altında kalıcı tutulur (yeniden başlatmada linkler bozulmasın)
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Anahtarlar")))

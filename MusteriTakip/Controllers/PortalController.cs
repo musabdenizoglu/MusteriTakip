@@ -142,6 +142,21 @@ public class PortalController : Controller
         return res;
     }
 
+    // GET /Portal/LinkPreview/5 — harici linkteki 3B dosyanın adresi (Drive / Dropbox). Adres müşterinin tarayıcısına
+    // gittiği için önizleme izninin yanında indirme izni de gerekir ve bakiye limiti denetlenir.
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> LinkPreview(int id, [FromServices] LinkPreviewService links)
+    {
+        var c = await CurrentAsync();
+        if (c == null) return Unauthorized();
+        var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
+        if (r == null || links.Get(r.DownloadUrl) is not { } p) return NotFound();
+        if (!c.PortalFiles || !c.PortalDownload || LedgerService.DownloadLocked(c)) return StatusCode(403);
+        var title = string.Join(" · ", new[] { r.Code, !c.PortalRecords && c.PortalRecordsBasic ? null : r.Model, "Harici link" }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        await LogViewAsync(c, "pl:" + r.Id, "3B önizledi · " + title);
+        return Json(p);
+    }
+
     /// <summary>Oturumdaki müşteriyi yükler; giriş kapatıldıysa ya da şifre değiştiyse null döner.</summary>
     private async Task<Customer?> CurrentAsync()
     {

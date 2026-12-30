@@ -1,5 +1,6 @@
 @model OrderRecord
 @using MusteriTakip.Services
+@inject LinkPreviewService Links
 @{
     // Müşteri girişi: sipariş satırındaki dosya düğmesi (görünümü yöneticideki _FileClip ile aynı). Köşedeki sayı = penceredeki satır sayısı.
     // Basınca _PortalFilesModal açılır: dosyalar (indir), yanında 3B önizleme düğmesi ve varsa harici link. Dosyası olmayan siparişte hiçbir şey yazılmaz.
@@ -51,6 +52,14 @@
                 {<a class="btn ptf-dl" href="@(Uri.TryCreate(Model.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">@Ui.Ico("link") <span class="ptf-nm">Harici link</span></a>}
                 else
                 {<a class="btn ptf-dl" href="@Url.Action("Download", "Portal", new { id = Model.Id })" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">@Ui.Ico("link") <span class="ptf-nm">Harici link</span></a>}
+                @* Drive / Dropbox linki: dosya adresi tarayıcıya gittiği için indirme izni de gerekir *@
+                @if (Links.Get(Model.DownloadUrl) != null)
+                {
+                    if (c.PortalFiles && canDl && !locked)
+                    {<button type="button" class="btn secondary ptf-pv" data-v3="@(pv != null ? Url.Action("LinkPreview", "Orders", new { id = Model.Id }) : Url.Action("LinkPreview", "Portal", new { id = Model.Id }))" data-v3-link data-name="Harici link" data-title="@OrderFileService.PreviewTitle(Model, basic)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
+                    else
+                    {<button type="button" class="btn secondary ptf-pv" disabled title="@(c.PortalFiles ? lockTitle : "3B önizleme izni kapalı")">@Ui.Ico("lock") Önizle</button>}
+                }
             </div>
         }
     </template>

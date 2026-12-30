@@ -106,6 +106,14 @@ public partial class OrdersController
         return (IActionResult?)_files.Open(f, attachment: !inline) ?? NotFound("Dosya bulunamadı.");
     }
 
+    // GET /Orders/LinkPreview/5 — harici linkteki 3B dosyanın adresi (Drive / Dropbox; kayıt yazmaz)
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> LinkPreview(int id, [FromServices] LinkPreviewService links)
+    {
+        var r = await _db.OrderRecords.FirstOrDefaultAsync(x => x.Id == id && !x.IsDebt);
+        return links.Get(r?.DownloadUrl) is { } p ? Json(p) : NotFound();
+    }
+
     // POST /Orders/ExternalLink/5 — harici link (Drive, WeTransfer…); boş gönderilirse kaldırılır
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ExternalLink(int id, string? url)
