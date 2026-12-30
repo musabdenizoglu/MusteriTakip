@@ -260,6 +260,7 @@ async function runDevice(dev) {
   await step(cur, 'Sipariş formu: kayıt ekle', async () => {
     const f = page.locator('.confirm-modal.open').last();
     await f.locator('[name=Model]').fill(`MOBIL TEST ${stamp}`);
+    await f.locator('[name=Cizim]').fill('5');   // yeni siparişte zorunlu
     const price = f.locator('[name=Price]'); if (await price.count()) await price.fill('10');
     await f.locator('button[type=submit]').first().click(); await page.waitForTimeout(1500);
     const still = await page.locator('.confirm-modal.open').count();
@@ -314,7 +315,7 @@ async function runDevice(dev) {
     await step(cb, 'Sipariş ekle', async () => {
       await page.locator('.mb-actions a', { hasText: '+ Sipariş' }).click(); await page.waitForTimeout(800);
       const f = page.locator('.confirm-modal.open').last();
-      await f.locator('[name=Model]').fill('TEST YÜZÜK'); await f.locator('[name=Price]').fill('25');
+      await f.locator('[name=Model]').fill('TEST YÜZÜK'); await f.locator('[name=Cizim]').fill('5'); await f.locator('[name=Price]').fill('25');
       await f.locator('button[type=submit]').first().click(); await page.waitForTimeout(1500);
       const ask = page.locator('#mtAskModal.open #mtAskNo'); if (await ask.count()) await ask.click();
       await page.waitForTimeout(800);
@@ -509,8 +510,8 @@ async function runDevice(dev) {
   await step(cur, 'Sekme: Ödemelerim', async () => { const t = page.locator('[data-tab=cari]'); if (!(await t.count())) return 'sekme yok'; await t.click(); await page.waitForTimeout(300); await audit(page, cur, 'sekme-odemeler', `portal-odemeler-${K}.png`); return page.url(); });
   await step(cur, 'Hesap ekstresi', async () => {
     const a = page.locator('.mb-actions a', { hasText: 'ekstre' }); if (!(await a.count())) return 'yok';
-    const [p2] = await Promise.all([ctx.waitForEvent('page'), a.click()]); await p2.waitForLoadState('networkidle'); hook(p2, () => cur);
-    const r = await p2.evaluate(AUDIT_FN, null); await p2.screenshot({ path: path.join(OUT, `portal-ekstre-${K}.png`), fullPage: true }); cur.audits['ekstre'] = { ...r, screenshot: `portal-ekstre-${K}.png`, url: p2.url() }; await p2.close();
+    await Promise.all([page.waitForURL(/\/Portal\/Statement/), a.click()]); await page.waitForLoadState('networkidle');   // aynı sekmede açılır
+    const r = await page.evaluate(AUDIT_FN, null); await page.screenshot({ path: path.join(OUT, `portal-ekstre-${K}.png`), fullPage: true }); cur.audits['ekstre'] = { ...r, screenshot: `portal-ekstre-${K}.png`, url: page.url() }; await page.goto(BASE + '/Portal');
     return `yatay taşma ${r.overflowX ? 'VAR ' + r.scrollW : 'yok'}`;
   });
   await step(cur, 'Kullanıcı menüsü → çıkış', async () => { await page.click('#fmUser .av'); await page.waitForTimeout(300); await shot(page, `portal-menu-${K}.png`, false); await Promise.all([page.waitForNavigation(), page.locator('#fmUser button[data-a=out]').click()]); return page.url(); });
