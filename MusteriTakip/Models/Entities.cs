@@ -205,14 +205,8 @@ public class OrderRecord : ISoftDelete
     [MaxLength(260)]
     public string? ImagePath { get; set; }
 
-    /// <summary>Müşterinin siparişe ait dosyayı indirebileceği link (Google Drive, WeTransfer…; yalnız http/https).
-    /// Müşteri girişinde "İndirme Linki" sütununda görünür, "Mail Gönder" ile müşterinin e-postasına gönderilir.</summary>
-    [MaxLength(1000)]
-    public string? DownloadUrl { get; set; }
-
-    /// <summary>Harici linkteki dosyanın adı. Yalnız linkinde ad yazmayan Google Drive dosyalarında dolar (LinkPreviewService.Label gösterir).</summary>
-    [MaxLength(260)]
-    public string? DownloadName { get; set; }
+    /// <summary>Harici linkler (Google Drive, Dropbox, WeTransfer…; 📎 kartı). Müşteri ekranlarında dosyaların altında kendi adlarıyla görünür.</summary>
+    public List<OrderLink> Links { get; set; } = new();
 
     /// <summary>Siparişe yüklenen dosyalar (📎 kartı). Diskte App_Data/SiparisDosyalari/{Id}/ altında.</summary>
     public List<OrderFile> Files { get; set; } = new();
@@ -282,6 +276,24 @@ public class OrderFile
 
     /// <summary>Müşterinin dosyayı ilk indirdiği / önizlediği an (UTC). Boşsa portalda "Yeni" rozeti.</summary>
     public DateTime? CustomerSeenAt { get; set; }
+}
+
+/// <summary>Siparişe eklenen harici link; sipariş başına birden fazla olabilir.</summary>
+public class OrderLink
+{
+    public int Id { get; set; }
+    public int OrderRecordId { get; set; }
+    public OrderRecord? OrderRecord { get; set; }
+
+    /// <summary>Yalnız http / https adresi.</summary>
+    [Required, MaxLength(1000)]
+    public string Url { get; set; } = "";
+
+    /// <summary>Dosyanın adı. Yalnız linkinde ad yazmayan Google Drive dosyalarında dolar (LinkPreviewService.Label gösterir).</summary>
+    [MaxLength(260)]
+    public string? Name { get; set; }
+
+    public DateTime CreatedAt { get; set; }
 }
 
 /// <summary>Siparişe ait masraf satırı (cila, kaplama, taş mıhlama, dış atölye…).</summary>

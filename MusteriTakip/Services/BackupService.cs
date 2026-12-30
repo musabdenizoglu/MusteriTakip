@@ -251,8 +251,6 @@ public class BackupService
             Cizim = Dec(r, "cizim"),
             Note = Cut(Str(r, "note"), 2000),
             EditNote = Cut(Str(r, "editNote"), 2000),
-            DownloadUrl = Cut(Str(r, "downloadUrl"), 1000),
-            DownloadName = Cut(Str(r, "downloadName"), 260),
             ArchDevirYear = (int?)Dec(r, "archDevir"),
             LegacyId = Cut(Str(r, "id"), 40),
             CreatedAt = FromMs(Dec(r, "createdAt")) ?? FromLegacyId(Str(r, "id")) ?? DateTime.UtcNow,
@@ -274,6 +272,14 @@ public class BackupService
                 rec.Expenses.Add(new OrderExpense { Description = Cut(Str(e, "desc"), 160) ?? "", Amount = Dec(e, "amount") ?? 0m });
         var rimg = Str(r, "image");
         if (!string.IsNullOrEmpty(rimg)) rec.ImagePath = await _img.SaveDataUrlAsync(rimg, "orders");
+        // Harici linkler; eski yedeklerde sipariş başına tek link vardır (downloadUrl)
+        void AddLink(string? url, string? name, DateTime? at)
+        {
+            if (Controllers.OrdersController.CleanUrl(url) is { } u) rec.Links.Add(new OrderLink { Url = u, Name = Cut(name, 260), CreatedAt = at ?? rec.CreatedAt });
+        }
+        if (r.TryGetProperty("links", out var lks) && lks.ValueKind == JsonValueKind.Array)
+            foreach (var l in lks.EnumerateArray()) AddLink(Str(l, "url"), Str(l, "name"), FromMs(Dec(l, "at")));
+        else AddLink(Str(r, "downloadUrl"), Str(r, "downloadName"), null);
         // Sipariş dosyaları (yalnız bilgileri; içerik diskteki eski klasörden kopyalanır)
         if (r.TryGetProperty("files", out var fls) && fls.ValueKind == JsonValueKind.Array && Dec(r, "rid") is { } srcRid)
         {
@@ -524,6 +530,7 @@ public class BackupService
         var customers = await _db.Customers
             .Include(c => c.Records).ThenInclude(r => r.Expenses)
             .Include(c => c.Records).ThenInclude(r => r.Files)
+            .Include(c => c.Records).ThenInclude(r => r.Links)
             .Include(c => c.Payments)
             .Include(c => c.ModelCounters)
             .AsSplitQuery().AsNoTracking().ToListAsync();
@@ -620,8 +627,7 @@ public class BackupService
         ["cizim"] = r.Cizim,
         ["note"] = r.Note,
         ["editNote"] = r.EditNote,
-        ["downloadUrl"] = r.DownloadUrl,
-        ["downloadName"] = r.DownloadName,
+        ["links"] = r.Links.Count > 0 ? r.Links.OrderBy(l => l.Id).Select(l => new { url = l.Url, name = l.Name, at = Ms(l.CreatedAt) }).ToList() : null,
         // Sipariş dosyalarının yalnız bilgileri (içerik App_Data/SiparisDosyalari/{rid}/ altında) ve özel link
         ["rid"] = r.Files.Count > 0 ? r.Id : null,
         ["files"] = r.Files.Count > 0 ? r.Files.Select(f => new { name = f.FileName, stored = f.StoredName, size = f.Size, at = Ms(f.CreatedAt), seen = f.CustomerSeenAt is { } fs ? Ms(fs) : (long?)null }).ToList() : null,

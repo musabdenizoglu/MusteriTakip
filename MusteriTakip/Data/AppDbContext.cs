@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<OrderRecord> OrderRecords => Set<OrderRecord>();
     public DbSet<OrderExpense> OrderExpenses => Set<OrderExpense>();
     public DbSet<OrderFile> OrderFiles => Set<OrderFile>();
+    public DbSet<OrderLink> OrderLinks => Set<OrderLink>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpenseTag> ExpenseTags => Set<ExpenseTag>();
@@ -47,6 +48,7 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.Code);
             e.HasQueryFilter(x => x.DeletedAt == null);
             e.HasMany(x => x.Expenses).WithOne(x => x.OrderRecord!).HasForeignKey(x => x.OrderRecordId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Links).WithOne(x => x.OrderRecord!).HasForeignKey(x => x.OrderRecordId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Files).WithOne(x => x.OrderRecord!).HasForeignKey(x => x.OrderRecordId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.ShareToken).IsUnique().HasFilter("[ShareToken] IS NOT NULL");
         });

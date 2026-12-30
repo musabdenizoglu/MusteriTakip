@@ -30,8 +30,8 @@ public class LinkPreviewService
 
     string? ApiKey => _cfg["GoogleDrive:ApiKey"]?.Trim() is { Length: > 0 } k ? k : null;
 
-    /// <summary>Siparişin harici linki önizlenebiliyorsa dosyanın adresi, değilse null.</summary>
-    public LinkPreview? Get(OrderRecord? r) => Get(r?.DownloadUrl, r?.DownloadName);
+    /// <summary>Harici link önizlenebiliyorsa dosyanın adresi, değilse null.</summary>
+    public LinkPreview? Get(OrderLink? l) => Get(l?.Url, l?.Name);
 
     /// <param name="name">Biliniyorsa Drive dosyasının adı: STL / OBJ değilse önizleme verilmez.</param>
     public LinkPreview? Get(string? link, string? name = null)
@@ -59,11 +59,15 @@ public class LinkPreviewService
         return QueryHelpers.AddQueryString("https://www.dropbox.com" + u.AbsolutePath, DropQuery(u).Append(new("dl", "1")));
     }
 
+    /// <summary>Düğmenin adresi: doğrudan indirme adresi, yoksa linkin kendisi (http / https değilse "#").</summary>
+    public static string Href(OrderLink l) => DirectUrl(l.Url)
+        ?? (Uri.TryCreate(l.Url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps) ? u.ToString() : "#");
+
     /// <summary>Harici linkin ekranda görünen adı: dosyanın adı; ad bilinmiyorsa linkin ne olduğu ("Google Drive klasörü", "WeTransfer linki", site adı).</summary>
-    public static string Label(OrderRecord r)
+    public static string Label(OrderLink l)
     {
-        if (!string.IsNullOrWhiteSpace(r.DownloadName)) return r.DownloadName;
-        if (!Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var u)) return "Harici link";
+        if (!string.IsNullOrWhiteSpace(l.Name)) return l.Name;
+        if (!Uri.TryCreate(l.Url, UriKind.Absolute, out var u)) return "Harici link";
         var last = Uri.UnescapeDataString(u.AbsolutePath.TrimEnd('/').Split('/').Last());
         if (FileLike.IsMatch(last) && !PageLike.IsMatch(last)) return last;
         var host = u.Host.StartsWith("www.") ? u.Host[4..] : u.Host;
@@ -136,12 +140,12 @@ public class LinkNameWorker : BackgroundService
             await Task.Delay(TimeSpan.FromSeconds(5), stop);
             using var scope = _scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var rows = await db.OrderRecords.Where(r => r.DownloadName == null && r.DownloadUrl != null && r.DownloadUrl.Contains("google.com"))
-                .Select(r => new { r.Id, r.DownloadUrl }).ToListAsync(stop);
-            foreach (var r in rows.Where(r => LinkPreviewService.HasRemoteName(r.DownloadUrl)))
+            var rows = await db.OrderLinks.Where(r => r.Name == null && r.Url.Contains("google.com"))
+                .Select(r => new { r.Id, r.Url }).ToListAsync(stop);
+            foreach (var r in rows.Where(r => LinkPreviewService.HasRemoteName(r.Url)))
             {
-                if (await LinkPreviewService.FetchNameAsync(r.DownloadUrl) is { } name)   // link bu arada değiştiyse yazılmaz
-                    await db.OrderRecords.Where(x => x.Id == r.Id && x.DownloadUrl == r.DownloadUrl).ExecuteUpdateAsync(s => s.SetProperty(x => x.DownloadName, name), stop);
+                if (await LinkPreviewService.FetchNameAsync(r.Url) is { } name)
+                    await db.OrderLinks.Where(x => x.Id == r.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Name, name), stop);
                 await Task.Delay(300, stop);
             }
         }

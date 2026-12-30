@@ -61,16 +61,33 @@
 </div>
 
 <div class="of-ext-link">
-    <label for="ofExt">Harici link <small>(isteğe bağlı — Drive, WeTransfer…; müşteri ekranında dosyanın adıyla görünür)</small></label>
+    <label for="ofExt">Harici linkler <small>(isteğe bağlı — Drive, Dropbox, WeTransfer…; müşteri ekranında dosyanın adıyla görünür)</small></label>
+    @if (r.Links.Count > 0)
+    {
+        <div class="of-list">
+            @foreach (var l in r.Links.OrderBy(l => l.Id))
+            {
+                var ln = LinkPreviewService.Label(l);
+                <div class="of-row">
+                    @if (OrderFileService.Is3D(ln))
+                    {<span class="of-3d" title="3B dosya">3B</span>}
+                    else
+                    {<span class="of-ext" title="Harici link">@Ui.Ico("link")</span>}
+                    <a class="of-name" href="@l.Url" target="_blank" rel="noopener noreferrer" title="@ln — linki aç: @l.Url">@ln</a>
+                    <span class="of-acts">
+                        @if (Links.Get(l) != null)
+                        {<button type="button" class="btn secondary sm" data-v3="@Url.Action("LinkPreview", "Orders", new { id = l.Id })" data-v3-link data-name="@ln" data-title="@OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
+                        <button type="button" class="btn danger sm of-del" data-of-post="@Url.Action("LinkDelete", "Orders", new { linkId = l.Id })" data-ask="“@ln” linki kaldırılsın mı? Müşteri artık göremez; Drive ya da Dropbox’taki dosya silinmez." data-ok="Kaldır">Sil</button>
+                    </span>
+                </div>
+            }
+        </div>
+    }
     <div class="of-shrow">
-        <input type="text" id="ofExt" value="@r.DownloadUrl" maxlength="1000" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" data-of-ext-in>
-        <button type="button" class="btn secondary sm" data-of-ext="@Url.Action("ExternalLink", "Orders", new { id = r.Id })">Kaydet</button>
-        @if (Links.Get(r) != null)
-        {<button type="button" class="btn secondary sm" data-v3="@Url.Action("LinkPreview", "Orders", new { id = r.Id })" data-v3-link data-name="@LinkPreviewService.Label(r)" data-title="@OrderFileService.PreviewTitle(r, false)" title="Kayıtlı linkteki dosyayı tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
+        <input type="text" id="ofExt" maxlength="1000" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" data-of-ext-in>
+        <button type="button" class="btn secondary sm" data-of-ext="@Url.Action("LinkAdd", "Orders", new { id = r.Id })">Ekle</button>
     </div>
-    @if (!string.IsNullOrEmpty(r.DownloadUrl))
-    {<p class="of-hint of-ext-nm">Müşteride görünen ad: <b>@LinkPreviewService.Label(r)</b></p>}
-    @if (Links.NeedsKey(r.DownloadUrl))
+    @if (r.Links.Any(l => Links.NeedsKey(l.Url)))
     {<p class="of-hint">Google Drive linklerinde 3B önizleme için Google API anahtarı girilmeli (bilgisayarda User Secrets, sunucuda ortam değişkeni: GoogleDrive__ApiKey).</p>}
 </div>
 

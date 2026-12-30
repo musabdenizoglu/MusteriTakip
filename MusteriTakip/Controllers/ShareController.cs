@@ -48,7 +48,7 @@ public class ShareController : Controller
     private async Task<(OrderRecord r, Customer c)?> FindAsync(string token)
     {
         if (string.IsNullOrEmpty(token) || token.Length > 32) return null;
-        var r = await _db.OrderRecords.Include(x => x.Files).FirstOrDefaultAsync(x => x.ShareToken == token && !x.IsDebt);
+        var r = await _db.OrderRecords.Include(x => x.Files).Include(x => x.Links).AsSplitQuery().FirstOrDefaultAsync(x => x.ShareToken == token && !x.IsDebt);
         if (r == null || r.ShareExpired) return null;
         // Bakiye limiti hesabı için müşterinin tüm kayıtları gerekir (silinmiş müşteride null döner)
         var c = await _ledger.LoadCustomerAsync(r.CustomerId);
@@ -127,17 +127,18 @@ public class ShareController : Controller
         return res;
     }
 
-    // GET /s/{token}/link — harici linkteki 3B dosyanın adresi (Drive / Dropbox); linkin kendisi gibi indirme izni ister
-    [HttpGet("s/{token}/link")]
+    // GET /s/{token}/l/{linkId} — harici linkteki 3B dosyanın adresi (Drive / Dropbox); linkin kendisi gibi indirme izni ister
+    [HttpGet("s/{token}/l/{linkId:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> LinkPreview(string token, [FromServices] LinkPreviewService links)
+    public async Task<IActionResult> LinkPreview(string token, int linkId, [FromServices] LinkPreviewService links)
     {
         if (await FindAsync(token) is not { } hit) return NotFound();
         var (r, c) = hit;
-        if (links.Get(r) is not { } p) return NotFound();
+        var l = r.Links.FirstOrDefault(x => x.Id == linkId);
+        if (l == null || links.Get(l) is not { } p) return NotFound();
         if (!r.ShareDownload || LedgerService.DownloadLocked(c)) return StatusCode(403);
-        if (FirstViewIn10Min("pl:" + Ip + ":" + r.Id))
-            await _act.LogAsync(ActivityCat.File, $"3B önizleme açıldı: {LinkPreviewService.Label(r)} → {RecTxt(r)} (sipariş linki)", c.Id, who: ActivityWho.Customer, user: Who);
+        if (FirstViewIn10Min("pl:" + Ip + ":" + l.Id))
+            await _act.LogAsync(ActivityCat.File, $"3B önizleme açıldı: {LinkPreviewService.Label(l)} → {RecTxt(r)} (sipariş linki)", c.Id, who: ActivityWho.Customer, user: Who);
         return Json(p);
     }
 

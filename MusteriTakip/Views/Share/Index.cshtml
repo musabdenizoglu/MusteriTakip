@@ -25,8 +25,7 @@
         var c = Model.C;
         var files = r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToList();
         var canDl = r.ShareDownload;
-        var extName = LinkPreviewService.Label(r);
-        var direct = LinkPreviewService.DirectUrl(r.DownloadUrl);   // Drive / Dropbox dosyası: site açılmadan iner
+        var links = r.Links.OrderBy(l => l.Id).ToList();
         <h1 class="sh-title">@r.Model</h1>
         <div class="card sh-card">
             @if (r.ImagePath != null)
@@ -44,7 +43,7 @@
         </div>
         <div class="card sh-files">
             <h2>Dosyalar</h2>
-            @if (files.Count == 0 && string.IsNullOrEmpty(r.DownloadUrl))
+            @if (files.Count == 0 && links.Count == 0)
             {
                 <p class="sh-empty">Bu siparişe henüz dosya eklenmedi.</p>
             }
@@ -65,10 +64,16 @@
                             {<span class="pt-fonly">@Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span></span>}@if (!missing && OrderFileService.CanPreview(f.FileName))
                             {<button type="button" class="btn secondary sm" data-v3="@Url.Content("~/s/" + Model.Token + "/p/" + f.Id)" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}</span>
                     }
-                    @if (!string.IsNullOrEmpty(r.DownloadUrl) && canDl && !Model.Locked && Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps))
-                    {<a class="btn sm" href="@(direct ?? du.ToString())" target="@(direct == null ? "_blank" : null)" rel="noopener noreferrer" title="@extName — @(direct != null ? "indir" : "linki aç")">@Ui.Ico(direct != null ? "download" : "link") <span class="pt-fnm">@extName</span></a>
-                        @if (Links.Get(r) != null)
-                        {<button type="button" class="btn secondary sm" data-v3="@Url.Content("~/s/" + Model.Token + "/link")" data-v3-link data-name="@extName" data-title="@OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
+                    @if (canDl && !Model.Locked)
+                    {
+                        @foreach (var l in links)
+                        {
+                            // Drive / Dropbox dosyası: site açılmadan iner; diğer linkler yeni sekmede açılır
+                            var extName = LinkPreviewService.Label(l);
+                            var direct = LinkPreviewService.DirectUrl(l.Url) != null;
+                            <span class="pt-fi"><a class="btn sm" href="@LinkPreviewService.Href(l)" target="@(direct ? null : "_blank")" rel="noopener noreferrer" title="@extName — @(direct ? "indir" : "linki aç")">@Ui.Ico(direct ? "download" : "link") <span class="pt-fnm">@extName</span></a>@if (Links.Get(l) != null)
+                            {<button type="button" class="btn secondary sm" data-v3="@Url.Content("~/s/" + Model.Token + "/l/" + l.Id)" data-v3-link data-name="@extName" data-title="@OrderFileService.PreviewTitle(r, false)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}</span>
+                        }
                     }
                 </div>
             }

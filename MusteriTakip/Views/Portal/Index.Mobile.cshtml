@@ -15,7 +15,7 @@
     var basic = !c.PortalRecords && c.PortalRecordsBasic;
     var zoom = !c.PortalNoZoom;
     var locked = Model.DownloadLocked;
-    var hasLink = records.Any(r => r.Files.Count > 0 || !string.IsNullOrEmpty(r.DownloadUrl));
+    var hasLink = records.Any(r => r.Files.Count > 0 || r.Links.Count > 0);
     var prices = c.PortalPrices;
     var gold = c.PortalGold;
     var pv = ViewData["PreviewId"] as int?;

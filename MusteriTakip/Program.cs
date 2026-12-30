@@ -106,10 +106,6 @@ BEGIN
 END
 IF COL_LENGTH('OrderRecords', 'EditNote') IS NULL
     ALTER TABLE OrderRecords ADD EditNote nvarchar(2000) NULL;
-IF COL_LENGTH('OrderRecords', 'DownloadUrl') IS NULL
-    ALTER TABLE OrderRecords ADD DownloadUrl nvarchar(1000) NULL;
-IF COL_LENGTH('OrderRecords', 'DownloadName') IS NULL
-    ALTER TABLE OrderRecords ADD DownloadName nvarchar(260) NULL;
 IF COL_LENGTH('Payments', 'Eur') IS NULL
     ALTER TABLE Payments ADD Eur decimal(18,2) NULL, EurRate decimal(18,4) NULL;
 IF COLUMNPROPERTY(OBJECT_ID('Payments'), 'Kind', 'AllowsNull') = 0
@@ -191,6 +187,27 @@ BEGIN
         CreatedAt datetime2 NOT NULL,
         CustomerSeenAt datetime2 NULL);
     CREATE INDEX IX_OrderFiles_OrderRecordId ON OrderFiles(OrderRecordId);
+END
+-- Harici linkler: eskiden sipariş başına tek linkti (OrderRecords.DownloadUrl). Tablo kurulurken eski linkler bir kez taşınır;
+-- eski sütunlar kopya olarak durur, artık kullanılmaz
+IF OBJECT_ID('OrderLinks') IS NULL
+BEGIN
+    SET XACT_ABORT ON;
+    BEGIN TRAN;
+    CREATE TABLE OrderLinks (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_OrderLinks PRIMARY KEY,
+        OrderRecordId int NOT NULL CONSTRAINT FK_OrderLinks_OrderRecords_OrderRecordId REFERENCES OrderRecords(Id) ON DELETE CASCADE,
+        Url nvarchar(1000) NOT NULL,
+        Name nvarchar(260) NULL,
+        CreatedAt datetime2 NOT NULL);
+    CREATE INDEX IX_OrderLinks_OrderRecordId ON OrderLinks(OrderRecordId);
+    IF COL_LENGTH('OrderRecords', 'DownloadUrl') IS NOT NULL
+    BEGIN
+        EXEC('INSERT INTO OrderLinks (OrderRecordId, Url, CreatedAt) SELECT Id, DownloadUrl, COALESCE(UpdatedAt, CreatedAt) FROM OrderRecords WHERE DownloadUrl <> '''' ORDER BY Id');
+        IF COL_LENGTH('OrderRecords', 'DownloadName') IS NOT NULL
+            EXEC('UPDATE l SET Name = r.DownloadName FROM OrderLinks l JOIN OrderRecords r ON r.Id = l.OrderRecordId');
+    END
+    COMMIT;
 END
 IF COL_LENGTH('OrderRecords', 'ShareToken') IS NULL
 BEGIN

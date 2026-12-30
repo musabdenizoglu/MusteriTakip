@@ -365,7 +365,6 @@ public partial class OrdersController : Controller
         r.Kind = vm.AltinGram != null && vm.AltinMilyem != null ? IslemTuru.Altin : IslemTuru.Kalip;
         r.Price = vm.Price.HasValue ? Math.Round(vm.Price.Value, 2) : null;
         r.Note = string.IsNullOrWhiteSpace(vm.Note) ? null : vm.Note.Trim();
-        // DownloadUrl (harici link) artık 📎 kartından düzenlenir; formun kaydı ona dokunmaz
         foreach (var e in vm.Expenses.Where(e => !string.IsNullOrWhiteSpace(e.Desc) || e.Amount > 0))
             r.Expenses.Add(new OrderExpense { Description = (e.Desc ?? "").Trim(), Amount = Math.Round(e.Amount ?? 0m, 2) });
 

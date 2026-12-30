@@ -94,8 +94,10 @@
             catch (x) { inp.select(); try { ok = document.execCommand('copy'); } catch (y) { } }
             toast(ok ? 'Link kopyalandı.' : 'Kopyalanamadı; linki seçip kopyalayın.');
         } else if (b.hasAttribute('data-of-ext')) {
-            var fd = new FormData(); fd.append('url', (body.querySelector('[data-of-ext-in]') || {}).value || '');
-            post(body, b.getAttribute('data-of-ext'), fd);
+            var typed = (body.querySelector('[data-of-ext-in]') || {}).value || '', fd = new FormData(); fd.append('url', typed);
+            await post(body, b.getAttribute('data-of-ext'), fd);
+            var again = body.querySelector('[data-of-err="1"]') && body.querySelector('[data-of-ext-in]');   // eklenemedi: yazılan link kaybolmasın
+            if (again) { again.value = typed; again.focus(); }
         } else if (b.hasAttribute('data-of-wa')) {
             // Bağlantı kendi sekmesinde açılır; yalnız hareket kaydı için arka planda bildirilir
             var f2 = new FormData(); f2.append('__RequestVerificationToken', token());
@@ -103,7 +105,7 @@
         }
     });
 
-    // Harici link kutusunda Enter = Kaydet
+    // Harici link kutusunda Enter = Ekle
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('[data-of-ext-in]')) return;
         e.preventDefault(); var body = bodyOf(e.target), b = body && body.querySelector('[data-of-ext]'); if (b) b.click();

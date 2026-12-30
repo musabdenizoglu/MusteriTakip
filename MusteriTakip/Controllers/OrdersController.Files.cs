@@ -12,7 +12,7 @@ namespace MusteriTakip.Controllers;
 public partial class OrdersController
 {
     private Task<OrderRecord?> LoadForFilesAsync(int id) =>
-        _db.OrderRecords.Include(x => x.Customer).Include(x => x.Files)
+        _db.OrderRecords.Include(x => x.Customer).Include(x => x.Files).Include(x => x.Links)
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDebt);
 
     private static string RecTxt(OrderRecord r) => string.Join(" · ", new[] { r.Code, r.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -106,32 +106,47 @@ public partial class OrdersController
         return (IActionResult?)_files.Open(f, attachment: !inline) ?? NotFound("Dosya bulunamadı.");
     }
 
-    // GET /Orders/LinkPreview/5 — harici linkteki 3B dosyanın adresi (Drive / Dropbox; kayıt yazmaz)
+    // GET /Orders/LinkPreview/5 (link kimliği) — harici linkteki 3B dosyanın adresi (Drive / Dropbox; kayıt yazmaz)
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> LinkPreview(int id, [FromServices] LinkPreviewService links)
-    {
-        var r = await _db.OrderRecords.FirstOrDefaultAsync(x => x.Id == id && !x.IsDebt);
-        return links.Get(r) is { } p ? Json(p) : NotFound();
-    }
+    public async Task<IActionResult> LinkPreview(int id, [FromServices] LinkPreviewService links) =>
+        links.Get(await _db.OrderLinks.FirstOrDefaultAsync(x => x.Id == id)) is { } p ? Json(p) : NotFound();
 
-    // POST /Orders/ExternalLink/5 — harici link (Drive, WeTransfer…); boş gönderilirse kaldırılır
+    // POST /Orders/LinkAdd/5 (sipariş kimliği) — harici link ekler (Drive, Dropbox, WeTransfer…)
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ExternalLink(int id, string? url)
+    public async Task<IActionResult> LinkAdd(int id, string? url)
     {
         var r = await LoadForFilesAsync(id);
         if (r == null) return NotFound();
-        var clean = CleanUrl(url);
-        if (!string.IsNullOrWhiteSpace(url) && clean == null)
-            return Body(r, "Harici link http:// ya da https:// ile başlayan geçerli bir adres olmalı.", true);
+        if (CleanUrl(url) is not { } clean) return Body(r, "Harici link http:// ya da https:// ile başlayan geçerli bir adres olmalı.", true);
+        var l = r.Links.FirstOrDefault(x => x.Url == clean);
+        var exists = l != null;
         var remote = LinkPreviewService.HasRemoteName(clean);
-        if (clean == r.DownloadUrl && !(remote && r.DownloadName == null)) return Body(r);
-        var same = clean == r.DownloadUrl;   // yalnız dosya adı yeniden deneniyor
-        r.DownloadUrl = clean;
-        r.DownloadName = await LinkPreviewService.FetchNameAsync(clean);
-        var warn = remote && r.DownloadName == null ? " Dosyanın adı alınamadı: Drive’da “bağlantıya sahip olan herkes” olarak paylaşıldığından emin olup yeniden Kaydet’e basın." : "";
-        if (!same) _act.Add(ActivityCat.File, (clean == null ? "Harici link kaldırıldı" : "Harici link kaydedildi") + " → " + RecTxt(r), r.CustomerId);
+        if (l != null && (l.Name != null || !remote)) return Body(r, "Bu link zaten ekli.", true);
+        l ??= new OrderLink { Url = clean, CreatedAt = DateTime.UtcNow };
+        l.Name = await LinkPreviewService.FetchNameAsync(clean);
+        if (!exists)
+        {
+            r.Links.Add(l);
+            _act.Add(ActivityCat.File, $"Harici link eklendi: {LinkPreviewService.Label(l)} → {RecTxt(r)}", r.CustomerId);
+        }
         await _db.SaveChangesAsync();
-        return Body(r, clean == null ? "Harici link kaldırıldı." : "Harici link kaydedildi." + warn, del: clean == null);
+        var warn = remote && l.Name == null ? " Dosyanın adı alınamadı: Drive’da “bağlantıya sahip olan herkes” olarak paylaşıldığından emin olup aynı linki yeniden ekleyin." : "";
+        return Body(r, (exists ? (l.Name == null ? "Bu link zaten ekli." : "Dosyanın adı alındı.") : "Harici link eklendi.") + warn);
+    }
+
+    // POST /Orders/LinkDelete?linkId=7
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LinkDelete(int linkId)
+    {
+        var l = await _db.OrderLinks.FirstOrDefaultAsync(x => x.Id == linkId);
+        if (l == null) return NotFound();
+        var r = await LoadForFilesAsync(l.OrderRecordId);
+        if (r == null) return NotFound();
+        r.Links.Remove(l);
+        _db.OrderLinks.Remove(l);
+        _act.Add(ActivityCat.File, $"Harici link kaldırıldı: {LinkPreviewService.Label(l)} → {RecTxt(r)}", r.CustomerId);
+        await _db.SaveChangesAsync();
+        return Body(r, "Harici link kaldırıldı.", del: true);
     }
 
     // POST /Orders/ShareOn/5 — siparişe özel link oluştur

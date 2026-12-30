@@ -392,6 +392,7 @@ public class LedgerService
         _db.Customers
             .Include(c => c.Records).ThenInclude(r => r.Expenses)
             .Include(c => c.Records).ThenInclude(r => r.Files)
+            .Include(c => c.Records).ThenInclude(r => r.Links)
             .Include(c => c.Payments)
             .AsSplitQuery()
             .FirstOrDefaultAsync(c => c.Id == id);

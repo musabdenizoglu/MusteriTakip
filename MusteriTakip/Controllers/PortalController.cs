@@ -60,14 +60,26 @@ public class PortalController : Controller
         await _act.LogAsync(ActivityCat.View, text, c.Id);
     }
 
-    // GET /Portal/Download/5 — harici linki açar; Drive / Dropbox dosyasıysa doğrudan indirir (yetki ve bakiye limiti denetlenir, kaydedilir)
-    public async Task<IActionResult> Download(int id)
+    /// <summary>Müşterinin kendi (silinmemiş, borç olmayan) siparişindeki harici link; yoksa null.</summary>
+    private static (OrderRecord r, OrderLink l)? OwnLink(Customer c, int linkId)
+    {
+        if (!c.PortalOrders) return null;
+        foreach (var r in c.Records.Where(x => !x.IsDebt))
+            if (r.Links.FirstOrDefault(x => x.Id == linkId) is { } l) return (r, l);
+        return null;
+    }
+
+    private static string LinkTitle(Customer c, OrderRecord r, OrderLink l) =>
+        string.Join(" · ", new[] { r.Code, !c.PortalRecords && c.PortalRecordsBasic ? null : r.Model, LinkPreviewService.Label(l) }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    // GET /Portal/Link/5 (link kimliği) — harici linki açar; Drive / Dropbox dosyasıysa doğrudan indirir (yetki ve bakiye limiti denetlenir, kaydedilir)
+    public async Task<IActionResult> Link(int id)
     {
         var c = await CurrentAsync();
         if (c == null) return await Kick();
-        var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
-        if (r == null || string.IsNullOrEmpty(r.DownloadUrl)) return RedirectToAction(nameof(Index));
-        var title = (string.IsNullOrEmpty(r.Code) ? "" : r.Code + " · ") + (!c.PortalRecords && c.PortalRecordsBasic ? "" : r.Model);
+        if (OwnLink(c, id) is not { } hit) return RedirectToAction(nameof(Index));
+        var (r, l) = hit;
+        var title = LinkTitle(c, r, l);
         if (!c.PortalDownload)
         {
             await _act.LogAsync(ActivityCat.File, $"Dosya indirmek istedi, indirme izni olmadığı için engellendi · {title}", c.Id, bad: true);
@@ -80,10 +92,10 @@ public class PortalController : Controller
             TempData["Error"] = LockedMsg;
             return RedirectToAction(nameof(Index));
         }
-        if (!Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps))
-            return RedirectToAction(nameof(Index));
+        var href = LinkPreviewService.Href(l);
+        if (href == "#") return RedirectToAction(nameof(Index));
         await _act.LogAsync(ActivityCat.File, $"Dosyayı indirdi · {title}", c.Id);
-        return Redirect(LinkPreviewService.DirectUrl(r.DownloadUrl) ?? u.ToString());
+        return Redirect(href);
     }
 
     /// <summary>Müşterinin kendi (silinmemiş, borç olmayan) siparişindeki dosya; yoksa null.</summary>
@@ -142,18 +154,16 @@ public class PortalController : Controller
         return res;
     }
 
-    // GET /Portal/LinkPreview/5 — harici linkteki 3B dosyanın adresi (Drive / Dropbox). Adres müşterinin tarayıcısına
+    // GET /Portal/LinkPreview/5 (link kimliği) — harici linkteki 3B dosyanın adresi (Drive / Dropbox). Adres müşterinin tarayıcısına
     // gittiği için önizleme izninin yanında indirme izni de gerekir ve bakiye limiti denetlenir.
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> LinkPreview(int id, [FromServices] LinkPreviewService links)
     {
         var c = await CurrentAsync();
         if (c == null) return Unauthorized();
-        var r = c.PortalOrders ? c.Records.FirstOrDefault(x => x.Id == id && !x.IsDebt) : null;
-        if (r == null || links.Get(r) is not { } p) return NotFound();
+        if (OwnLink(c, id) is not { } hit || links.Get(hit.l) is not { } p) return NotFound();
         if (!c.PortalFiles || !c.PortalDownload || LedgerService.DownloadLocked(c)) return StatusCode(403);
-        var title = string.Join(" · ", new[] { r.Code, !c.PortalRecords && c.PortalRecordsBasic ? null : r.Model, LinkPreviewService.Label(r) }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        await LogViewAsync(c, "pl:" + r.Id, "3B önizledi · " + title);
+        await LogViewAsync(c, "pl:" + hit.l.Id, "3B önizledi · " + LinkTitle(c, hit.r, hit.l));
         return Json(p);
     }
 
@@ -259,7 +269,7 @@ public class PortalController : Controller
         var want = ids.Distinct().ToHashSet();
         // Yalnız müşterinin kendi, linki olan siparişleri; sayfadaki sırayla (yeniden eskiye)
         var recs = c.PortalOrders
-            ? c.Records.Where(x => want.Contains(x.Id) && !x.IsDebt && (x.Files.Count > 0 || !string.IsNullOrEmpty(x.DownloadUrl)))
+            ? c.Records.Where(x => want.Contains(x.Id) && !x.IsDebt && (x.Files.Count > 0 || x.Links.Count > 0))
                 .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt).ToList()
             : new List<OrderRecord>();
         if (!c.PortalMail || !c.PortalDownload) return (false, NoMailMsg);
@@ -295,7 +305,7 @@ public class PortalController : Controller
         // Her dosya için 7 gün geçerli kişisel indirme linki (/s/m/…); tıklandığında bakiye limiti yeniden denetlenir
         string Links(OrderRecord r) => string.Concat(r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).Select(f =>
                 $"<a href=\"{H(_files.MailLink(Request, f))}\">{H(f.FileName)}</a> <span style=\"color:#777\">({H(OrderFileService.FmtSize(f.Size))})</span><br>"))
-            + (string.IsNullOrEmpty(r.DownloadUrl) ? "" : $"<a href=\"{H(r.DownloadUrl)}\">{H(LinkPreviewService.Label(r))}</a><br>");
+            + string.Concat(r.Links.OrderBy(l => l.Id).Select(l => $"<a href=\"{H(l.Url)}\">{H(LinkPreviewService.Label(l))}</a><br>"));
         var items = string.Concat(recs.Select(r =>
             $"<li style=\"margin:0 0 12px\"><b>{H(Title(r))}</b> ({H(Fmt.Date(r.Date))})<br>{Links(r)}</li>"));
         var html =

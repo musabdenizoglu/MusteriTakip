@@ -23,7 +23,7 @@
     var files = true;
     // Bakiye limitine ulaşıldıysa indirme kapalı (önizleme açık kalır), seçim / gönderim şeridi yerine uyarı çıkar
     var locked = Model.DownloadLocked;
-    var hasLink = records.Any(r => r.Files.Count > 0 || !string.IsNullOrEmpty(r.DownloadUrl));
+    var hasLink = records.Any(r => r.Files.Count > 0 || r.Links.Count > 0);
     // Müşteri Yönetimi yetkileri: dosya indirme, e-postaya gönderme, fiyatlar, altın bilgisi (3B önizleme izni: _PortalFiles)
     var canDl = c.PortalDownload;
     var canMail = c.PortalMail;
@@ -270,7 +270,7 @@
                                 var kind = Fmt.KindText(r.Kind);
                                 var s = ((basic ? "" : r.Model + " ") + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
                                 <div class="rec-row" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s" data-d="@r.Date.ToString("yyyy-MM-dd")">
-                                    @if (!anyLink || (r.Files.Count == 0 && string.IsNullOrEmpty(r.DownloadUrl)))
+                                    @if (!anyLink || (r.Files.Count == 0 && r.Links.Count == 0))
                                     {<span class="hsel-cell hsel-none"></span>}
                                     else
                                     {<label class="hsel hsel-cell" title="Dosyasını e-postayla göndermek için seç"><input type="checkbox" class="pt-sel" form="ptMailForm" name="ids" value="@r.Id" aria-label="Siparişi seç: @(basic ? r.Code : r.Code + " " + r.Model)"></label>}
@@ -314,7 +314,7 @@
                                             @* Dosyalar: yönetici sayfasındaki dosya düğmesi (köşesinde sayı); basınca indirme / önizleme penceresi açılır *@
                                             @if (files)
                                             {
-                                                <div class="pt-cell pt-dl"><div class="row-actions">@if (r.Files.Count == 0 && string.IsNullOrEmpty(r.DownloadUrl))
+                                                <div class="pt-cell pt-dl"><div class="row-actions">@if (r.Files.Count == 0 && r.Links.Count == 0)
                                                     {<span class="mcode-none">—</span>}
                                                     else
                                                     {<partial name="_PortalFiles" model="r" view-data='new ViewDataDictionary(ViewData) { ["PfCustomer"] = c, ["PfLocked"] = locked }' />}</div></div>
