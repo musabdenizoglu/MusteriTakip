@@ -12,7 +12,8 @@ public record LinkPreview(string Kind, string Url, string? Name, string? Resourc
 /// <summary>
 /// Harici linkin 3B önizlemesi: Google Drive ve Dropbox paylaşım linkini doğrudan dosya adresine çevirir.
 /// Dosya bu sunucudan geçmez; önizleyen kişinin tarayıcısı onu Drive / Dropbox'tan geçici belleğe alır.
-/// Drive için appsettings.json → GoogleDrive:ApiKey gerekir (Google Drive API açık, site adresiyle sınırlanmış anahtar);
+/// Drive için GoogleDrive:ApiKey ayarı gerekir; appsettings.json GitHub'a gittiği için oraya YAZILMAZ: bilgisayarda User Secrets,
+/// sunucuda GoogleDrive__ApiKey ortam değişkeni (Google Drive API açık, site adresiyle sınırlanmış anahtar);
 /// anahtar yoksa Drive linkleri önizlenmez. Anahtar tarayıcıya gider, gizli değildir.
 /// </summary>
 public class LinkPreviewService

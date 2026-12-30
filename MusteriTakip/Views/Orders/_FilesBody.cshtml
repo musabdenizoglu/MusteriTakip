@@ -69,7 +69,7 @@
         {<button type="button" class="btn secondary sm" data-v3="@Url.Action("LinkPreview", "Orders", new { id = r.Id })" data-v3-link data-name="Harici link" data-title="@OrderFileService.PreviewTitle(r, false)" title="Kayıtlı linkteki dosyayı tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
     </div>
     @if (Links.NeedsKey(r.DownloadUrl))
-    {<p class="of-hint">Google Drive linklerinde 3B önizleme için Google API anahtarı girilmeli (appsettings.json → GoogleDrive → ApiKey).</p>}
+    {<p class="of-hint">Google Drive linklerinde 3B önizleme için Google API anahtarı girilmeli (bilgisayarda User Secrets, sunucuda ortam değişkeni: GoogleDrive__ApiKey).</p>}
 </div>
 
 <div class="of-share">
