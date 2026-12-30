@@ -12,11 +12,7 @@
     string? Uzun(string v) => v.Length > 12 ? "uzun" : null;
 }
 <section class="mb-page" id="mbKasa">
-    <div class="mb-seg slim">
-        <a class="on" asp-controller="Kasa" asp-action="Index" aria-current="page">Hareketler</a>
-        <a asp-controller="Expenses" asp-action="Index">Giderler</a>
-        <a asp-controller="Reports" asp-action="Index">Raporlar</a>
-    </div>
+    <partial name="_MbKasaTabs" model="@("Kasa")" />
 
     <h1 class="mb-h1">Kasa Son Durumu</h1>
     <div class="mb-stats three">

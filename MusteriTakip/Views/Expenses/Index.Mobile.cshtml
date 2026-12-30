@@ -7,11 +7,7 @@
     var noRate = Model.Items.Count(e => LedgerService.ExpenseUsd(e) == null);
 }
 <section class="mb-page" id="mbGiderler">
-    <div class="mb-seg slim">
-        <a asp-controller="Kasa" asp-action="Index">Hareketler</a>
-        <a class="on" asp-controller="Expenses" asp-action="Index" aria-current="page">Giderler</a>
-        <a asp-controller="Reports" asp-action="Index">Raporlar</a>
-    </div>
+    <partial name="_MbKasaTabs" model="@("Expenses")" />
 
     @* Solda toplam kutusu, yanında aynı ölçüde "+ Gider Ekle" *@
     <div class="mb-actions mb-exptop">

@@ -4370,10 +4370,11 @@ html body #custAccModal .ca-card :is(input[type=text],input[type=email]):focus{b
 html body #custAccModal .ca-card .ca-chk{position:relative; align-items:center; gap:12px;}
 html body #custAccModal .ca-card .ca-chk input[type=checkbox].sw-in{width:1px !important; height:1px !important;}
 html body #custAccModal .ca-card .ca-notify{padding-top:22px;}
-/* Erişim kartı: sekme alt çizgisi kayarak geçer; kart açılırken yumuşakça kayarak gelir */
-html body #custAccModal .ca-tabs{position:relative;}
-html body #custAccModal .ca-tabs button{border-bottom-color:transparent !important; transition:color .25s ease;}
-html body #custAccModal .ca-ink{position:absolute; left:0; bottom:-1px; height:2px; width:0; border-radius:2px; background:var(--fm-blue, #1769AA); transition:transform .32s cubic-bezier(.22,.8,.3,1), width .32s cubic-bezier(.22,.8,.3,1); pointer-events:none;}
+/* Erişim kartı: sekmeler mavi düğme; seçili olanın dolu mavi kutusu (.ca-ink) kayarak geçer. Kart açılırken yumuşakça kayarak gelir */
+html body #custAccModal .ca-tabs{position:relative; gap:8px; border-bottom:0;}
+html body #custAccModal .ca-tabs button{position:relative; z-index:1; flex:1 1 0; min-width:0; min-height:44px; margin:0; padding:8px 10px; line-height:1.2; text-align:center; border:1px solid var(--fm-blue, #0072BC) !important; border-radius:8px; background:transparent; color:var(--fm-on, #0072BC); transition:color .25s ease;}
+html body #custAccModal .ca-tabs button.on{color:#fff;}
+html body #custAccModal .ca-ink{position:absolute; left:0; top:0; bottom:0; width:0; border-radius:8px; background:var(--fm-fill, #0072BC); transition:transform .32s cubic-bezier(.22,.8,.3,1), width .32s cubic-bezier(.22,.8,.3,1); pointer-events:none;}
 html body #custAccModal.open .ca-card{animation:caIn .3s cubic-bezier(.22,.8,.3,1) both;}
 @keyframes caIn{from{opacity:0; transform:translateY(18px) scale(.985);} to{opacity:1; transform:none;}}
 @media (prefers-reduced-motion: reduce){ html body #custAccModal .ca-ink{transition:none;} html body #custAccModal.open .ca-card{animation:none;} }

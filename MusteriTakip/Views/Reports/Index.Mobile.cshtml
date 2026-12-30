@@ -7,11 +7,7 @@
 }
 <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
 <section class="mb-page" id="mbRaporlar">
-    <div class="mb-seg slim">
-        <a asp-controller="Kasa" asp-action="Index">Hareketler</a>
-        <a asp-controller="Expenses" asp-action="Index">Giderler</a>
-        <a class="on" asp-controller="Reports" asp-action="Index" aria-current="page">Raporlar</a>
-    </div>
+    <partial name="_MbKasaTabs" model="@("Reports")" />
     <partial name="_Shell" model="Model" />
 </section>
 

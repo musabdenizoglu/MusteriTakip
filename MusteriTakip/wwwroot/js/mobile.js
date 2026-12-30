@@ -89,10 +89,17 @@
 
     // ---- Sekmeler: <div data-mb-tabs><button data-tab="records">…  +  <div data-tab-panel="records"> ----
     document.querySelectorAll('[data-mb-tabs]').forEach(function (bar) {
-        var btns = bar.querySelectorAll('[data-tab]');
+        var btns = bar.querySelectorAll('[data-tab]'), list = Array.prototype.slice.call(btns), seg = window.mbSeg && window.mbSeg.wire(bar);
+        var panelOf = function (tab) { return document.querySelector('[data-tab-panel="' + tab + '"]'); };
         function show(tab, push) {
+            var old = bar.querySelector('.on'), now = bar.querySelector('[data-tab="' + tab + '"]');
             btns.forEach(function (b) { var on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-            document.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.hidden = p.dataset.tabPanel !== tab; });
+            var toggle = function () { document.querySelectorAll('[data-tab-panel]').forEach(function (p) { p.hidden = p.dataset.tabPanel !== tab; }); };
+            if (seg && old && now && old !== now) {
+                seg.move(old, now, 0);
+                // Geri / ileride içerik kaymaz: telefonun kendi geri kaydırma hareketiyle çakışmasın
+                window.mbSeg.swap(push ? panelOf(old.dataset.tab) : null, panelOf(tab), list.indexOf(now) > list.indexOf(old) ? 1 : -1, toggle);
+            } else toggle();
             // İşlem türü kutusu sayfayı yeniden açınca aynı sekmede kalınsın
             document.querySelectorAll('input[data-mb-tabfield]').forEach(function (i) {
                 if (i.dataset.mbTabfield === 'pt') i.value = tab;   // müşteri girişi: records | cari

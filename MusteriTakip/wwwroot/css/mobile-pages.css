@@ -51,6 +51,17 @@ html.mb body .mb-seg.slim { padding: 3px; }
 html.mb body .mb-seg.slim > a { min-height: 34px; }
 html.mb body .mb-seg > .on { background: var(--fm-fill, var(--fm-blue, #0072BC)); color: #fff; }
 html.mb body .mb-seg > .on .mb-count { background: #fff; color: #0B5394; }
+/* Kayan seçim kutusu ve yana kayan içerik (mobile-seg.js): Raporlar'daki .rep-pill geçişiyle aynı */
+html.mb body .mb-seg { position: relative; }
+html.mb body .mb-seg > .mb-pill { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 9px; background: var(--fm-fill, var(--fm-blue, #0072BC)); pointer-events: none; }
+html.mb body .mb-seg.slim > .mb-pill { top: 3px; bottom: 3px; }
+html.mb body .mb-seg.pill > :is(a, button) { position: relative; z-index: 1; background: none; }
+html.mb body .mb-seg.pill > :is(a, button), html.mb body .mb-seg.pill .mb-count { transition: color .3s ease, background-color .3s ease, scale .12s ease, opacity .12s ease; }
+html.mb.mb-sliding body .home-content.mb-main { overflow-x: clip !important; }
+html.mb body .mb-page { position: relative; }
+html.mb body .mb-tab.mb-leave { position: absolute; margin: 0; overflow: hidden; pointer-events: none; }
+@keyframes mbEnter { from { opacity: 0; transform: translateX(var(--mb-dx, 56px)); } to { opacity: 1; transform: none; } }
+html.mb.mb-enter body .mb-page > :not(.mb-seg) { animation: mbEnter .34s cubic-bezier(.4,0,.2,1) .07s backwards; }
 
 /* Arama + dönem */
 html.mb body .mb-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }

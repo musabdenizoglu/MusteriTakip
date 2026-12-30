@@ -37,7 +37,7 @@
         card.querySelectorAll('[data-ca-close]').forEach(function (b) { b.addEventListener('click', tryClose); });
         dirty = false;
         ['input', 'change'].forEach(function (ev) { form.addEventListener(ev, function () { dirty = true; }); });
-        // Sekmeler: alt çizgi kayarak geçer; içerik eski yönüne kayıp solarken yenisi öbür yandan kayarak gelir, kart yüksekliği yumuşakça değişir
+        // Sekmeler: dolu mavi kutu kayarak geçer; içerik eski yönüne kayıp solarken yenisi öbür yandan kayarak gelir, kart yüksekliği yumuşakça değişir
         var tabs = Array.prototype.slice.call(card.querySelectorAll('[data-ca-tab]')), ink = card.querySelector('.ca-ink'), busy = false;
         var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         function placeInk(t, anim) {

@@ -1,0 +1,9 @@
+@model string
+@* Telefon sürümünde Kasa bölümünün sekmeleri. Model: açık sayfanın denetleyicisi (Kasa / Expenses / Reports).
+   Betik çubuğun hemen altında çalışır: geçiş, sayfa ilk çizilmeden başlasın (mobile-seg.js). *@
+<div class="mb-seg slim" id="mbKasaSeg">
+    <a class="@(Model == "Kasa" ? "on" : null)" aria-current="@(Model == "Kasa" ? "page" : null)" asp-controller="Kasa" asp-action="Index">Hareketler</a>
+    <a class="@(Model == "Expenses" ? "on" : null)" aria-current="@(Model == "Expenses" ? "page" : null)" asp-controller="Expenses" asp-action="Index">Giderler</a>
+    <a class="@(Model == "Reports" ? "on" : null)" aria-current="@(Model == "Reports" ? "page" : null)" asp-controller="Reports" asp-action="Index">Raporlar</a>
+</div>
+<script>if (window.mbSeg) mbSeg.kasa(document.getElementById('mbKasaSeg'));</script>
