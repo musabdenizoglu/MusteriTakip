@@ -1,11 +1,10 @@
 @model ExpensesVm
 @{
-    // Telefon sürümü: Giderler. Üstte açılır "Gider Ekle" kartı (masaüstündeki yan kartın aynısı: sayfa yenilenmeden kaydeder,
-    // ✎ Düzenle'de gider bu kartta düzenlenir), toplam, arama, gider kartları. Toplu seçim / silme masaüstü sürümünde.
+    // Telefon sürümü: Giderler. Toplam, arama, gider kartları. "+ Gider Ekle" ve ✎ Düzenle sayfanın üstünde pencere (Expenses/Form)
+    // olarak açılır, sayfa yenilenmeden kaydedilir. Toplu seçim / silme masaüstü sürümünde.
     Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
     ViewData["Title"] = "Giderler";
     var noRate = Model.Items.Count(e => LedgerService.ExpenseUsd(e) == null);
-    const string ExpIco = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7l6 6 4-4 8 8\"></path><path d=\"M15 17h6v-6\"></path></svg>";
 }
 <section class="mb-page" id="mbGiderler">
     <div class="mb-seg slim">
@@ -14,25 +13,15 @@
         <a asp-controller="Reports" asp-action="Index">Raporlar</a>
     </div>
 
-    <div class="mb-total" id="mbExpTotal" data-sync>
-        <span>Toplam Gider · @Model.Year.Label</span>
-        <b>@Fmt.Tl(Model.TotalTl)</b>
-        <small>@Fmt.Usd(Model.TotalUsd) · @Model.Items.Count gider@(noRate > 0 ? $" · {noRate} giderde kur girilmedi" : "")</small>
-    </div>
-
-    @* "Gider Ekle" kartı (data-inline-form): site.js kaydı arka planda yapar, kart boş hâline döner; düzenlemede kart açılır *@
-    <details class="mb-fold" id="mbExpFold">
-        <summary class="btn mb-btn">+ Gider Ekle</summary>
-        <div class="card exp-card mb-expcard" id="expSideCard" data-inline-form>
-            <div class="pay-head">
-                <h2><span class="qa-i k-red">@Html.Raw(ExpIco)</span> <span id="expSideTitle">Gider Ekle</span></h2>
-                <button type="button" class="x-close exp-edit-x" title="Düzenlemeden vazgeç" aria-label="Düzenlemeden vazgeç">✕</button>
-            </div>
-            <div class="exp-side-body">
-                <partial name="_ExpenseForm" model="Model" />
-            </div>
+    @* Solda toplam kutusu, yanında aynı ölçüde "+ Gider Ekle" *@
+    <div class="mb-actions mb-exptop">
+        <div class="mb-total" id="mbExpTotal" data-sync>
+            <span>Toplam Gider</span>
+            <b>@Fmt.Tl(Model.TotalTl)</b>
+            <small>@Fmt.Usd(Model.TotalUsd) · @Model.Items.Count gider@(noRate > 0 ? $" · {noRate} giderde kur girilmedi" : "")</small>
         </div>
-    </details>
+        <a class="btn mb-btn" id="mbExpAdd" data-modal asp-action="Create">+ Gider Ekle</a>
+    </div>
 
     <h2 class="mb-h2">Giderler <span class="mb-count" id="mbExpCount" data-sync>@Model.Items.Count</span></h2>
     <div class="mb-filter">
@@ -41,7 +30,6 @@
         @if (Model.Year.ClosedYear != null)
         {<partial name="_YearSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "expYear" }' />}
     </div>
-    @* Kimlik "expenseList": ✎ Düzenle'yi site.js yukarıdaki kartta açar *@
     <div class="mb-list" id="expenseList" data-sync="html">
         @foreach (var e in Model.Items)
         {

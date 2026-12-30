@@ -368,10 +368,10 @@ async function runDevice(dev) {
   cur = bucket(dev, 'Giderler (Expenses/Index.Mobile)');
   await page.goto(BASE + '/Expenses');
   await audit(page, cur, 'sayfa', `giderler-${K}.png`);
-  await step(cur, '"+ Gider Ekle" kartını aç', async () => { await page.click('#mbExpFold > summary'); await page.waitForTimeout(300); await audit(page, cur, 'kart-acik', `giderler-ekle-${K}.png`); return ''; });
+  await step(cur, '"+ Gider Ekle" penceresi', async () => { await page.locator('#mbGiderler .mb-actions a', { hasText: 'Gider' }).click(); const m = await modalAudit(page, cur, 'pencere-ekle', `giderler-ekle-${K}.png`); return m ? `kart ${m.card.w}x${m.card.h}` : 'açılmadı'; });
   await step(cur, 'Gider kaydet', async () => {
     const before = await page.locator('#expenseList .mb-card').count();
-    const c = page.locator('#expSideCard');
+    const c = page.locator('#expModal');
     await c.locator('[name="Form.Amount"]').fill('123'); const rate = c.locator('[name="Form.Rate"]'); if (await rate.isVisible()) await rate.fill('40');
     await c.locator('[name="Form.Note"]').fill(`mobil test ${K}`);
     const tag = c.locator('[name="Form.ExpenseTagId"]'); if (await tag.count() && await tag.isVisible()) { const o = await tag.locator('option').evaluateAll(x => x.map(y => y.value).filter(Boolean)); if (o.length) await tag.selectOption(o[0]); }
@@ -385,11 +385,10 @@ async function runDevice(dev) {
     const m = await page.evaluate(MODAL_FN);
     if (m) { await modalAudit(page, cur, 'pencere-duzenle', `giderler-duzenle-${K}.png`); }
     else await shot(page, `giderler-duzenle-${K}.png`, false);
-    const editing = await page.locator('#expSideCard.editing').count();
-    const box = editing ? page.locator('#expSideCard') : page.locator('.confirm-modal.open').last();
+    const box = page.locator('.confirm-modal.open').last();
     await box.locator('[name="Form.Amount"]').fill('124');
     await box.locator('button[type=submit]').first().click(); await page.waitForTimeout(1800);
-    return `${editing ? 'üstteki kartta' : (m ? 'pencerede' : '?')} açıldı · toast "${await toastText(page)}" · tutar ${await page.locator('#expenseList [data-s]:visible .mb-amt').first().innerText().catch(() => '?')}`;
+    return `${m ? 'pencerede' : '?'} açıldı · toast "${await toastText(page)}" · tutar ${await page.locator('#expenseList [data-s]:visible .mb-amt').first().innerText().catch(() => '?')}`;
   });
   await closeModal(page);
   await step(cur, 'Gider sil', async () => {

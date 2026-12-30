@@ -1,5 +1,5 @@
 /* Müşteri Takip — telefon sürümü sayfalarının (X.Mobile.cshtml, _MobileLayout) küçük işleri:
-   anlık arama + dönem süzgeci, sekmeler, karta dokununca ayrıntı / sayfa, Giderler'de düzenleme kartı.
+   anlık arama + dönem süzgeci, sekmeler, karta dokununca ayrıntı / sayfa.
    Pencereler, sayfa yenilenmeden kaydetme / silme / geri alma site.js'tedir (yönetici sayfaları). */
 (function () {
     'use strict';
@@ -131,15 +131,4 @@
         if (card.dataset.rec && window.mtRecDetail && window.mtRecDetail(card.dataset.rec)) return;
         if (card.dataset.href) location.href = card.dataset.href;
     });
-
-    // ---- Giderler: ✎ Düzenle gideri üstteki "Gider Ekle" kartında açar (site.js); kart kapalıysa açılır ve görünür yere kayar ----
-    var side = $('expSideCard'), fold = $('mbExpFold');
-    if (side && fold && window.MutationObserver) {
-        new MutationObserver(function () {
-            if (side.classList.contains('editing')) {
-                fold.open = true;
-                setTimeout(function () { side.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
-            }
-        }).observe(side, { attributes: true, attributeFilter: ['class'] });
-    }
 })();
