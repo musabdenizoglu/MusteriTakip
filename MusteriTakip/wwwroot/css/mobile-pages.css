@@ -323,9 +323,40 @@ html.mb body #mbRecList .mb-side + .mb-body .mb-amt-sub{flex-basis:100%; margin-
 html.mb body #mbRecList .mb-side:not(:has(.mb-tags:empty)) + .mb-body:has(.mb-amt-sub) .mb-amt-sub{grid-area:3 / 1; justify-self:start; line-height:21px;}
 html.mb body #mbRecList .mb-side:not(:has(.mb-tags:empty)) + .mb-body:has(.mb-amt-sub) .mb-date{grid-area:4 / 1; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin-top:4px !important; line-height:20px;}
 html.mb body #mbRecList .mb-side:not(:has(.mb-tags:empty)) + .mb-body:has(.mb-amt-sub) .mb-date .ed{display:inline; margin-top:0 !important;}
-/* Dosya kartı: parmakla rahat basılacak düğmeler */
-html.mb body .of-modal :is(.of-acts, .of-shrow, .of-shfoot) .btn{height:44px !important; justify-content:center;}
+/* Dosya kartı: iPhone boyutlarında kaydırmadan sığacak kadar sıkışık; sığmazsa (çok küçük ekran, çok dosya) kart kayar.
+   --of-h: düğme ve kutu yüksekliği, --of-g: bölümler arası boşluk; kısa ekranda ikisi de küçülür */
+html.mb body .of-modal{--of-h:40px; --of-g:10px;}
+html.mb body .of-modal > .of-card.confirm-card{width:100%; padding:12px 14px !important;}
+html.mb body .of-modal .of-head{margin:0 0 6px;}
+html.mb body .of-modal .of-head h2{font-size:1rem !important; line-height:1.25;}
+html.mb body .of-modal .of-hint{font-size:.8rem; line-height:1.4; margin:0 0 8px;}
+html.mb body .of-modal .of-body:has(.of-list) > .of-hint{display:none;}   /* dosya eklenmişse açıklamaya gerek yok */
+html.mb body .of-modal .of-empty{padding:12px; font-size:.82rem; margin:0;}
+html.mb body .of-modal .of-drop{padding:0; border-width:0;}
+html.mb body .of-modal .of-list{gap:6px;}
+html.mb body .of-modal .of-row{gap:6px 8px; padding:7px 8px;}
+html.mb body .of-modal .of-name{flex:1 1 0; font-size:.9rem;}
 html.mb body .of-modal .of-acts .btn{flex:1 1 0;}
-html.mb body .of-modal .of-shrow input{flex:1 1 100%; height:44px !important;}
-html.mb body .of-modal .of-shrow .btn{flex:1 1 0;}
-html.mb body .of-modal .of-life select{height:44px;}
+html.mb body .of-modal .btn{height:var(--of-h) !important; min-height:0 !important; margin:0 !important; padding:0 12px !important; justify-content:center; box-sizing:border-box;}
+html.mb body .of-modal .of-addrow{margin:8px 0 0; gap:10px;}
+html.mb body .of-modal .of-ext-link{margin-top:var(--of-g);}
+html.mb body .of-modal .of-ext-link label{margin:0 0 4px; font-size:.82rem; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+html.mb body .of-modal .of-shrow{flex-wrap:nowrap;}
+html.mb body .of-modal .of-shrow input{flex:1 1 0; height:var(--of-h) !important;}
+html.mb body .of-modal .of-shrow .btn{flex:0 0 auto;}
+html.mb body .of-modal .of-share{margin-top:var(--of-g); padding-top:var(--of-g);}
+html.mb body .of-modal .of-shead{margin-bottom:5px;}
+html.mb body .of-modal .of-life{margin-top:8px; gap:4px 8px; font-size:.8rem;}
+html.mb body .of-modal .of-life label{font-size:.8rem;}
+html.mb body .of-modal .of-life select{height:var(--of-h); min-height:0; min-width:0; padding:0 8px;}
+html.mb body .of-modal .of-meta{font-size:.76rem;}
+html.mb body .of-modal .of-shopt{display:grid; grid-template-columns:1fr 1fr; gap:0 10px; margin:4px 0; font-size:.8rem;}
+html.mb body .of-modal .of-shopt .ca-chk{min-height:var(--of-h); margin:0; padding:0; gap:7px; align-items:center; font-size:.8rem; line-height:1.2;}
+html.mb body .of-modal .of-shfoot{flex-wrap:nowrap; margin-top:0;}
+html.mb body .of-modal .of-shfoot .of-meta{flex:1 1 0; min-width:0; line-height:1.3;}
+html.mb body .of-modal .of-shfoot .sp{display:none;}
+html.mb body .of-modal .of-note{font-size:.72rem; line-height:1.35; margin:8px 0 0;}
+@media (max-height:700px){
+  html.mb body .of-modal{--of-h:36px; --of-g:7px;}
+  html.mb body .of-modal > .of-card.confirm-card{padding:8px 12px !important;}
+}
