@@ -284,6 +284,8 @@ html.mb[data-theme="dark"] body .mb-card .mb-acts .clip:not(.on){border-color:#6
 html.mb body #mbRecList .mb-acts{gap:6px; margin:-2px -2px -2px 0;}
 html.mb body #mbRecList .mb-act{width:38px !important; height:38px !important;}
 html.mb body #mbRecList .mb-act:is(.edit, .del)::before{width:19px; height:19px;}
+/* Sipariş ve hesap hareketi kartı: düzenlenen kayıtta iki tarih alt alta */
+html.mb body :is(#mbRecList, #mbHistList) .mb-date .ed{display:block; margin-top:2px;}
 /* Dosya kartı: parmakla rahat basılacak düğmeler */
 html.mb body .of-modal :is(.of-acts, .of-shrow, .of-shfoot) .btn{height:44px !important; justify-content:center;}
 html.mb body .of-modal .of-acts .btn{flex:1 1 0;}
