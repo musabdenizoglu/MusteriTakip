@@ -100,11 +100,6 @@
                 // Geri / ileride içerik kaymaz: telefonun kendi geri kaydırma hareketiyle çakışmasın
                 window.mbSeg.swap(push ? panelOf(old.dataset.tab) : null, panelOf(tab), list.indexOf(now) > list.indexOf(old) ? 1 : -1, toggle);
             } else toggle();
-            // İşlem türü kutusu sayfayı yeniden açınca aynı sekmede kalınsın
-            document.querySelectorAll('input[data-mb-tabfield]').forEach(function (i) {
-                if (i.dataset.mbTabfield === 'pt') i.value = tab;   // müşteri girişi: records | cari
-                else { i.value = 'cari'; i.disabled = tab !== 'cari'; }   // yönetici: yalnız ?tab=cari
-            });
             var u = new URL(location.href);
             if (tab === 'cari') u.searchParams.set('tab', 'cari'); else u.searchParams.delete('tab');
             if (push) history.pushState({ mbTab: tab }, '', u); else history.replaceState(history.state, '', u);
@@ -134,7 +129,7 @@
     document.addEventListener('click', function (e) {
         var card = e.target.closest && e.target.closest('.mb-card');
         if (!card || e.defaultPrevented) return;
-        if (e.target.closest('a, button, input, select, label, form, .mb-acts, .mb-files, .thumb.clickable, .note-info')) return;
+        if (e.target.closest('a, button, input, select, label, form, .mb-acts, .thumb.clickable, .note-info')) return;
         if (card.dataset.rec && window.mtRecDetail && window.mtRecDetail(card.dataset.rec)) return;
         if (card.dataset.href) location.href = card.dataset.href;
     });

@@ -1,0 +1,57 @@
+@model OrderRecord
+@using MusteriTakip.Services
+@{
+    // Müşteri girişi: sipariş satırındaki dosya düğmesi (görünümü yöneticideki _FileClip ile aynı). Köşedeki sayı = penceredeki satır sayısı.
+    // Basınca _PortalFilesModal açılır: dosyalar (indir), yanında 3B önizleme düğmesi ve varsa harici link. Dosyası olmayan siparişte hiçbir şey yazılmaz.
+    // İzin ya da bakiye limiti kapalıysa düğmeler kaybolmaz, 🔒 işaretli ve tıklanamaz görünür.
+    // Yönetici önizlemesinde (PreviewId) dosyalar yönetici ucundan açılır, müşteri hareketi yazılmaz.
+    var c = (Customer)ViewData["PfCustomer"]!;
+    var locked = ViewData["PfLocked"] is true;
+    var pv = ViewData["PreviewId"] as int?;
+    var basic = !c.PortalRecords && c.PortalRecordsBasic;
+    var canDl = c.PortalDownload;
+    var files = Model.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToList();
+    var ext = !string.IsNullOrEmpty(Model.DownloadUrl);
+    var n = files.Count + (ext ? 1 : 0);
+    var has3d = files.Any(f => f.Is3D);
+    var hasNew = files.Any(f => f.CustomerSeenAt == null);
+    var head = basic || string.IsNullOrEmpty(Model.Model) ? Model.Code : Model.Model;
+    var lockTitle = canDl ? "Bakiye limitine ulaşıldı: indirme kapalı" : "Dosya indirme izni kapalı";
+    var title = n + " dosya" + (has3d ? " (3B dosya var)" : "") + (hasNew ? " · yeni dosya var" : "");
+}
+@if (n > 0)
+{
+    <button type="button" class="clip on@(has3d ? " has3d" : "")" data-pt-files data-head="@head" aria-haspopup="dialog" title="@title" aria-label="Dosyalar: @title"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.6 4.6 0 0 1-.6-9.16A5.5 5.5 0 0 1 17.1 7.5 4.25 4.25 0 0 1 17.5 18"/><path d="M12 12.5v8"/><path d="M8.8 15.6 12 12.4l3.2 3.2"/></svg><b class="cnt">@n</b>@if (hasNew)
+        {<i class="lk" aria-hidden="true"></i>}</button>
+    <template>
+        @foreach (var f in files)
+        {
+            <div class="ptf-row">
+                @if (canDl && !locked)
+                {<a class="btn ptf-dl" href="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id }) : Url.Action("File", "Portal", new { id = f.Id }))" download title="@f.FileName · @OrderFileService.FmtSize(f.Size) — indir">@Ui.Ico("download") <span class="ptf-nm">@f.FileName</span>@if (f.CustomerSeenAt == null)
+                    {<span class="pt-new">Yeni</span>}</a>}
+                else
+                {<button type="button" class="btn ptf-dl" disabled title="@lockTitle">@Ui.Ico("lock") <span class="ptf-nm">@f.FileName</span>@if (f.CustomerSeenAt == null)
+                    {<span class="pt-new">Yeni</span>}</button>}
+                @if (OrderFileService.CanPreview(f.FileName))
+                {
+                    if (c.PortalFiles)
+                    {<button type="button" class="btn secondary ptf-pv" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" data-title="@OrderFileService.PreviewTitle(Model, basic)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
+                    else
+                    {<button type="button" class="btn secondary ptf-pv" disabled title="3B önizleme izni kapalı">@Ui.Ico("lock") Önizle</button>}
+                }
+            </div>
+        }
+        @if (ext)
+        {
+            <div class="ptf-row">
+                @if (!canDl || locked)
+                {<button type="button" class="btn ptf-dl" disabled title="@lockTitle">@Ui.Ico("lock") <span class="ptf-nm">Harici link</span></button>}
+                else if (pv != null)
+                {<a class="btn ptf-dl" href="@(Uri.TryCreate(Model.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">@Ui.Ico("link") <span class="ptf-nm">Harici link</span></a>}
+                else
+                {<a class="btn ptf-dl" href="@Url.Action("Download", "Portal", new { id = Model.Id })" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">@Ui.Ico("link") <span class="ptf-nm">Harici link</span></a>}
+            </div>
+        }
+    </template>
+}

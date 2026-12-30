@@ -10,14 +10,12 @@
     var t = Model.Totals;
     ViewData["Title"] = "Hesabım";
     ViewData["Shop"] = Model.ShopName;
-    var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
+    var records = Model.Records;
     var both = c.PortalOrders && c.PortalMovements;
     var basic = !c.PortalRecords && c.PortalRecordsBasic;
     var zoom = !c.PortalNoZoom;
     var locked = Model.DownloadLocked;
     var hasLink = records.Any(r => r.Files.Count > 0 || !string.IsNullOrEmpty(r.DownloadUrl));
-    var canDl = c.PortalDownload;
-    var canPrev = c.PortalFiles;
     var prices = c.PortalPrices;
     var gold = c.PortalGold;
     var pv = ViewData["PreviewId"] as int?;
@@ -47,7 +45,7 @@
             {
                 <div class="mb-stat"><span>Toplam Altın</span><b>@Fmt.Gr(t.GoldTotal)</b></div>
                 <div class="mb-stat"><span>Ödenen Altın</span><b>@Fmt.Gr(t.GoldPaid)</b></div>
-                <div class="mb-stat res"><span>Kalan Altın Bakiyesi</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
+                <div class="mb-stat res"><span>Altın Bakiyesi</span><b class="@(t.GoldRest > 0.0005m ? "neg" : null)">@Fmt.Gr(t.GoldRest)</b></div>
             }
         </div>
     }
@@ -75,17 +73,6 @@
                 <button type="button" class="@(cari ? "on" : null)" data-tab="cari">Ödemelerim</button>
             </div>
         }
-        <form method="get" class="mb-kind">
-            <label for="mbKind">İşlem türü</label>
-            <select id="mbKind" name="kind" onchange="this.form.submit()">
-                <option value="" selected="@(string.IsNullOrEmpty(Model.KindFilter))">Tümü</option>
-                <option value="Altın" selected="@(Model.KindFilter == "Altın")">Altın</option>
-                <option value="Kalıp" selected="@(Model.KindFilter == "Kalıp")">Kalıp</option>
-            </select>
-            <input type="hidden" name="tab" value="@(cari ? "cari" : "records")" data-mb-tabfield="pt">
-            @if (Model.Period.Key != "")
-            {<input type="hidden" name="year" value="@Model.Period.Key">}
-        </form>
     }
 
     @if (c.PortalOrders)
@@ -109,15 +96,20 @@
                     var gc = basic || !gold ? null : Ui.GoldCalc(r);
                     var kind = Fmt.KindText(r.Kind);
                     var s = ((basic ? "" : r.Model + " ") + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd")).ToLower(Fmt.Tr);
-                    var rf = r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToList();
-                    var ext = !string.IsNullOrEmpty(r.DownloadUrl);
                     <div class="mb-card mb-rec mb-pt-rec" data-s="@s" data-d="@r.Date.ToString("yyyy-MM-dd")">
-                        <div class="mb-thumb thumb@(r.ImagePath != null && zoom ? " clickable" : "")" data-note="@(basic ? null : r.Note)">@if (r.ImagePath != null && zoom)
-                            {<img src="@r.ImagePath" alt="" loading="lazy" data-zoom data-caption="@(basic ? r.Code : r.Code + " · " + r.Model)">}
-                            else if (r.ImagePath != null)
-                            {<img src="@r.ImagePath" alt="" loading="lazy">}
-                            else
-                            {@Html.Raw(Ui.PhRing)}</div>
+                        @* Kart düzeni yöneticinin müşteri sayfasıyla aynı: solda foto, altında etiket ve model kodu; sağda dosya düğmesi.
+                           Sınırlı görünümde başlık zaten model kodudur: etiket ve kod yazılmaz *@
+                        <div class="mb-side">
+                            <div class="mb-thumb thumb@(r.ImagePath != null && zoom ? " clickable" : "")" data-note="@(basic ? null : r.Note)">@if (r.ImagePath != null && zoom)
+                                {<img src="@r.ImagePath" alt="" loading="lazy" data-zoom data-caption="@(basic ? r.Code : r.Code + " · " + r.Model)">}
+                                else if (r.ImagePath != null)
+                                {<img src="@r.ImagePath" alt="" loading="lazy">}
+                                else
+                                {@Html.Raw(Ui.PhRing)}</div>
+                            <div class="mb-tags">@if (!basic && kind != "")
+                                {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}@if (!basic && !string.IsNullOrEmpty(r.Code))
+                                {<span class="mcode">@r.Code</span>}</div>
+                        </div>
                         <div class="mb-body">
                             <div class="mb-l1">
                                 @if (basic)
@@ -130,51 +122,12 @@
                             </div>
                             <div class="mb-l2"><span class="mb-date">@Fmt.Date(r.Date)</span>@if (gc != null)
                                 {<span class="mb-amt-sub" title="Altın gr × milyem = altın çıkış">@gc</span>}</div>
-                            @if (!basic)
-                            {
-                                <div class="mb-tags">@if (!string.IsNullOrEmpty(r.Code))
-                                    {<span class="mcode">@r.Code</span>}@if (kind != "")
-                                    {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}</div>
-                            }
-                            @* Dosyalar: indir (izin + bakiye limiti), 3B önizle (izin), harici link. Yönetici önizlemesinde (pv) kayıt yazılmaz. *@
-                            @if (rf.Count > 0 || ext)
-                            {
-                                <div class="mb-files">
-                                    @foreach (var f in rf)
-                                    {
-                                        var tag = f.Is3D ? "<span class=\"of-3d\">3B</span>" : Ui.Ico("download").Value;
-                                        var isNew = f.CustomerSeenAt == null;
-                                        <div class="mb-file">@if (canDl && locked)
-                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">@Ui.Ico("lock") <span class="pt-fnm">@f.FileName</span></button>}
-                                            else if (canDl)
-                                            {<a class="btn sm pt-dl-btn" href="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id }) : Url.Action("File", "Portal", new { id = f.Id }))" download title="@f.FileName · @MusteriTakip.Services.OrderFileService.FmtSize(f.Size) — indir">@Html.Raw(tag) <span class="pt-fnm">@f.FileName</span>@if (isNew)
-                                                {<span class="pt-new">Yeni</span>}</a>}
-                                            else
-                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">@Ui.Ico("lock") @Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span>@if (isNew)
-                                                {<span class="pt-new">Yeni</span>}</button>}@if (MusteriTakip.Services.OrderFileService.CanPreview(f.FileName))
-                                            {if (canPrev)
-                                                {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, basic)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
-                                                else
-                                                {<button type="button" class="btn secondary sm" disabled title="3B önizleme izni kapalı">@Ui.Ico("lock") Önizle</button>}}</div>
-                                    }
-                                    @if (ext)
-                                    {
-                                        <div class="mb-file">@if (canDl && locked)
-                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">@Ui.Ico("lock") Harici link</button>}
-                                            else if (canDl && pv != null)
-                                            {<a class="btn sm" href="@(Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">@Ui.Ico("link") Harici link</a>}
-                                            else if (canDl)
-                                            {<a class="btn sm" asp-controller="Portal" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">@Ui.Ico("link") Harici link</a>}
-                                            else
-                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">@Ui.Ico("lock") Harici link</button>}</div>
-                                    }
-                                </div>
-                            }
                         </div>
+                        <div class="mb-acts"><partial name="_PortalFiles" model="r" view-data='new ViewDataDictionary(ViewData) { ["PfCustomer"] = c, ["PfLocked"] = locked }' /></div>
                     </div>
                 }
             </div>
-            <div class="mb-empty" id="mbRecEmpty" data-none="@(Model.KindFilter != null ? "Seçilen işlem türünde sipariş kaydı bulunmuyor." : "Henüz sipariş yok. Siparişleriniz kaydedildikçe burada listelenir.")" hidden="@(records.Count > 0)">@(Model.KindFilter != null ? "Seçilen işlem türünde sipariş kaydı bulunmuyor." : "Henüz sipariş yok. Siparişleriniz kaydedildikçe burada listelenir.")</div>
+            <div class="mb-empty" id="mbRecEmpty" data-none="Henüz sipariş yok. Siparişleriniz kaydedildikçe burada listelenir." hidden="@(records.Count > 0)">Henüz sipariş yok. Siparişleriniz kaydedildikçe burada listelenir.</div>
         </div>
     }
 
@@ -201,3 +154,5 @@
         </div>
     }
 </section>
+
+<partial name="_PortalFilesModal" />

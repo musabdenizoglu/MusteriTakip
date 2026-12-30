@@ -69,10 +69,7 @@ html.mb body .mb-filter > input { flex: 1 1 180px; }
 html.mb body .mb-filter > select, html.mb body .mb-filter .year-sel { flex: 1 1 140px; }
 html.mb body .mb-filter .year-sel { display: flex; align-items: center; gap: 6px; margin: 0; }
 html.mb body .mb-filter .year-sel select { flex: 1 1 auto; }
-html.mb body :is(.mb-filter, .mb-kind) :is(input, select) { width: 100%; min-width: 0; height: 44px !important; min-height: 44px; margin: 0 !important; padding: 0 12px !important; border: 1px solid var(--line) !important; border-radius: 10px !important; background: var(--panel) !important; color: var(--ink) !important; font-size: 16px !important; box-sizing: border-box; }
-html.mb body .mb-kind { display: flex; align-items: center; gap: 10px; margin: 0; }
-html.mb body .mb-kind label { flex: none; margin: 0; color: var(--ink-soft); font-size: .9rem; }
-html.mb body .mb-kind select { flex: 1 1 auto; }
+html.mb body .mb-filter :is(input, select) { width: 100%; min-width: 0; height: 44px !important; min-height: 44px; margin: 0 !important; padding: 0 12px !important; border: 1px solid var(--line) !important; border-radius: 10px !important; background: var(--panel) !important; color: var(--ink) !important; font-size: 16px !important; box-sizing: border-box; }
 
 /* ---------- Özet kutuları ---------- */
 html.mb body .mb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -220,15 +217,11 @@ html.mb body .mb-tab { display: flex; flex-direction: column; gap: 10px; min-wid
 html.mb body .mb-lock { padding: 10px 12px; border: 1px solid #E0A800; border-radius: 10px; background: #FFF6D6; color: #6B4E00; font-size: .9rem; line-height: 1.4; }
 
 /* Müşteri girişi: sipariş dosyaları */
-html.mb body .mb-files { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-html.mb body .mb-file { display: flex; gap: 6px; min-width: 0; }
-html.mb body .mb-file .btn { display: inline-flex !important; align-items: center; gap: 6px; min-height: 44px !important; height: auto !important; margin: 0 !important; padding: 0 12px !important; font-size: .88rem !important; text-decoration: none; box-sizing: border-box; }
-html.mb body .mb-file > :first-child { flex: 1 1 auto; min-width: 0; }
-html.mb body .mb-file > [data-v3], html.mb body .mb-file > .btn.secondary { flex: none; }
-html.mb body .mb-file .pt-fnm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-html.mb body .mb-file .btn.pt-dl-btn { background: #1565C0 !important; border-color: #1565C0 !important; color: #fff !important; }
-html.mb body .mb-file .btn.pt-dl-btn .pt-new { background: #fff; color: #1565C0; }
-html.mb body .mb-file .btn[disabled] { opacity: .45; cursor: not-allowed; }
+/* Müşteri girişi: dosya düğmesi kartın sağ alt köşesinde (fiyat sağ kenara yaslanır; altın hesabı ve tarih düğmenin altına girmez);
+   özet kutularının iki satırı aynı yükseklikte */
+html.mb body #mbPortal .mb-pt-rec .mb-acts { position: absolute; right: 10px; bottom: 10px; margin: 0; }
+html.mb body #mbPortal .mb-pt-rec:has(.clip) .mb-l2 > * { margin-right: 46px; }
+html.mb body #mbPortal .mb-stats.three { grid-auto-rows: 1fr; }
 html.mb body .mb-pt-rec { cursor: default; }
 
 /* Mesajlar / geri al çubuğu */

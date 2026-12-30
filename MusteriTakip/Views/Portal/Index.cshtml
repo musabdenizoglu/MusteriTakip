@@ -9,7 +9,7 @@
     ViewData["Shop"] = Model.ShopName;
     ViewData["ContentClass"] = "cust-mode";
     ViewData["PortalView"] = true;
-    var records = Model.Records.Where(r => Model.KindFilter == null || Fmt.KindText(r.Kind) == Model.KindFilter).ToList();
+    var records = Model.Records;
     var both = c.PortalOrders && c.PortalMovements;
     // Sınırlı sipariş geçmişi: model ismi / açıklama (ve not) ile fiyat sayfaya hiç yazılmaz
     var basic = !c.PortalRecords && c.PortalRecordsBasic;
@@ -24,9 +24,8 @@
     // Bakiye limitine ulaşıldıysa indirme kapalı (önizleme açık kalır), seçim / gönderim şeridi yerine uyarı çıkar
     var locked = Model.DownloadLocked;
     var hasLink = records.Any(r => r.Files.Count > 0 || !string.IsNullOrEmpty(r.DownloadUrl));
-    // Müşteri Yönetimi yetkileri: dosya indirme, 3B önizleme, e-postaya gönderme, fiyatlar, altın bilgisi
+    // Müşteri Yönetimi yetkileri: dosya indirme, e-postaya gönderme, fiyatlar, altın bilgisi (3B önizleme izni: _PortalFiles)
     var canDl = c.PortalDownload;
-    var canPrev = c.PortalFiles;
     var canMail = c.PortalMail;
     var prices = c.PortalPrices;
     var gold = c.PortalGold;
@@ -49,8 +48,6 @@
     html.pt body #activeCustBox #ptBackBtn { white-space: nowrap; }
     /* Hesap ekstresi düğmesi: site.css bunu her yerde gizliyor; müşteri girişinde (yetki verildiyse) görünsün */
     html.pt body #activeCustBox #stmtBtn { display: inline-flex !important; }
-    /* Sağdaki "İşlem türü" alanı stillerde zaten gizli; boş yer kaplamasın */
-    html body #activeCustBox .name-row .phone-col { display: none; }
     /* Telefon ve e-posta yan yana, aralarında boşluk; dar ekranda sığmazsa alt satıra geçer */
     html body #activeCustBox .name-row .name-col .pt-contact { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 28px; row-gap: 2px; }
 
@@ -65,7 +62,7 @@
     html.pt body :is(#recordsList .rec-row .rec-top, #historyList .hist-row) > .row-actions { display: none !important; }
     html.pt body #recordsList .rec-row > .hsel-none { border-left: 0 !important; padding: 0 !important; }
     @@media (min-width:761px) {
-        /* 1: seçim tiki, 7: Tutar (--c7), 9: İndirme Linki (--c9) — Model adı / Açıklama sütunu (5) kalan yeri doldurur */
+        /* 1: seçim tiki, 7: Tutar (--c7), 9: Dosyalar (--c9) — Model adı / Açıklama sütunu (5) kalan yeri doldurur */
         html.pt body #recordsList .rec-row, html.pt body .col-head#recordsListHead { grid-template-columns: 40px 90px 114px 130px minmax(0,1fr) auto var(--c7) 0px var(--c9) !important; }
         html.pt body #recordsList .rec-row .pt-dl { grid-column: 9 !important; }
         html.pt body .col-head#recordsListHead > .pt-xh { justify-content: center !important; text-align: center !important; }
@@ -102,14 +99,9 @@
     html.pt body :is(#recordsSubView, #cariSubView) .records-head > .hist-selbar.pt-in-head .hs-filter { display: flex; align-items: center; gap: 8px; margin: 0 !important; }
     html.pt body :is(#recordsSubView, #cariSubView) .records-head > .hist-selbar.pt-in-head .hs-filter :is(input, select) { height: 34px !important; margin: 0 !important; }
 
-    /* İndirme Linki hücresi: ortalı, solunda sütun ayracı */
+    /* Dosyalar hücresi: ortalı, solunda sütun ayracı */
     html.pt body #recordsList .rec-row .pt-cell { align-self: stretch; display: flex; align-items: center; justify-content: center; padding: 0 8px; border-left: 1px solid var(--line); min-width: 0; }
-    html.pt body #recordsList .rec-row .pt-cell form { margin: 0; }
-    html.pt body #recordsList .rec-row .pt-cell .btn { white-space: nowrap; text-decoration: none; }
-    /* ".stl Dosyasını İndir" düğmesi mavi (kurumsal mavi) */
-    html.pt body #recordsList .rec-row .pt-cell .btn.pt-dl-btn { background: #1565C0 !important; border-color: #1565C0 !important; color: #fff !important; }
-    html.pt body #recordsList .rec-row .pt-cell .btn.pt-dl-btn:hover { background: #0D4F9E !important; border-color: #0D4F9E !important; }
-    html.pt body #recordsList .rec-row .pt-cell .btn[disabled] { opacity: .45; cursor: not-allowed; }
+    html.pt body #recordsList .rec-row .pt-cell .row-actions { width: auto; min-width: 0; margin: 0; justify-content: center; align-items: center; }
     /* Seçilenleri e-postayla gönder: listenin üstünde tek şerit — tümünü seç · seçili sayısı · e-posta kutusu · gönder */
     html.pt body #ptMailBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, transparent); }
     html.pt body #ptMailBar .hsel { white-space: nowrap; }
@@ -128,29 +120,14 @@
     html.pt body #ptLockBar { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #E0A800; border-radius: 10px; background: #FFF6D6; color: #6B4E00; font-size: .92rem; line-height: 1.4; }
 
     html.pt body #recordsList.pt-basic .rec-row :is(.model-body, .kalip-info) { display: none !important; }
-    /* Sütun genişlikleri: fiyat izni yoksa Tutar (7), dosyalar görünmüyorsa İndirme Linki (9) sütunu hiç yer kaplamaz
+    /* Sütun genişlikleri: fiyat izni yoksa Tutar (7), dosyalar görünmüyorsa Dosyalar (9) sütunu hiç yer kaplamaz
        (html'de tanımlı: hem liste hem kardeşi olan başlık şeridi kullanır) */
-    html.pt { --c7: 200px; --c9: 300px; }
-    /* Dosyalar hücresi: birden fazla dosya düğmesi alt alta / yan yana sarılır */
-    /* Dosyalar hücresi: dosyalar alt alta, her satırda solda indirme düğmesi (ad sığmazsa "…"), sağda sabit genişlikte Önizle.
-       Önizlenemeyen dosyada ve harici linkte düğme tüm satırı kaplar: sütun içinde hepsi aynı hizada */
-    html.pt body #recordsList .rec-row .pt-cell.pt-dl { justify-content: stretch; padding: 8px 10px; }
-    html.pt body #recordsList .rec-row .pt-cell .pt-fl { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; padding: 0; }
-    html.pt body #recordsList .rec-row .pt-cell .pt-fi { display: flex; gap: 6px; width: 100%; min-width: 0; max-width: none; }
-    html.pt body #recordsList .rec-row .pt-cell .pt-fl .btn { height: 30px !important; min-height: 0 !important; margin: 0 !important; padding: 0 10px !important; font-size: .8rem; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; }
-    html.pt body #recordsList .rec-row .pt-cell .pt-fi > :first-child { flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
-    html.pt body #recordsList .rec-row .pt-cell .pt-fi > [data-v3] { flex: 0 0 auto; justify-content: center; }
-    html.pt body #recordsList .rec-row .pt-cell .pt-fl > .btn { width: 100%; justify-content: center; }
-    html.pt body #recordsList .rec-row .pt-cell .pt-fnm { flex: 1 1 auto; min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-    html.pt body #recordsList .rec-row .pt-cell .of-3d { flex: 0 0 auto; }
-    /* Mavi düğme üzerinde "Yeni" rozeti beyaz zeminli */
-    html.pt body #recordsList .rec-row .pt-cell .pt-dl-btn .pt-new { flex: 0 0 auto; background: #fff; color: #1565C0; }
-    html.pt body #recordsList .rec-row .pt-cell .pt-fonly { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
+    html.pt { --c7: 200px; --c9: 120px; }
     html.pt:has(#recordsList.pt-noprice) { --c7: 0px; }
     html.pt:has(#recordsList.pt-nofile) { --c9: 0px; }
     /* Sınırlı görünüm: müşteri kartı sağdan ve soldan eşit daralır (yalnız Model Kodu sütunu daralır, diğer sütunlar aynı);
        üst çubuk da kartla aynı genişlikte; ikisi de sayfada ortalı */
-    html.pt:has(#recordsList.pt-basic) { --pt-w: calc(650px + var(--c7) + var(--c9)); }
+    html.pt:has(#recordsList.pt-basic) { --pt-w: max(950px, calc(650px + var(--c7) + var(--c9))); }
     /* width:100% — auto olursa (flex sütununda, yanlarda margin:auto) kart içeriği kadar daralır: seçim yazısı kısalınca sayfa daralırdı */
     html.pt:has(#recordsList.pt-basic) body #activeCustBox { width: 100% !important; max-width: var(--pt-w) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
     html.pt:has(#recordsList.pt-basic) body #mainScreen .topbar { left: max(16px, calc((100% - var(--pt-w)) / 2)) !important; right: max(16px, calc((100% - var(--pt-w)) / 2)) !important; width: auto !important; max-width: none !important; box-sizing: border-box; border-radius: 0 0 12px 12px; }
@@ -160,7 +137,7 @@
     /* Hesap hareketleri: "Altın" etiketinin altındaki kur bilgisi gösterilmez */
     html.pt body #historyList .tag-wrap:has(.kind-tag.k-altin) > .tag-rate { display: none !important; }
 
-    /* "Kalan Altın Bakiyesi" kutusu "Kalan Bakiye" kutusuyla aynı renkte (kutunun tüm renkleri --c'den türetilir) */
+    /* "Altın Bakiyesi" kutusu "Kalan Bakiye" kutusuyla aynı renkte (kutunun tüm renkleri --c'den türetilir) */
     html.pt body .kasa-stats .kasa-stat.result:has(#activeCustGoldRemaining) { --c: #C0392B !important; }
 
     /* Model ismi sütunu: isim · etiket · (i) — etiketler ve (i) tüm satırlarda aynı hizada.
@@ -185,20 +162,6 @@
                     <span class="cust-email" id="activeCustEmail">@(string.IsNullOrWhiteSpace(c.Email) ? "E-posta: —" : "E-posta: " + c.Email)</span>
                 </div>
             </div>
-            @if (Model.Tab != "none")
-            {
-                <div class="phone-col">
-                    <form method="get" class="kind-row cust-kind-row">
-                        <input type="hidden" name="tab" id="kindTab" value="@Model.Tab">
-                        <label for="custBalKind">İşlem türü</label>
-                        <select id="custBalKind" name="kind" onchange="this.form.submit()">
-                            <option value="" selected="@(string.IsNullOrEmpty(Model.KindFilter))">Tümü</option>
-                            <option value="Altın" selected="@(Model.KindFilter == "Altın")">Altın</option>
-                            <option value="Kalıp" selected="@(Model.KindFilter == "Kalıp")">Kalıp</option>
-                        </select>
-                    </form>
-                </div>
-            }
         </div>
         @if (both || c.PortalStatement)
         {
@@ -240,7 +203,7 @@
                 <div class="kasa-stats cust-stats gold-stats">
                     <div class="kasa-stat"><span class="label">Toplam Altın</span><span class="amount" id="activeCustGoldTotal">@Fmt.Gr(t.GoldTotal)</span></div>
                     <div class="kasa-stat"><span class="label">Ödenen Altın</span><span class="amount" id="activeCustGoldPaid">@Fmt.Gr(t.GoldPaid)</span></div>
-                    <div class="kasa-stat result"><span class="label">Kalan Altın Bakiyesi</span><span class="amount" id="activeCustGoldRemaining">@Fmt.Gr(t.GoldRest)</span></div>
+                    <div class="kasa-stat result"><span class="label">Altın Bakiyesi</span><span class="amount" id="activeCustGoldRemaining">@Fmt.Gr(t.GoldRest)</span></div>
                 </div>
                 }
             </div>
@@ -348,47 +311,13 @@
                                                     {<div class="gold-calc" title="Altın gr × milyem = altın çıkış">@gc</div>}</div></div>
                                             }
                                             <div class="row-actions"></div>
-                                            @* Dosyalar: yüklenen dosyalar (indir / 3B önizle) ve varsa harici link.
-                                               Yönetici önizlemesinde (pv) düğmeler dosyayı yönetici ucundan açar, hareket kaydı yazılmaz. *@
+                                            @* Dosyalar: yönetici sayfasındaki dosya düğmesi (köşesinde sayı); basınca indirme / önizleme penceresi açılır *@
                                             @if (files)
                                             {
-                                            var rf = r.Files.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToList();
-                                            var ext = !string.IsNullOrEmpty(r.DownloadUrl);
-                                            <div class="pt-cell pt-dl">@if (rf.Count == 0 && !ext)
-                                                {<span class="mcode-none">—</span>}
-                                                else
-                                                {
-                                                    <div class="pt-fl">
-                                                        @foreach (var f in rf)
-                                                        {
-                                                            var tag = f.Is3D ? "<span class=\"of-3d\">3B</span>" : Ui.Ico("download").Value;
-                                                            var isNew = f.CustomerSeenAt == null;
-                                                            <span class="pt-fi">@if (canDl && locked)
-                                                                {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">@Ui.Ico("lock") <span class="pt-fnm">@f.FileName</span></button>}
-                                                                else if (canDl)
-                                                                {<a class="btn sm pt-get pt-dl-btn" href="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id }) : Url.Action("File", "Portal", new { id = f.Id }))" download title="@f.FileName · @MusteriTakip.Services.OrderFileService.FmtSize(f.Size) — indir">@Html.Raw(tag) <span class="pt-fnm">@f.FileName</span>@if (isNew)
-                                                                    {<span class="pt-new">Yeni</span>}</a>}
-                                                                else
-                                                                {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">@Ui.Ico("lock") @Html.Raw(f.Is3D ? "<span class=\"of-3d\">3B</span>" : "") <span class="pt-fnm">@f.FileName</span>@if (isNew)
-                                                                    {<span class="pt-new">Yeni</span>}</button>}@if (MusteriTakip.Services.OrderFileService.CanPreview(f.FileName))
-                                                                {if (canPrev)
-                                                                    {<button type="button" class="btn secondary sm" data-v3="@(pv != null ? Url.Action("FileGet", "Orders", new { fileId = f.Id, inline = true }) : Url.Action("FilePreview", "Portal", new { id = f.Id }))" data-name="@f.FileName" data-title="@MusteriTakip.Services.OrderFileService.PreviewTitle(r, basic)" title="Tarayıcıda 3B önizle">@Ui.Ico("eye") Önizle</button>}
-                                                                    else
-                                                                    {<button type="button" class="btn secondary sm" disabled title="3B önizleme izni kapalı">@Ui.Ico("lock") Önizle</button>}}</span>
-                                                        }
-                                                        @if (ext)
-                                                        {
-                                                            if (canDl && locked)
-                                                            {<button type="button" class="btn sm" disabled title="Bakiye limitine ulaşıldı: indirme kapalı">@Ui.Ico("lock") Harici link</button>}
-                                                            else if (canDl && pv != null)
-                                                            {<a class="btn sm" href="@(Uri.TryCreate(r.DownloadUrl, UriKind.Absolute, out var du) && (du.Scheme == Uri.UriSchemeHttp || du.Scheme == Uri.UriSchemeHttps) ? du.ToString() : "#")" target="_blank" rel="noopener noreferrer" title="Önizleme: link açılır, müşterinin hareketlerine kaydedilmez">@Ui.Ico("link") Harici link</a>}
-                                                            else if (canDl)
-                                                            {<a class="btn sm" asp-controller="Portal" asp-action="Download" asp-route-id="@r.Id" target="_blank" rel="noopener noreferrer" title="Harici indirme linkini aç">@Ui.Ico("link") Harici link</a>}
-                                                            else
-                                                            {<button type="button" class="btn sm" disabled title="Dosya indirme izni kapalı">@Ui.Ico("lock") Harici link</button>}
-                                                        }
-                                                    </div>
-                                                }</div>
+                                                <div class="pt-cell pt-dl"><div class="row-actions">@if (r.Files.Count == 0 && string.IsNullOrEmpty(r.DownloadUrl))
+                                                    {<span class="mcode-none">—</span>}
+                                                    else
+                                                    {<partial name="_PortalFiles" model="r" view-data='new ViewDataDictionary(ViewData) { ["PfCustomer"] = c, ["PfLocked"] = locked }' />}</div></div>
                                             }
                                         </div>
                                     </div>
@@ -403,7 +332,7 @@
                                 @if (records.Count == 0)
                                 {
                                     <div class="es-t">Henüz sipariş yok</div>
-                                    <div class="es-s">@(Model.KindFilter != null ? "Seçilen işlem türünde sipariş kaydı bulunmuyor." : "Siparişleriniz kaydedildikçe burada listelenir.")</div>
+                                    <div class="es-s">Siparişleriniz kaydedildikçe burada listelenir.</div>
                                 }
                                 else
                                 {
@@ -431,6 +360,8 @@
     </div>
 </div>
 
+<partial name="_PortalFilesModal" />
+
 @section Scripts {
     <script>
         (function () {
@@ -443,7 +374,6 @@
                 $('cariSubView').classList.toggle('active', tab === 'cari');
                 $('activeCustBox').classList.toggle('in-cari', tab === 'cari');
                 if ($('ptBackBtn')) $('ptBackBtn').style.display = tab === 'cari' ? '' : 'none';
-                if ($('kindTab')) $('kindTab').value = tab === 'cari' ? 'cari' : 'records';
                 var u = new URL(location.href); if (tab === 'cari') u.searchParams.set('tab', 'cari'); else u.searchParams.delete('tab');
                 if (push) history.pushState({ ptCari: true }, '', u); else if (push !== null) history.replaceState(null, '', u);
                 window.scrollTo(0, 0);

@@ -159,33 +159,31 @@ public class PortalController : Controller
         return RedirectToAction("Login", "Account");
     }
 
-    // GET /Portal?tab=records|cari&kind=Altın
+    // GET /Portal?tab=records|cari
     // Görünüm yöneticinin müşteri sayfasıyla (Customers/Details) aynıdır; yalnız okunur.
-    public async Task<IActionResult> Index(string? tab, string? kind, string? year)
+    public async Task<IActionResult> Index(string? tab, string? year)
     {
         var full = await CurrentAsync();
         if (full == null) return await Kick();
         // Yıl sonu devri yapıldıysa müşteri de seçilen dönemi (varsayılan: açık dönem) ve devir satırlarını görür
         var per = await _period.ResolveAsync(year);
         var st = await _settings.GetAsync();
-        var vm = BuildVm(full, per, st.ShopName, tab, kind);
+        var vm = BuildVm(full, per, st.ShopName, tab);
         await LogViewAsync(vm.Customer, vm.Tab, vm.Tab switch { "records" => "Sipariş geçmişini görüntüledi", "cari" => "Ödemelerini görüntüledi", _ => "Hesabını görüntüledi" });
         return View(vm);
     }
 
     /// <summary>Müşterinin sayfasının içeriği. Yöneticinin önizlemesi (Access/Preview) de aynı içeriği kullanır:
     /// önizlemede müşterinin gördüğünden farklı bir şey görünmesin.</summary>
-    public static PortalVm BuildVm(Customer full, PeriodSel per, string? shopName, string? tab, string? kind)
+    public static PortalVm BuildVm(Customer full, PeriodSel per, string? shopName, string? tab)
     {
         var c = LedgerService.PeriodView(full, per);
         var t = tab == "cari" && c.PortalMovements ? "cari" : (c.PortalOrders ? "records" : (c.PortalMovements ? "cari" : "none"));
-        IslemTuru? k = kind switch { "Altın" => IslemTuru.Altin, "Kalıp" => IslemTuru.Kalip, _ => null };
         return new PortalVm
         {
             Customer = c,
             ShopName = string.IsNullOrWhiteSpace(shopName) ? "Müşteri Takip" : shopName!,
-            Totals = LedgerService.CustomerTotals(c, k),
-            KindFilter = k == null ? null : kind,
+            Totals = LedgerService.CustomerTotals(c),
             Tab = t,
             DownloadLocked = LedgerService.DownloadLocked(full),
             Period = per,
@@ -193,7 +191,7 @@ public class PortalController : Controller
                 ? c.Records.Where(r => !r.IsDebt).OrderByDescending(r => r.Date).ThenByDescending(r => r.CreatedAt).ToList()
                 : new(),
             History = c.PortalMovements
-                ? LedgerService.Movements(new[] { c }, null).Where(m => k == null || m.Kind == k || m.Kind == null).ToList()
+                ? LedgerService.Movements(new[] { c }, null).ToList()
                 : new()
         };
     }

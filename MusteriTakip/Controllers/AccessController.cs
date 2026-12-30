@@ -36,8 +36,8 @@ public class AccessController : Controller
     // Yönetici, müşterinin portalda gördüğü sayfayı aynen (aynı görünüm ve yetkilerle) görür.
     // Salt okunur: hareket kaydı yazılmaz, e-posta gönderilmez, müşterinin oturumu açılmaz.
 
-    // GET /Access/Preview/5?tab=cari&kind=Altın&year=2025
-    public async Task<IActionResult> Preview(int id, string? tab, string? kind, string? year)
+    // GET /Access/Preview/5?tab=cari&year=2025
+    public async Task<IActionResult> Preview(int id, string? tab, string? year)
     {
         var c = await _ledger.LoadCustomerAsync(id);
         if (c == null) return NotFound();
@@ -48,7 +48,7 @@ public class AccessController : Controller
         ViewData["PreviewOff"] = !c.PortalEnabled || string.IsNullOrEmpty(c.PasswordHash);
         // Telefonda müşterinin mobil sayfası önizlenir (tam yol görünüm arama kuralından geçmediği için burada seçilir)
         var engine = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Mvc.ViewEngines.ICompositeViewEngine>();
-        return View(MobileView.Pick(HttpContext, engine, "~/Views/Portal/Index.cshtml"), PortalController.BuildVm(c, per, st.ShopName, tab, kind));
+        return View(MobileView.Pick(HttpContext, engine, "~/Views/Portal/Index.cshtml"), PortalController.BuildVm(c, per, st.ShopName, tab));
     }
 
     // GET /Access/PreviewStatement/5?from=..&to=..&print=true

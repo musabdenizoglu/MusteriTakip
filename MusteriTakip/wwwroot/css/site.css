@@ -4587,6 +4587,19 @@ html[data-theme="dark"] .of-st.bad{color:#FF9A93;}
 .pt-new{background:var(--teal); color:#fff; border-radius:999px; font-size:.66rem; font-weight:700; padding:1px 7px;}
 .pt-fonly{display:inline-flex; align-items:center; gap:6px; font-size:.82rem; color:var(--ink-soft);}
 
+/* Portal: sipariş dosyaları penceresi (_PortalFilesModal) — her satırda solda indirme düğmesi, sağda 3B önizleme */
+.confirm-card.ptf-card{max-width:520px; width:96vw; box-sizing:border-box; max-height:calc(100vh - 40px); overflow:auto; text-align:left;}
+.ptf-card .pay-head{margin-bottom:14px;}
+.ptf-list{display:flex; flex-direction:column; gap:8px;}
+.ptf-row{display:flex; gap:8px; min-width:0;}
+.ptf-row .btn{display:inline-flex !important; align-items:center; gap:8px; min-height:44px !important; margin:0 !important; padding:0 12px !important; box-sizing:border-box; font-size:.9rem; white-space:nowrap; text-decoration:none;}
+.ptf-row .ptf-dl{flex:1 1 auto; min-width:0; justify-content:flex-start; background:#1565C0 !important; border-color:#1565C0 !important; color:#fff !important;}
+.ptf-row .ptf-dl:not([disabled]):hover{background:#0D4F9E !important; border-color:#0D4F9E !important;}
+.ptf-row .ptf-pv{flex:none;}
+.ptf-row .btn[disabled]{opacity:.5; cursor:not-allowed;}
+.ptf-nm{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:left;}
+.ptf-row .pt-new{flex:none; background:#fff; color:#1565C0;}
+
 /* Siparişe özel link sayfası (Views/Share/Index.cshtml) */
 .sh-main{max-width:820px; margin:0 auto; padding:8px 0 40px;}
 .sh-title{font-size:1.5rem; margin:6px 0 14px;}

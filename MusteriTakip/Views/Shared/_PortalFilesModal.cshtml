@@ -1,0 +1,31 @@
+@* Müşteri girişi: sipariş dosyaları penceresi. Satırdaki dosya düğmesi (_PortalFiles) kendi <template> içeriğini burada açar.
+   Masaüstü ve telefon sayfası ortak kullanır; "Önizle" düğmelerini viewer3d.js (data-v3) çalıştırır. *@
+<div class="confirm-modal" id="ptFilesModal"><div class="confirm-card ptf-card" role="dialog" aria-modal="true" aria-labelledby="ptFilesTitle">
+    <div class="pay-head"><h2 id="ptFilesTitle">Dosyalar</h2><button type="button" class="x-close" id="ptFilesX" aria-label="Kapat">✕</button></div>
+    <div class="ptf-list" id="ptFilesList"></div>
+</div></div>
+<script>
+    (function () {
+        var m = document.getElementById('ptFilesModal'), list = document.getElementById('ptFilesList'), x = document.getElementById('ptFilesX'), from = null;
+        function close() {
+            if (!m.classList.contains('open')) return;
+            m.classList.remove('open');
+            if (from) from.focus({ preventScroll: true });
+            from = null;
+        }
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-pt-files]'); if (!b) return;
+            from = b;
+            document.getElementById('ptFilesTitle').textContent = b.dataset.head ? 'Dosyalar · ' + b.dataset.head : 'Dosyalar';
+            list.replaceChildren(b.nextElementSibling.content.cloneNode(true));
+            m.classList.add('open');
+            x.focus({ preventScroll: true });
+        });
+        x.addEventListener('click', close);
+        m.addEventListener('click', function (e) { if (e.target === m) close(); });
+        // 3B önizleme üstte açıkken Esc yalnız önizlemeyi kapatır
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.v3-ov')) close();
+        });
+    })();
+</script>

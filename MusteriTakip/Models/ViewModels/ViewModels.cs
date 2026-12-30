@@ -134,8 +134,6 @@ public class PortalVm
     public List<OrderRecord> Records { get; set; } = new();
     /// <summary>Hesap hareketleri (yönetici müşteri sayfasındaki listeyle aynı).</summary>
     public List<Movement> History { get; set; } = new();
-    /// <summary>İşlem türü süzgeci: null / "Altın" / "Kalıp".</summary>
-    public string? KindFilter { get; set; }
     public string Tab { get; set; } = "records";
     /// <summary>Bakiye limitine ulaşıldı: sayfa görünür, dosya indirme ve link gönderme kapalı.</summary>
     public bool DownloadLocked { get; set; }
