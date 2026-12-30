@@ -134,6 +134,11 @@ html.mb body .mb-card .note-info { flex: none; position: static !important; marg
 html.mb body .mb-card .note-info::after { content: ""; position: absolute; inset: -9px; }
 html.mb body .mb-card .note-info { position: relative !important; }
 
+/* Kasadaki sipariş ve borç kartı: model adı (vurgulu) + not; altında etiket + altın hesabı */
+html.mb body .mb-card :is(.mb-ko, .mb-kt):not(:has(*)) { display: none; }
+html.mb body .mb-card .mb-ko .mb-model { flex: 0 1 auto; min-width: 0; font-size: .92rem; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.mb body .mb-card .mb-kt .mb-amt-sub { margin-left: 0; }
+
 /* Ana sayfa listesi: sütunlar bütün kartlarda ortak (resim | ad | etiketler | tutar); etiketler en uzun ada göre aynı hizada başlar */
 html.mb body #mbHomeList { display: grid; grid-template-columns: max-content minmax(0, max-content) max-content 1fr; gap: 8px; }
 html.mb body #mbHomeList > .mb-card { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 8px; }

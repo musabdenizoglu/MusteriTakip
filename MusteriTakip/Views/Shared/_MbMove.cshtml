@@ -88,6 +88,8 @@
     }
     // Müşteri sayfası (yönetici): etiket model kodunun üstünde, tarih(ler) kodun sağında. Kasa ve müşteri girişinde eski düzen
     var stack = !kasa && !ro;
+    // Kasadaki sipariş ve borç: başlığın altında model adı + not (i), sonra etiket + altın hesabı, en altta model kodu + tarih(ler)
+    var kasaOrder = kasa && r != null;
 }
 <div class="mb-card mb-move mv-@type" data-rec="@key" data-s="@search" data-d="@m.Date.ToString("yyyy-MM-dd")" data-href="@(kasa ? rowHref : null)">
     <div class="mb-body">
@@ -117,6 +119,23 @@
                     </div>
                     @{ DatePart(); }
                 </div>
+            </div>
+        }
+        else if (kasaOrder)
+        {
+            <div class="mb-l2 mb-ko">
+                @if (!string.IsNullOrWhiteSpace(r!.Model))
+                {<b class="mb-model">@r.Model</b>}
+                @if (!string.IsNullOrWhiteSpace(r.Note) || !string.IsNullOrWhiteSpace(r.EditNote))
+                {<button type="button" class="note-info" data-note="@r.Note" data-note2="@r.EditNote" aria-label="Notu göster" title="Not">i</button>}
+            </div>
+            <div class="mb-tags mb-kt">
+                @{ KindPart(); SubPart(); }
+            </div>
+            <div class="mb-tags">
+                @if (code != "")
+                {<span class="mcode">@code</span>}
+                @{ DatePart(); }
             </div>
         }
         else
