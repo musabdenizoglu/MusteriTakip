@@ -286,6 +286,38 @@ html.mb body #mbRecList .mb-act{width:38px !important; height:38px !important;}
 html.mb body #mbRecList .mb-act:is(.edit, .del)::before{width:19px; height:19px;}
 /* Sipariş ve hesap hareketi kartı: düzenlenen kayıtta iki tarih alt alta */
 html.mb body :is(#mbRecList, #mbHistList) .mb-date .ed{display:block; margin-top:2px;}
+/* Sipariş kartı: sol sütunda foto, altında etiket, en altta model kodu (hepsi foto genişliğinde ortalı; uzun kod alt satıra iner) */
+html.mb body #mbRecList .mb-side{flex:none; display:flex; flex-direction:column; gap:6px; width:72px;}
+html.mb body #mbRecList .mb-side .mb-thumb{width:72px !important; height:72px !important; box-sizing:border-box;}
+html.mb body #mbRecList .mb-side .mb-tags{flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:4px;}
+html.mb body #mbRecList .mb-side .mb-tags > *{box-sizing:border-box; max-width:100%; padding-inline:3px !important; font-size:.7rem !important; letter-spacing:0; line-height:1.4; text-align:center; white-space:normal !important; overflow-wrap:anywhere;}
+/* Altın hesabı tarihin yanına sığmazsa alt satıra iner (düğmelerin altına taşmasın) */
+html.mb body #mbRecList .mb-side + .mb-body .mb-l2{flex-wrap:wrap; row-gap:4px;}
+/* Tarih, etiket ve kodun yanında: ilk tarih etiketin, ikinci tarih (✎) kodun hizasında; altın hesabı fiyatın altında.
+   İlk iki satır = foto (72px) + boşluk (6px). Etiketi ve kodu olmayan kartta tarih başlığın altında kalır */
+html.mb body #mbRecList .mb-side:not(:has(.mb-tags:empty)) + .mb-body{display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:28px 50px auto; gap:0;}
+html.mb body #mbRecList .mb-side:not(:has(.mb-tags:empty)) + .mb-body .mb-l2{display:contents;}
+html.mb body #mbRecList .mb-side:not(:has(.mb-tags:empty)) + .mb-body .mb-amt-sub{grid-area:2 / 1; justify-self:end; align-self:start;}
+html.mb body #mbRecList .mb-side:not(:has(.mb-tags:empty)) + .mb-body .mb-date{grid-area:3 / 1; line-height:21px;}
+html.mb body #mbRecList .mb-side:not(:has(.mb-tags:empty)) + .mb-body .mb-date .ed{margin-top:4px; line-height:20px;}
+/* Değiştirilme tarihi yoksa tek tarih model kodunun hizasına iner (üstteki her etiket 25px) */
+html.mb body #mbRecList .mb-side:has(.kind-tag + .mcode) + .mb-body .mb-date:not(:has(.ed)){margin-top:25px;}
+html.mb body #mbRecList .mb-side:has(.kind-tag + .kind-tag + .mcode) + .mb-body .mb-date:not(:has(.ed)){margin-top:50px;}
+/* Müşteri hesap hareketi kartı: solda etiket, altında model kodu; tarih(ler) kodun sağında yan yana, tutar ayrıntısı üst satırda sağda */
+html.mb body #mbHistList .mb-mv{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:end; column-gap:10px;}
+html.mb body #mbHistList .mb-mv .mb-tags{flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:4px; min-width:72px;}
+html.mb body #mbHistList .mb-mv .mb-tags > *{box-sizing:border-box; padding-inline:6px !important; font-size:.7rem !important; letter-spacing:0; line-height:1.4; text-align:center; white-space:nowrap;}
+html.mb body #mbHistList .mb-mvr{display:flex; flex-direction:column; gap:4px; min-width:0;}
+html.mb body #mbHistList .mb-mvs{display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; min-width:0;}
+html.mb body #mbHistList .mb-mvs .mb-mvg{margin-left:auto;}
+html.mb body #mbHistList .mb-mvr .mb-date{display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; line-height:20px;}
+html.mb body #mbHistList .mb-mvr .mb-date .ed{display:inline; margin-top:0;}
+/* Kod ve tarihler kartın altına yaslanır: model kodunun altı çöp kutusu düğmesinin alt kenarıyla aynı hizada */
+html.mb body #mbHistList .mb-body:has(> .mb-mv){align-self:stretch;}
+html.mb body #mbHistList .mb-body > .mb-mv{flex:1 1 auto; margin-bottom:-4px;}
+/* Etiket (ve yanındaki tutar ayrıntısı) başlık ile model kodu arasında dikey ortada */
+html.mb body #mbHistList .mb-mv > :is(.mb-tags, .mb-mvr){align-self:stretch; justify-content:flex-end;}
+html.mb body #mbHistList .mb-mv .mb-tags > .kind-tag:has(+ .mcode), html.mb body #mbHistList .mb-mvr > .mb-mvs{margin-block:auto !important;}
 /* Dosya kartı: parmakla rahat basılacak düğmeler */
 html.mb body .of-modal :is(.of-acts, .of-shrow, .of-shfoot) .btn{height:44px !important; justify-content:center;}
 html.mb body .of-modal .of-acts .btn{flex:1 1 0;}

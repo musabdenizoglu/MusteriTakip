@@ -80,10 +80,17 @@
                 var kind = Fmt.KindText(r.Kind);
                 var s = (r.Model + " " + r.Code + " " + kind + " " + Fmt.Date(r.Date) + " " + r.Date.ToString("yyyy-MM-dd") + " " + Fmt.EditSearch(r.EditedAt)).ToLower(Fmt.Tr);
                 <div class="mb-card mb-rec" id="rec-@r.Id" data-rec="price:@r.Id" data-s="@s" data-d="@r.Date.ToString("yyyy-MM-dd")">
-                    <div class="mb-thumb thumb@(r.ImagePath != null ? " clickable" : "")" data-note="@r.Note" data-note2="@r.EditNote">@if (r.ImagePath != null)
-                        {<img src="@r.ImagePath" alt="" loading="lazy" data-zoom data-caption="@(r.Code + " · " + r.Model)">}
-                        else
-                        {@Html.Raw(Ui.PhRing)}</div>
+                    @* Sol sütun: foto, altında etiket, en altta model kodu *@
+                    <div class="mb-side">
+                        <div class="mb-thumb thumb@(r.ImagePath != null ? " clickable" : "")" data-note="@r.Note" data-note2="@r.EditNote">@if (r.ImagePath != null)
+                            {<img src="@r.ImagePath" alt="" loading="lazy" data-zoom data-caption="@(r.Code + " · " + r.Model)">}
+                            else
+                            {@Html.Raw(Ui.PhRing)}</div>
+                        <div class="mb-tags">@if (kind != "")
+                            {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}@if (r.IsDebt)
+                            {<span class="kind-tag k-debt">Borç</span>}@if (!string.IsNullOrEmpty(r.Code))
+                            {<span class="mcode">@r.Code</span>}</div>
+                    </div>
                     <div class="mb-body">
                         <div class="mb-l1"><b class="mb-title">@(string.IsNullOrEmpty(r.Model) ? "—" : r.Model)</b>@if (!string.IsNullOrWhiteSpace(r.Note) || !string.IsNullOrWhiteSpace(r.EditNote))
                             {<button type="button" class="note-info" data-note="@r.Note" data-note2="@r.EditNote" aria-label="Notu göster" title="Not">i</button>}<span class="mb-amt">@Fmt.Usd(r.Price)</span></div>
@@ -97,10 +104,6 @@
                             @if (gc != null)
                             {<span class="mb-amt-sub" title="Altın gr × milyem = altın çıkış">@gc</span>}
                         </div>
-                        <div class="mb-tags">@if (!string.IsNullOrEmpty(r.Code))
-                            {<span class="mcode">@r.Code</span>}@if (kind != "")
-                            {<span class="kind-tag@(r.Kind == IslemTuru.Kalip ? " k-kalip" : (r.Kind == IslemTuru.Altin ? " k-altin" : ""))">@kind</span>}@if (r.IsDebt)
-                            {<span class="kind-tag k-debt">Borç</span>}</div>
                     </div>
                     <div class="mb-acts">
                         <button type="button" class="mb-act edit" data-modal data-href="@(r.IsDebt ? Url.Action("EditDebt", "Orders", new { id = r.Id }) : Url.Action("Edit", "Orders", new { id = r.Id }))" title="Düzenle" aria-label="Düzenle">✎</button>

@@ -56,6 +56,39 @@
     </div>
     return;
 }
+@{
+    // Kartın iki düzende de kullanılan parçaları
+    void DatePart()
+    {
+        <span class="mb-date">@if (m.EditedAt is { } ed)
+            {<span title="Değiştirilme tarihi">@ed.ToLocalTime().ToString("dd.MM.yyyy")</span> <small class="ed" title="Önceki tarih">✎ @Fmt.Date(m.Date)</small>}
+            else
+            {@Fmt.Date(m.Date)}</span>
+    }
+    void KindPart()
+    {
+        if (type == "expense")
+        {<span class="kind-tag k-gider">Gider</span>}
+        else if (kindTxt != "")
+        {<span class="kind-tag@(kindCls)">@(hurda ? "Hurda" : kindTxt)</span>}
+        else if (p != null && p.PayType != OdemeTuru.Gram)
+        {<span class="kind-tag k-nakit">@(p.PayType == OdemeTuru.Tl ? "Nakit-₺" : p.PayType == OdemeTuru.Eur ? "Nakit-€" : p.PayType == OdemeTuru.Usd ? "Nakit-$" : "Nakit")</span>}
+    }
+    void RatePart()
+    {
+        if (rate != null && !(p != null && p.PayType == OdemeTuru.Usd && kindTxt == ""))
+        {<small class="mb-rate">kur @Ui.Rate(rate.Value)</small>}
+    }
+    void SubPart()
+    {
+        if (!m.MissingRate && amtSub != null)
+        {<span class="mb-amt-sub">@amtSub</span>}
+        else if (!m.MissingRate && goldLine != null)
+        {<span class="mb-amt-sub">@goldLine</span>}
+    }
+    // Müşteri sayfası (yönetici): etiket model kodunun üstünde, tarih(ler) kodun sağında. Kasa ve müşteri girişinde eski düzen
+    var stack = !kasa && !ro;
+}
 <div class="mb-card mb-move mv-@type" data-rec="@key" data-s="@search" data-d="@m.Date.ToString("yyyy-MM-dd")" data-href="@(kasa ? rowHref : null)">
     <div class="mb-body">
         <div class="mb-l1">
@@ -66,32 +99,41 @@
                 else
                 {<span class="@(isGrPay ? "amt-gr" : null)">@sign@amtMain</span>}</span>
         </div>
-        <div class="mb-l2">
-            <span class="mb-date">@if (m.EditedAt is { } ed)
-                {<span title="Değiştirilme tarihi">@ed.ToLocalTime().ToString("dd.MM.yyyy")</span> <small class="ed" title="Önceki tarih">✎ @Fmt.Date(m.Date)</small>}
-                else
-                {@Fmt.Date(m.Date)}</span>
-            @if (!m.MissingRate && amtSub != null)
-            {<span class="mb-amt-sub">@amtSub</span>}
-            else if (!m.MissingRate && goldLine != null)
-            {<span class="mb-amt-sub">@goldLine</span>}
-        </div>
-        @if (!string.IsNullOrWhiteSpace(desc))
-        {<div class="mb-desc">@desc</div>}
-        <div class="mb-tags">
-            @if (code != "")
-            {<span class="mcode">@code</span>}
-            @if (type == "expense")
-            {<span class="kind-tag k-gider">Gider</span>}
-            else if (kindTxt != "")
-            {<span class="kind-tag@(kindCls)">@(hurda ? "Hurda" : kindTxt)</span>}
-            else if (p != null && p.PayType != OdemeTuru.Gram)
-            {<span class="kind-tag k-nakit">@(p.PayType == OdemeTuru.Tl ? "Nakit-₺" : p.PayType == OdemeTuru.Eur ? "Nakit-€" : p.PayType == OdemeTuru.Usd ? "Nakit-$" : "Nakit")</span>}
-            @if (rate != null && !(p != null && p.PayType == OdemeTuru.Usd && kindTxt == ""))
-            {<small class="mb-rate">kur @Ui.Rate(rate.Value)</small>}
-            @if (!m.MissingRate && amtSub != null && goldLine != null)
-            {<small class="mb-rate">@goldLine</small>}
-        </div>
+        @if (stack)
+        {
+            @if (!string.IsNullOrWhiteSpace(desc))
+            {<div class="mb-desc">@desc</div>}
+            <div class="mb-mv">
+                <div class="mb-tags">
+                    @{ KindPart(); }
+                    @if (code != "")
+                    {<span class="mcode">@code</span>}
+                </div>
+                <div class="mb-mvr">
+                    <div class="mb-mvs">
+                        @{ RatePart(); SubPart(); }
+                        @if (!m.MissingRate && amtSub != null && goldLine != null)
+                        {<small class="mb-rate mb-mvg">@goldLine</small>}
+                    </div>
+                    @{ DatePart(); }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="mb-l2">
+                @{ DatePart(); SubPart(); }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(desc))
+            {<div class="mb-desc">@desc</div>}
+            <div class="mb-tags">
+                @if (code != "")
+                {<span class="mcode">@code</span>}
+                @{ KindPart(); RatePart(); }
+                @if (!m.MissingRate && amtSub != null && goldLine != null)
+                {<small class="mb-rate">@goldLine</small>}
+            </div>
+        }
     </div>
     @if (!ro)
     {
