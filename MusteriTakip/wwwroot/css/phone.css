@@ -103,9 +103,6 @@ html.tel.kb body :is(.mb-tabbar, .m-tabbar, #ptPreviewBar){visibility:hidden;}
 /* Kart içindeki uzun altın hesabı ekrandan taşıyordu: sığmazsa alt satıra iner */
 html.tel.mb body .mb-card .mb-tags .mb-amt-sub, html.tel.mb body .mb-card .mb-amt-sub{white-space:normal; min-width:0; text-align:right; overflow-wrap:anywhere;}
 
-/* Kullanıcı menüsündeki bağlantı düğmelerle aynı görünür */
-html.tel .fm-umenu a.um-link{display:flex; align-items:center; min-height:44px; padding:0 10px; color:var(--ink); font-size:.88rem; text-decoration:none;}
-
 /* ---------- Ana ekrana ekle (Admin Paneli) ---------- */
 .sa-only{display:none !important;}
 html.standalone .sa-only{display:inline-flex !important; margin:0 0 12px !important;}
