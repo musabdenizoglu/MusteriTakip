@@ -29,8 +29,12 @@ public class BackupService
     private readonly IPasswordHasher<AppUser> _hasher = new PasswordHasher<AppUser>();
 
     private readonly OrderFileService _files;
+    private readonly OrderPhotoService _photos;
+    /// <summary>Tümüyle geri yüklemede klasörde kalan orijinal fotoğraflar kopyalanmadan yeni kayıtlara bağlanır.</summary>
+    private bool _relinkOriginals;
+    private readonly HashSet<string> _linkedOriginals = new(StringComparer.OrdinalIgnoreCase);
 
-    public BackupService(AppDbContext db, ImageService img, OrderFileService files) { _db = db; _img = img; _files = files; }
+    public BackupService(AppDbContext db, ImageService img, OrderFileService files, OrderPhotoService photos) { _db = db; _img = img; _files = files; _photos = photos; }
 
     /// <summary>İçe aktarmada okunan sipariş dosyaları: sipariş kaydedilip yeni kimliği belli olunca
     /// (RestoreFilesAsync) dosyalar eski sipariş klasöründen yenisine kopyalanır ve kayıtları eklenir.
@@ -38,6 +42,16 @@ public class BackupService
     private readonly List<(OrderRecord rec, int srcRid, List<OrderFile> files)> _pendingFiles = new();
 
     private readonly HashSet<string> _pendingTokens = new();
+
+    /// <summary>Yedekteki filigranlı fotoğrafı müşteri klasörüne yazar; orijinali klasörde duruyorsa siparişe bağlar.</summary>
+    private async Task SavePhotoAsync(OrderRecord rec, Customer cust, string image, string? original)
+    {
+        if (!_photos.OriginalExists(original)) { await _photos.SaveAsync(rec, cust, image); return; }
+        if (_relinkOriginals && _linkedOriginals.Add(original!)) { await _photos.SaveAsync(rec, cust, image, linkOriginal: original); return; }
+        // Orijinal programdaki başka bir kayda ait: paylaşılmaz, kopyalanır
+        await using var s = _photos.OpenOriginal(original);
+        await _photos.SaveAsync(rec, cust, image, s, original);
+    }
 
     private async Task RestoreFilesAsync()
     {
@@ -71,7 +85,7 @@ public class BackupService
         if (replaceAll)
         {
             var oldPaths = await _db.Customers.IgnoreQueryFilters().Select(c => c.ImagePath).ToListAsync();
-            oldPaths.AddRange(await _db.OrderRecords.IgnoreQueryFilters().Select(r => r.ImagePath).ToListAsync());
+            var oldPhotos = await _db.OrderRecords.IgnoreQueryFilters().Where(r => r.ImagePath != null).Select(r => new PhotoRef(r.ImagePath, r.PhotoFile, r.PhotoOriginal)).ToListAsync();
             _db.OrderExpenses.RemoveRange(await _db.OrderExpenses.ToListAsync());
             _db.OrderRecords.RemoveRange(await _db.OrderRecords.IgnoreQueryFilters().ToListAsync());
             _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().ToListAsync());
@@ -79,6 +93,9 @@ public class BackupService
             _db.Expenses.RemoveRange(await _db.Expenses.IgnoreQueryFilters().ToListAsync());
             await _db.SaveChangesAsync();
             foreach (var p in oldPaths) _img.Delete(p);
+            // Orijinal fotoğraflar yedekte yoktur: silinmez, aşağıda yedekteki siparişlere yeniden bağlanır
+            foreach (var p in oldPhotos) _photos.Delete(p, keepOriginal: true);
+            _relinkOriginals = true;
         }
 
         // ---- Yıl sonu raporları: tümüyle geri yüklemede yedektekiler gelir (eski yedekte yoksa rapor kayıtlardan hesaplanır) ----
@@ -183,7 +200,7 @@ public class BackupService
             {
                 foreach (var r in recs.EnumerateArray())
                 {
-                    var rec = await ParseRecordAsync(r);
+                    var rec = await ParseRecordAsync(r, cust);
                     if (rec.ImagePath != null) res.Images++;
                     cust.Records.Add(rec);
                     res.Records++;
@@ -224,10 +241,11 @@ public class BackupService
         }
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
+        foreach (var id in _db.Customers.Local.Select(c => c.Id).ToList()) await _photos.SyncCustomerAsync(id);
         return res;
     }
 
-    async Task<OrderRecord> ParseRecordAsync(JsonElement r)
+    async Task<OrderRecord> ParseRecordAsync(JsonElement r, Customer cust)
     {
         var rec = new OrderRecord
         {
@@ -271,7 +289,7 @@ public class BackupService
             foreach (var e in exs.EnumerateArray())
                 rec.Expenses.Add(new OrderExpense { Description = Cut(Str(e, "desc"), 160) ?? "", Amount = Dec(e, "amount") ?? 0m });
         var rimg = Str(r, "image");
-        if (!string.IsNullOrEmpty(rimg)) rec.ImagePath = await _img.SaveDataUrlAsync(rimg, "orders");
+        if (!string.IsNullOrEmpty(rimg)) await SavePhotoAsync(rec, cust, rimg, Str(r, "photoOriginal"));
         // Harici linkler; eski yedeklerde sipariş başına tek link vardır (downloadUrl)
         void AddLink(string? url, string? name, DateTime? at)
         {
@@ -477,7 +495,7 @@ public class BackupService
                 foreach (var r in recs.EnumerateArray())
                 {
                     if (Str(r, "id") is { } rid && !rk.Add(rid)) continue;
-                    c.Records.Add(await ParseRecordAsync(r)); nR++;
+                    c.Records.Add(await ParseRecordAsync(r, c)); nR++;
                 }
             CodeService.RaiseCounters(c, c.Records.Select(r => r.Code));   // geri gelen numaralar da tekrar verilmesin
             if (ac.TryGetProperty("payments", out var pays) && pays.ValueKind == JsonValueKind.Array)
@@ -606,7 +624,8 @@ public class BackupService
     async Task<Dictionary<string, object?>> RecordJsonAsync(OrderRecord r, bool includeImages) => new()
     {
         ["id"] = RecKey(r),
-        ["image"] = includeImages ? await _img.ReadAsDataUrlAsync(r.ImagePath) : null,
+        ["image"] = includeImages ? await _photos.ReadAsDataUrlAsync(r) : null,
+        ["photoOriginal"] = r.PhotoOriginal,   // yalnız yolu; dosya App_Data/SiparisFotograflari altındadır
         ["code"] = r.Code,
         ["model"] = r.Model,
         ["kind"] = r.Kind == null ? null : Fmt.KindText(r.Kind),

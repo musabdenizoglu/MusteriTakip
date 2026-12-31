@@ -15,12 +15,13 @@ public class CustomersController : Controller
     private readonly LedgerService _ledger;
     private readonly CodeService _codes;
     private readonly ImageService _img;
+    private readonly OrderPhotoService _photos;
     private readonly SettingsService _settings;
     private readonly PeriodService _period;
 
-    public CustomersController(AppDbContext db, LedgerService ledger, CodeService codes, ImageService img, SettingsService settings, PeriodService period)
+    public CustomersController(AppDbContext db, LedgerService ledger, CodeService codes, ImageService img, SettingsService settings, PeriodService period, OrderPhotoService photos)
     {
-        _db = db; _ledger = ledger; _codes = codes; _img = img; _settings = settings; _period = period;
+        _db = db; _ledger = ledger; _codes = codes; _img = img; _settings = settings; _period = period; _photos = photos;
     }
 
     // GET /Customers
@@ -151,6 +152,7 @@ public class CustomersController : Controller
             c.ImagePath = vm.RemoveImage ? null : await _img.SaveDataUrlAsync(vm.ImageData, "customers");
         }
         await _db.SaveChangesAsync();
+        await _photos.SyncCustomerAsync(id);   // fotoğraf klasörünün adı müşterinin kodu ve adıdır
         TempData["Ok"] = "Müşteri bilgileri güncellendi.";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -337,6 +339,7 @@ public class CustomersController : Controller
         if (dst.ImagePath == null && src.ImagePath != null) { dst.ImagePath = src.ImagePath; src.ImagePath = null; }
         src.DeletedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+        await _photos.SyncCustomerAsync(dst.Id);   // taşınan siparişlerin fotoğrafları da hedefin klasörüne geçer
         TempData["Ok"] = $"“{src.Name}” kayıtları “{dst.Name}” müşterisine taşındı.";
         return Json(new { ok = true, url = Url.Action(nameof(Details), new { id = dst.Id }) });
     }

@@ -1222,7 +1222,7 @@ window.mtPerRange = function (p) {
                 var form = inp.closest('form');
                 var hidden = form.querySelector('[name="' + inp.dataset.imageInput + '"]');
                 var raw = await compressImage(await readFile(f), parseInt(inp.dataset.max, 10) || 1600, 0.9);
-                if (inp.hasAttribute('data-watermark')) { form.__rawImage = raw; hidden.value = ''; }
+                if (inp.hasAttribute('data-watermark')) { form.__rawImage = raw; form.__origFile = f; hidden.value = ''; }
                 else hidden.value = raw;
                 var thumb = form.querySelector('[data-thumb]');
                 if (thumb) {   // önizlemeyi değiştir; "resmi kaldır" (×) düğmesi yerinde kalsın
@@ -1332,7 +1332,7 @@ window.mtPerRange = function (p) {
                     var chk = null;
                     try {
                         if (of.__nextNo) await of.__nextNo;
-                        var fd = new FormData(of); fd.delete('ImageData'); fd.delete('StampedCode');
+                        var fd = new FormData(of); fd.delete('ImageData'); fd.delete('StampedCode'); fd.delete('OriginalPhoto');
                         var cr = await fetch(of.dataset.checkUrl, { method: 'POST', body: fd, credentials: 'same-origin' });
                         if (cr.ok && !cr.redirected) chk = await cr.json();
                     } catch (err) { }
@@ -1345,6 +1345,9 @@ window.mtPerRange = function (p) {
                     var data = chk.code ? await watermarkImage(of.__rawImage, chk.code, of.dataset.brand) : of.__rawImage;
                     of.querySelector('[name="ImageData"]').value = data;
                     of.querySelector('[name="StampedCode"]').value = chk.code || '';
+                    // Fotoğrafın orijinali de olduğu gibi gönderilir (müşteri klasöründe filigransız saklanır)
+                    var dt = new DataTransfer(); dt.items.add(of.__origFile);
+                    of.querySelector('[name="OriginalPhoto"]').files = dt.files;
                     of.__stamping = false;
                     of.__done = true;
                     of.submit();
@@ -1505,7 +1508,7 @@ window.mtPerRange = function (p) {
         e.preventDefault(); e.stopPropagation();
         var form = x.closest('form'), thumb = x.closest('.thumb');
         if (form) {
-            form.__rawImage = null;
+            form.__rawImage = form.__origFile = null;
             $$('[name="ImageData"]', form).forEach(function (h) { h.value = ''; });
             var rm = form.querySelector('[name="RemoveImage"]'); if (rm) rm.checked = true;
             $$('input[type=file]', form).forEach(function (i) { i.value = ''; });

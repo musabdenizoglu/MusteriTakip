@@ -86,5 +86,7 @@
                 <div class="rd-note">Hesaplandığı ayarlar@(r.SnapDate != null ? " (" + Fmt.Date(r.SnapDate) + ")" : ""): @string.Join(" · ", calc)</div>
             }
         </dl>
+        @if (!portal && r.PhotoOriginal != null)
+        {<a class="btn secondary sm" style="margin-top:12px;" href="@Url.Action("PhotoOriginal", "Orders", new { id = r.Id })" download="@System.IO.Path.GetFileName(r.PhotoOriginal)" title="Yüklenen fotoğrafın filigransız hâli (yalnız yönetici görür)">@Ui.Ico("download") Orijinal fotoğrafı indir</a>}
     </div>
 </div>

@@ -30,6 +30,7 @@ builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<CodeService>();
 builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<OrderFileService>();
+builder.Services.AddScoped<OrderPhotoService>();
 builder.Services.AddSingleton<LinkPreviewService>();
 builder.Services.AddHostedService<LinkNameWorker>();   // önceden kaydedilmiş Drive linklerinin dosya adları
 // E-postadaki dosya linklerinin imzası için anahtarlar App_Data altında kalıcı tutulur (yeniden başlatmada linkler bozulmasın)
@@ -230,6 +231,12 @@ IF COL_LENGTH('Settings', 'AltinFirePayi') IS NULL
 -- Altın kârı: siparişte işçilik payı (milyem)
 IF COL_LENGTH('OrderRecords', 'AltinIscilikMilyem') IS NULL
     ALTER TABLE OrderRecords ADD AltinIscilikMilyem decimal(18,0) NULL;
+-- Sipariş fotoğrafı: müşteri klasöründeki filigranlı kopya ve orijinal
+IF COL_LENGTH('OrderRecords', 'PhotoFile') IS NULL
+BEGIN
+    ALTER TABLE OrderRecords ADD PhotoFile nvarchar(260) NULL, PhotoOriginal nvarchar(260) NULL;
+    CREATE INDEX IX_OrderRecords_ImagePath ON OrderRecords(ImagePath);
+END
 -- Yıl Sonu Raporu: kapatılan yılın raporu, kapanış anındaki haliyle
 IF OBJECT_ID('YearReports') IS NULL
     CREATE TABLE YearReports (

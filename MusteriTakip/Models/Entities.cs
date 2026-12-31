@@ -202,8 +202,17 @@ public class OrderRecord : ISoftDelete
     [MaxLength(2000)]
     public string? EditNote { get; set; }
 
+    /// <summary>Programda görünen fotoğrafın adresi: /foto/{anahtar}; eski fotoğraflarda /uploads/orders/...</summary>
     [MaxLength(260)]
     public string? ImagePath { get; set; }
+
+    /// <summary>Filigranlı kopyanın App_Data/SiparisFotograflari altındaki yolu ("MSB-AD SOYAD/MSB-27013_F.jpg"). Eski fotoğraflarda boş.</summary>
+    [MaxLength(260)]
+    public string? PhotoFile { get; set; }
+
+    /// <summary>Yüklenen orijinal fotoğrafın aynı klasördeki yolu ("MSB-AD SOYAD/MSB-27013.jpg"). Yalnız yönetici indirebilir.</summary>
+    [MaxLength(260)]
+    public string? PhotoOriginal { get; set; }
 
     /// <summary>Harici linkler (Google Drive, Dropbox, WeTransfer…; 📎 kartı). Müşteri ekranlarında dosyaların altında kendi adlarıyla görünür.</summary>
     public List<OrderLink> Links { get; set; } = new();

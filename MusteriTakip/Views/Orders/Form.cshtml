@@ -15,7 +15,7 @@
             <button type="button" class="x-close" id="recModalX" aria-label="Kapat">✕</button>
         </div>
         <p class="pay-cust" id="recModalCust"></p>
-        <form method="post" asp-controller="Orders" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" class="record-form" id="recordForm" novalidate
+        <form method="post" asp-controller="Orders" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" class="record-form" id="recordForm" enctype="multipart/form-data" novalidate
               data-order-form
               data-set-mum="@Fmt.Input(Model.SetMum)" data-set-gumus="@Fmt.Input(Model.SetGumus)" data-set-fire="@Fmt.Input(Model.SetFire)"
               data-brand="@Model.Brand" data-bump-ask="@(isNew ? null : "1")"
@@ -42,6 +42,8 @@
                 <span class="lbl">Model fotoğrafı yükle</span>
                 <label class="cam-btn" for="recordCamera" title="Kamerayla fotoğraf çek">@Ui.Ico("camera") Fotoğraf çek</label>
                 <input type="file" id="recordCamera" accept="image/*" capture="environment" hidden data-image-input="ImageData" data-max="1600" data-watermark>
+                @* Seçilen fotoğrafın değiştirilmemiş dosyası: kaydederken site.js doldurur *@
+                <input type="file" name="OriginalPhoto" hidden tabindex="-1" aria-hidden="true" />
                 <input type="checkbox" asp-for="RemoveImage" hidden />
             </div>
             <div class="field" id="recordCodeWrap" style="flex:0 0 230px; min-width:200px;">

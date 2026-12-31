@@ -13,7 +13,7 @@ public partial class OrdersController : Controller
 {
     private readonly AppDbContext _db;
     private readonly CodeService _codes;
-    private readonly ImageService _img;
+    private readonly OrderPhotoService _photos;
     private readonly SettingsService _settings;
     private readonly PeriodService _period;
     private readonly MailService _mail;
@@ -21,9 +21,9 @@ public partial class OrdersController : Controller
     private readonly ILogger<OrdersController> _log;
     private readonly OrderFileService _files;
 
-    public OrdersController(AppDbContext db, CodeService codes, ImageService img, SettingsService settings, PeriodService period, MailService mail, ActivityService act, ILogger<OrdersController> log, OrderFileService files)
+    public OrdersController(AppDbContext db, CodeService codes, OrderPhotoService photos, SettingsService settings, PeriodService period, MailService mail, ActivityService act, ILogger<OrdersController> log, OrderFileService files)
     {
-        _db = db; _codes = codes; _img = img; _settings = settings; _period = period; _mail = mail; _act = act; _log = log; _files = files;
+        _db = db; _codes = codes; _photos = photos; _settings = settings; _period = period; _mail = mail; _act = act; _log = log; _files = files;
     }
 
     /// <summary>Yeni Sipariş: müşteri seçilmemişse önce müşteri seçtirir.</summary>
@@ -62,10 +62,11 @@ public partial class OrdersController : Controller
         if (!ModelState.IsValid) { vm.CustomerName = c.Name; await FillSettings(vm); return View("Form", vm); }
 
         var r = new OrderRecord { CustomerId = c.Id, CreatedAt = DateTime.UtcNow };
-        await ApplyAsync(r, vm, code, snapshot: true);
         SyncCustomerCode(c, code);
+        await ApplyAsync(r, vm, c, code, snapshot: true);
         _db.OrderRecords.Add(r);
         await _db.SaveChangesAsync();
+        await _photos.SyncCustomerAsync(c.Id);
         TempData["Ok"] = $"Sipariş kaydedildi{(code != null ? " (" + code + ")" : "")}." + await _period.ClosedNoteAsync(r.Date);
         TempData["EditedRec"] = "price:" + r.Id;   // yeni siparişin satırı balonla birlikte yeşil yanar
         return RedirectToAction("Details", "Customers", new { id = c.Id });
@@ -118,12 +119,15 @@ public partial class OrdersController : Controller
         var staleStamp = oldCode != null && code != oldCode && r.ImagePath != null && !vm.RemoveImage && string.IsNullOrEmpty(vm.ImageData);
         _db.OrderExpenses.RemoveRange(r.Expenses);
         r.Expenses.Clear();
-        await ApplyAsync(r, vm, code, snapshot: false);
+        var oldPhoto = PhotoRef.Of(r);
+        if (code != oldCode) SyncCustomerCode(r.Customer, code);
+        await ApplyAsync(r, vm, r.Customer, code, snapshot: false);
         r.EditedAt = DateTime.UtcNow;
         if (vm.Bump) r.UpdatedAt = r.EditedAt;
         r.EditNote = string.IsNullOrWhiteSpace(vm.EditNote) ? null : vm.EditNote.Trim();
-        if (code != oldCode) SyncCustomerCode(r.Customer, code);
         await _db.SaveChangesAsync();
+        if (r.ImagePath != oldPhoto.ImagePath) _photos.Delete(oldPhoto);   // eskisi ancak kayıt tamamlanınca silinir
+        await _photos.SyncCustomerAsync(r.CustomerId);   // kod değiştiyse dosya ve klasör adları da değişir
         TempData["Ok"] = "Sipariş güncellendi." + (staleStamp ? $" Fotoğrafın filigranında eski kod ({oldCode}) yazılı; yeni kod için fotoğrafı yeniden yükleyin." : "") + await _period.ClosedNoteAsync(r.Date);
         TempData["EditedRec"] = "price:" + r.Id;   // dönülen sayfada bu siparişin satırı kısa süre yeşil yanar
         if (localReturn != null) return Redirect(localReturn);   // düzenlemenin açıldığı sayfaya dön
@@ -180,6 +184,15 @@ public partial class OrdersController : Controller
         if (recs.Count > 0) TempData["Undo"] = string.Join(",", recs.Select(r => "record:" + r.Id));
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction("Details", "Customers", new { id = customerId });
+    }
+
+    // GET /Orders/PhotoOriginal/5 — yüklenen fotoğrafın filigransız orijinali (yalnız yönetici)
+    [HttpGet]
+    public async Task<IActionResult> PhotoOriginal(int id)
+    {
+        var r = await _db.OrderRecords.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (r == null || _photos.OpenOriginal(r) is not { } s) return NotFound("Orijinal fotoğraf bulunamadı.");
+        return File(s, "application/octet-stream", Path.GetFileName(r.PhotoOriginal));
     }
 
     // ---------------- Model numarası (formdan, sayfa yenilenmeden) ----------------
@@ -293,9 +306,18 @@ public partial class OrdersController : Controller
     /// <summary>Fotoğrafa basılan kod kaydedilecek koddan farklıysa kayıt yapılmaz, fotoğraf yeniden istenir.</summary>
     private void CheckStamp(OrderFormVm vm, string? code)
     {
-        if (!ModelState.IsValid || string.IsNullOrEmpty(vm.ImageData) || (vm.StampedCode ?? "") == (code ?? "")) return;
+        if (string.IsNullOrEmpty(vm.ImageData)) return;
+        string? err = null;
+        // Form hatayla yeniden açılınca tarayıcı seçilen dosyayı tutmaz: orijinalsiz kayıt olmasın diye yeniden istenir
+        if (!ModelState.IsValid) err = "Fotoğrafı yeniden seçin.";
+        else if (vm.OriginalPhoto == null || vm.OriginalPhoto.Length == 0) err = "Fotoğrafın orijinali alınamadı. Fotoğrafı yeniden seçip kaydedin.";
+        else if (!OrderPhotoService.IsAllowed(vm.OriginalPhoto.FileName) || ImageService.Decode(vm.ImageData) == null)
+            err = "Bu fotoğraf biçimi desteklenmiyor. JPG ya da PNG bir fotoğraf seçin.";
+        else if ((vm.StampedCode ?? "") != (code ?? ""))
+            err = $"Fotoğrafın filigranındaki kod ({(string.IsNullOrEmpty(vm.StampedCode) ? "yok" : vm.StampedCode)}) siparişin koduyla aynı değil. Fotoğrafı yeniden seçip kaydedin.";
+        if (err == null) return;
         ModelState.Remove(nameof(vm.ImageData)); ModelState.Remove(nameof(vm.StampedCode));
-        ModelState.AddModelError("", $"Fotoğrafın filigranındaki kod ({(string.IsNullOrEmpty(vm.StampedCode) ? "yok" : vm.StampedCode)}) siparişin koduyla aynı değil. Fotoğrafı yeniden seçip kaydedin.");
+        ModelState.AddModelError("", err);
         vm.ImageData = vm.StampedCode = null;
     }
 
@@ -341,7 +363,7 @@ public partial class OrdersController : Controller
         return Uri.TryCreate(s, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps) ? s : null;
     }
 
-    private async Task ApplyAsync(OrderRecord r, OrderFormVm vm, string? code, bool snapshot)
+    private async Task ApplyAsync(OrderRecord r, OrderFormVm vm, Customer c, string? code, bool snapshot)
     {
         r.Model = Fmt.Upper(vm.Model);
         r.Code = code;
@@ -368,10 +390,11 @@ public partial class OrdersController : Controller
         foreach (var e in vm.Expenses.Where(e => !string.IsNullOrWhiteSpace(e.Desc) || e.Amount > 0))
             r.Expenses.Add(new OrderExpense { Description = (e.Desc ?? "").Trim(), Amount = Math.Round(e.Amount ?? 0m, 2) });
 
-        if (vm.RemoveImage || !string.IsNullOrEmpty(vm.ImageData))
+        if (vm.RemoveImage) r.ImagePath = r.PhotoFile = r.PhotoOriginal = null;
+        else if (!string.IsNullOrEmpty(vm.ImageData))
         {
-            _img.Delete(r.ImagePath);
-            r.ImagePath = vm.RemoveImage ? null : await _img.SaveDataUrlAsync(vm.ImageData, "orders");
+            await using var orig = vm.OriginalPhoto!.OpenReadStream();
+            await _photos.SaveAsync(r, c, vm.ImageData, orig, vm.OriginalPhoto.FileName);
         }
 
         if (snapshot || r.SnapDate == null)

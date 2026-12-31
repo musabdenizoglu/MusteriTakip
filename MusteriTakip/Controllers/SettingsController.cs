@@ -33,14 +33,15 @@ public class SettingsController : Controller
     private readonly CodeService _codes;
     private readonly ActivityService _act;
     private readonly OrderFileService _files;
+    private readonly OrderPhotoService _photos;
     private readonly IPasswordHasher<AppUser> _hasher = new PasswordHasher<AppUser>();
 
     public SettingsController(AppDbContext db, SettingsService settings, TrashService trash, BackupService backup,
         ImageService img, LedgerService ledger, IWebHostEnvironment env, IConfiguration cfg, BackupMailService bkMail,
-        CodeService codes, ActivityService act, OrderFileService files)
+        CodeService codes, ActivityService act, OrderFileService files, OrderPhotoService photos)
     {
         _db = db; _settings = settings; _trash = trash; _backup = backup; _img = img; _ledger = ledger; _env = env; _cfg = cfg; _bkMail = bkMail;
-        _codes = codes; _act = act; _files = files;
+        _codes = codes; _act = act; _files = files; _photos = photos;
     }
 
     string ArchiveDir => Path.Combine(_env.ContentRootPath, "App_Data", "Arsiv");
@@ -237,28 +238,25 @@ public class SettingsController : Controller
 
     // ======================= DEPOLAMA: RESİMLERİ KÜÇÜLT =======================
 
-    record ImgRef(string T, int Id, string Path, bool Profile);
+    record ImgRef(string T, int Id, PhotoRef P, bool Profile);
 
     async Task<List<ImgRef>> ImagePathsAsync()
     {
         var list = new List<ImgRef>();
         list.AddRange((await _db.Customers.IgnoreQueryFilters().Where(c => c.ImagePath != null).Select(c => new { c.Id, c.ImagePath }).ToListAsync())
-            .Select(c => new ImgRef("c", c.Id, c.ImagePath!, true)));
-        list.AddRange((await _db.OrderRecords.IgnoreQueryFilters().Where(r => r.ImagePath != null).Select(r => new { r.Id, r.ImagePath }).ToListAsync())
-            .Select(r => new ImgRef("r", r.Id, r.ImagePath!, false)));
+            .Select(c => new ImgRef("c", c.Id, new PhotoRef(c.ImagePath, null, null), true)));
+        list.AddRange((await _db.OrderRecords.IgnoreQueryFilters().Where(r => r.ImagePath != null).Select(r => new { r.Id, r.ImagePath, r.PhotoFile, r.PhotoOriginal }).ToListAsync())
+            .Select(r => new ImgRef("r", r.Id, new PhotoRef(r.ImagePath, r.PhotoFile, r.PhotoOriginal), false)));
         return list;
     }
-
-    string? FullPath(string path) =>
-        path.StartsWith("/uploads/") ? Path.Combine(_env.WebRootPath, path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)) : null;
 
     (int n, long bytes) ImageStats(List<ImgRef> refs)
     {
         int n = 0; long b = 0;
         foreach (var r in refs)
         {
-            var f = FullPath(r.Path);
-            if (f == null || !System.IO.File.Exists(f)) continue;
+            b += _photos.OriginalSize(r.P);
+            if (_photos.ShownPath(r.P) is not { } f) continue;
             n++; b += new FileInfo(f).Length;
         }
         return (n, b);
@@ -271,9 +269,8 @@ public class SettingsController : Controller
         var outList = new List<object>();
         foreach (var r in await ImagePathsAsync())
         {
-            var f = FullPath(r.Path);
-            if (f == null || !System.IO.File.Exists(f)) continue;
-            outList.Add(new { t = r.T, id = r.Id, src = r.Path, size = new FileInfo(f).Length, profile = r.Profile });
+            if (_photos.ShownPath(r.P) is not { } f) continue;
+            outList.Add(new { t = r.T, id = r.Id, src = r.P.ImagePath, size = new FileInfo(f).Length, profile = r.Profile });
         }
         return Json(outList);
     }
@@ -296,6 +293,12 @@ public class SettingsController : Controller
         {
             var r = await _db.OrderRecords.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id);
             if (r == null) return NotFound();
+            if (r.PhotoFile != null)
+            {
+                if (!await _photos.ReplaceShownAsync(r, data)) return BadRequest();
+                await _db.SaveChangesAsync();
+                return Json(new { ok = true });
+            }
             old = r.ImagePath;
             var np = await _img.SaveDataUrlAsync(data, "orders");
             if (np == null) return BadRequest();
@@ -576,7 +579,7 @@ public class SettingsController : Controller
     public async Task<IActionResult> ResetEntries()
     {
         await using var tx = await _db.Database.BeginTransactionAsync();
-        var imgs = await _db.OrderRecords.IgnoreQueryFilters().Select(r => r.ImagePath).ToListAsync();
+        var photos = await _db.OrderRecords.IgnoreQueryFilters().Where(r => r.ImagePath != null).Select(r => new PhotoRef(r.ImagePath, r.PhotoFile, r.PhotoOriginal)).ToListAsync();
         _db.OrderExpenses.RemoveRange(await _db.OrderExpenses.ToListAsync());
         _db.OrderRecords.RemoveRange(await _db.OrderRecords.IgnoreQueryFilters().ToListAsync());
         _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().ToListAsync());
@@ -584,7 +587,7 @@ public class SettingsController : Controller
         _db.YearReports.RemoveRange(await _db.YearReports.ToListAsync());
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
-        foreach (var p in imgs) _img.Delete(p);
+        DeletePhotos(photos);
         TempData["Ok"] = "Siparişler, ödemeler ve giderler silindi." + ResetFiles();
         TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(null);
@@ -594,8 +597,8 @@ public class SettingsController : Controller
     public async Task<IActionResult> ResetAll()
     {
         await using var tx = await _db.Database.BeginTransactionAsync();
-        var imgs = await _db.OrderRecords.IgnoreQueryFilters().Select(r => r.ImagePath).ToListAsync();
-        imgs.AddRange(await _db.Customers.IgnoreQueryFilters().Select(c => c.ImagePath).ToListAsync());
+        var photos = await _db.OrderRecords.IgnoreQueryFilters().Where(r => r.ImagePath != null).Select(r => new PhotoRef(r.ImagePath, r.PhotoFile, r.PhotoOriginal)).ToListAsync();
+        var imgs = await _db.Customers.IgnoreQueryFilters().Select(c => c.ImagePath).ToListAsync();
         _db.OrderExpenses.RemoveRange(await _db.OrderExpenses.ToListAsync());
         _db.OrderRecords.RemoveRange(await _db.OrderRecords.IgnoreQueryFilters().ToListAsync());
         _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().ToListAsync());
@@ -605,17 +608,25 @@ public class SettingsController : Controller
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
         foreach (var p in imgs) _img.Delete(p);
+        DeletePhotos(photos);
         TempData["Ok"] = "Tüm müşteriler ve giderler silindi." + ResetFiles();
         TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(null);
     }
 
+    /// <summary>Sıfırlamada filigranlı kopyalar silinir; orijinal fotoğraflar STL dosyaları gibi yalnız sunucuda silinir.</summary>
+    void DeletePhotos(List<PhotoRef> photos)
+    {
+        var keep = !_files.ResetDeletesFiles(Request);
+        foreach (var p in photos) _photos.Delete(p, keepOriginal: keep);
+    }
+
     /// <summary>Sıfırlamada sipariş dosyaları (STL…): sunucuda silinir, kendi bilgisayarında çalışırken kalır. Bildirime eklenecek metni döndürür.</summary>
     string ResetFiles()
     {
-        if (!_files.ResetDeletesFiles(Request)) return " Sipariş dosyaları (STL) bu bilgisayarda bırakıldı.";
+        if (!_files.ResetDeletesFiles(Request)) return " Sipariş dosyaları (STL) ve orijinal fotoğraflar bu bilgisayarda bırakıldı.";
         var failed = _files.DeleteAll();
-        return failed == 0 ? " Sipariş dosyaları (STL) da silindi." : $" {failed} siparişin dosya klasörü silinemedi (dosya kullanımda olabilir).";
+        return failed == 0 ? " Sipariş dosyaları (STL) ve orijinal fotoğraflar da silindi." : $" {failed} siparişin dosya klasörü silinemedi (dosya kullanımda olabilir).";
     }
 
     /// <summary>İşlemden sonra Ayarlar'a, ilgili kart açık olarak dönülür.</summary>

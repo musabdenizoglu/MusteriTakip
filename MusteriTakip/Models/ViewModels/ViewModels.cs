@@ -353,6 +353,8 @@ public class OrderFormVm
     public bool Bump { get; set; }
 
     public string? ImageData { get; set; }
+    /// <summary>Seçilen fotoğrafın hiç değiştirilmemiş dosyası (ImageData filigranlı kopyadır).</summary>
+    public IFormFile? OriginalPhoto { get; set; }
     public string? ExistingImage { get; set; }
     public bool RemoveImage { get; set; }
 

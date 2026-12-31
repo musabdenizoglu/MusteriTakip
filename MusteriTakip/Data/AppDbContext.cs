@@ -50,6 +50,7 @@ public class AppDbContext : DbContext
             e.HasMany(x => x.Expenses).WithOne(x => x.OrderRecord!).HasForeignKey(x => x.OrderRecordId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Links).WithOne(x => x.OrderRecord!).HasForeignKey(x => x.OrderRecordId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Files).WithOne(x => x.OrderRecord!).HasForeignKey(x => x.OrderRecordId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.ImagePath);   // /foto/{anahtar} bununla aranır
             e.HasIndex(x => x.ShareToken).IsUnique().HasFilter("[ShareToken] IS NOT NULL");
         });
 

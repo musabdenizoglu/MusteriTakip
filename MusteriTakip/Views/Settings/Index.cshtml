@@ -1,5 +1,6 @@
 @model SettingsVm
 @inject MusteriTakip.Services.OrderFileService OrderFilesSvc
+@inject MusteriTakip.Services.OrderPhotoService OrderPhotosSvc
 @{
     // musteritakip.html → #panelAyarlar: Genel Ayarlar · Arşiv ve Yedekleme · Tema · Güvenlik · Çöp Kutusu · Kısayol Ata · Verileri Sıfırla
     ViewData["Title"] = "Admin Paneli";
@@ -154,6 +155,7 @@
                     <div class="restore-h">Sipariş Dosyaları</div>
                     <div class="restore-info">@ofN dosya · @MusteriTakip.Services.OrderFileService.FmtSize(ofB)</div>
                     <p class="field-hint">Siparişlere yüklenen dosyalar yedek dosyasına <b>yazılmaz</b> (yedek çok büyümesin diye); yedekte yalnız dosya listesi bulunur. Dosyaların kendisi şu klasördedir: <code>@OrderFilesSvc.RootDir</code> — bu klasörü ayrıca yedekleyin, programı başka bilgisayara / sunucuya taşırken birlikte kopyalayın.</p>
+                    <p class="field-hint">Sipariş fotoğraflarının filigranlı hâli yedeğe yazılır, <b>orijinalleri yazılmaz</b>. Orijinaller müşteri klasörleriyle şuradadır: <code>@OrderPhotosSvc.RootDir</code> — bu klasörü de ayrıca yedekleyin.</p>
                 </div>
                 <form method="post" asp-action="SaveBackupMail" class="restore-opt ab-box" id="bmForm">
                     <div class="restore-h">E-postayla Gönder</div>

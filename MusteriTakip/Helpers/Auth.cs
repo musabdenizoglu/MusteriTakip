@@ -34,6 +34,8 @@ public class StaffOnlyConvention : IControllerModelConvention
         if (controller.ControllerType.AsType() == typeof(PortalController)) return;
         // Siparişe özel link ve e-posta dosya linkleri: giriş gerektirmez ([AllowAnonymous]), kendi anahtarıyla denetlenir
         if (controller.ControllerType.AsType() == typeof(ShareController)) return;
+        // Filigranlı sipariş fotoğrafı: siparişe özel linkte de görünür, adresi rastgele anahtarlıdır
+        if (controller.ControllerType.AsType() == typeof(PhotoController)) return;
         controller.Filters.Add(new AuthorizeFilter(AuthPolicies.Staff));
     }
 }
