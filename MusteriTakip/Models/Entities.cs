@@ -217,7 +217,7 @@ public class OrderRecord : ISoftDelete
     /// <summary>Harici linkler (Google Drive, Dropbox, WeTransfer…; 📎 kartı). Müşteri ekranlarında dosyaların altında kendi adlarıyla görünür.</summary>
     public List<OrderLink> Links { get; set; } = new();
 
-    /// <summary>Siparişe yüklenen dosyalar (📎 kartı). Diskte App_Data/SiparisDosyalari/{Id}/ altında.</summary>
+    /// <summary>Siparişe yüklenen dosyalar (📎 kartı). Diskte App_Data/SiparisDosyalari altında.</summary>
     public List<OrderFile> Files { get; set; } = new();
 
     // ---- Siparişe özel link (şifresiz, yalnız bu sipariş): /s/{ShareToken} ----
@@ -268,12 +268,12 @@ public class OrderFile
     public int OrderRecordId { get; set; }
     public OrderRecord? OrderRecord { get; set; }
 
-    /// <summary>Özgün dosya adı (indirmede bu adla iner).</summary>
+    /// <summary>Özgün dosya adı (ekranda görünen; 3B dosya model kodlu adıyla iner).</summary>
     [Required, MaxLength(260)]
     public string FileName { get; set; } = "";
 
-    /// <summary>Diskteki ad (guid + uzantı).</summary>
-    [Required, MaxLength(80)]
+    /// <summary>App_Data/SiparisDosyalari altındaki yer: 3B dosyada "MSB-AD SOYAD_3B/MSB-27011_yzk.stl", diğerlerinde sipariş klasöründeki ad (guid + uzantı).</summary>
+    [Required, MaxLength(260)]
     public string StoredName { get; set; } = "";
 
     public long Size { get; set; }

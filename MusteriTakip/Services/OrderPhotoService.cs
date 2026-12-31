@@ -54,21 +54,21 @@ public class OrderPhotoService
     }
 
     /// <summary>Windows'ta dosya / klasör adı olamayacak karakterler "_" olur (sunucu Linux olsa da aynı kural).</summary>
-    static string Clean(string s, int max)
+    internal static string Clean(string s, int max)
     {
         s = Regex.Replace(s, @"[<>:""/\\|?*\x00-\x1f]", "_").Trim();
         if (s.Length > max) s = s[..max];
         return s.TrimEnd('.', ' ');
     }
 
-    static string DirName(Customer c)
+    internal static string DirName(Customer c)
     {
         var n = Clean(string.IsNullOrEmpty(c.Code) ? c.Name : c.Code + "-" + c.Name, 130);
         return n == "" ? "Müşteri" : n;
     }
 
     /// <summary>Model kodu; kodu olmayan siparişte model adı.</summary>
-    static string BaseName(OrderRecord r)
+    internal static string BaseName(OrderRecord r)
     {
         var n = Clean(string.IsNullOrWhiteSpace(r.Code) ? r.Model : r.Code, 80);
         return n == "" ? "Sipariş" : n;

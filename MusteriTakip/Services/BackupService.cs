@@ -37,7 +37,7 @@ public class BackupService
     public BackupService(AppDbContext db, ImageService img, OrderFileService files, OrderPhotoService photos) { _db = db; _img = img; _files = files; _photos = photos; }
 
     /// <summary>İçe aktarmada okunan sipariş dosyaları: sipariş kaydedilip yeni kimliği belli olunca
-    /// (RestoreFilesAsync) dosyalar eski sipariş klasöründen yenisine kopyalanır ve kayıtları eklenir.
+    /// (RestoreFilesAsync) dosyalar diskteki yerlerinden yeni siparişe bağlanır / kopyalanır ve kayıtları eklenir.
     /// Dosya içerikleri yedeğe yazılmaz; App_Data/SiparisDosyalari klasörü ayrıca saklanmalıdır.</summary>
     private readonly List<(OrderRecord rec, int srcRid, List<OrderFile> files)> _pendingFiles = new();
 
@@ -56,13 +56,13 @@ public class BackupService
     private async Task RestoreFilesAsync()
     {
         if (_pendingFiles.Count == 0) return;
+        var linked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (rec, srcRid, files) in _pendingFiles)
         {
             if (rec.Id == 0) continue;
             foreach (var f in files)
             {
-                _files.CopyFrom(srcRid, f.StoredName, rec.Id);
-                f.OrderRecordId = rec.Id;
+                await _files.RestoreAsync(f, srcRid, rec.Id, linked);
                 _db.OrderFiles.Add(f);
             }
         }
@@ -241,7 +241,11 @@ public class BackupService
         }
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
-        foreach (var id in _db.Customers.Local.Select(c => c.Id).ToList()) await _photos.SyncCustomerAsync(id);
+        foreach (var id in _db.Customers.Local.Select(c => c.Id).ToList())
+        {
+            await _photos.SyncCustomerAsync(id);
+            await _files.SyncCustomerAsync(id);
+        }
         return res;
     }
 
@@ -305,12 +309,12 @@ public class BackupService
             foreach (var f in fls.EnumerateArray())
             {
                 var fname = Cut(Str(f, "name"), 260);
-                var stored = Cut(Str(f, "stored"), 80);
+                var stored = Cut(Str(f, "stored"), 260);
                 if (string.IsNullOrEmpty(fname) || string.IsNullOrEmpty(stored)) continue;
                 list.Add(new OrderFile
                 {
                     FileName = fname,
-                    StoredName = Path.GetFileName(stored),
+                    StoredName = stored,   // yalnız dosya adı ya da "MSB-AD_3B/..." yolu; RestoreAsync denetler
                     Size = (long)(Dec(f, "size") ?? 0),
                     Is3D = OrderFileService.Is3D(fname),
                     CreatedAt = FromMs(Dec(f, "at")) ?? DateTime.UtcNow,
@@ -517,6 +521,7 @@ public class BackupService
         await _db.SaveChangesAsync();
         await RestoreFilesAsync();
         await tx.CommitAsync();
+        foreach (var id in all.Select(c => c.Id).ToList()) await _files.SyncCustomerAsync(id);
         return (nR, nP, nE, ys);
     }
 

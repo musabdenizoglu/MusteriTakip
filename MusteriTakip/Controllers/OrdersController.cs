@@ -67,6 +67,7 @@ public partial class OrdersController : Controller
         _db.OrderRecords.Add(r);
         await _db.SaveChangesAsync();
         await _photos.SyncCustomerAsync(c.Id);
+        await _files.SyncCustomerAsync(c.Id);
         TempData["Ok"] = $"Sipariş kaydedildi{(code != null ? " (" + code + ")" : "")}." + await _period.ClosedNoteAsync(r.Date);
         TempData["EditedRec"] = "price:" + r.Id;   // yeni siparişin satırı balonla birlikte yeşil yanar
         return RedirectToAction("Details", "Customers", new { id = c.Id });
@@ -128,6 +129,7 @@ public partial class OrdersController : Controller
         await _db.SaveChangesAsync();
         if (r.ImagePath != oldPhoto.ImagePath) _photos.Delete(oldPhoto);   // eskisi ancak kayıt tamamlanınca silinir
         await _photos.SyncCustomerAsync(r.CustomerId);   // kod değiştiyse dosya ve klasör adları da değişir
+        await _files.SyncCustomerAsync(r.CustomerId);
         TempData["Ok"] = "Sipariş güncellendi." + (staleStamp ? $" Fotoğrafın filigranında eski kod ({oldCode}) yazılı; yeni kod için fotoğrafı yeniden yükleyin." : "") + await _period.ClosedNoteAsync(r.Date);
         TempData["EditedRec"] = "price:" + r.Id;   // dönülen sayfada bu siparişin satırı kısa süre yeşil yanar
         if (localReturn != null) return Redirect(localReturn);   // düzenlemenin açıldığı sayfaya dön

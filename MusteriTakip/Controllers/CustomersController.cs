@@ -16,12 +16,13 @@ public class CustomersController : Controller
     private readonly CodeService _codes;
     private readonly ImageService _img;
     private readonly OrderPhotoService _photos;
+    private readonly OrderFileService _files;
     private readonly SettingsService _settings;
     private readonly PeriodService _period;
 
-    public CustomersController(AppDbContext db, LedgerService ledger, CodeService codes, ImageService img, SettingsService settings, PeriodService period, OrderPhotoService photos)
+    public CustomersController(AppDbContext db, LedgerService ledger, CodeService codes, ImageService img, SettingsService settings, PeriodService period, OrderPhotoService photos, OrderFileService files)
     {
-        _db = db; _ledger = ledger; _codes = codes; _img = img; _settings = settings; _period = period; _photos = photos;
+        _db = db; _ledger = ledger; _codes = codes; _img = img; _settings = settings; _period = period; _photos = photos; _files = files;
     }
 
     // GET /Customers
@@ -153,6 +154,7 @@ public class CustomersController : Controller
         }
         await _db.SaveChangesAsync();
         await _photos.SyncCustomerAsync(id);   // fotoğraf klasörünün adı müşterinin kodu ve adıdır
+        await _files.SyncCustomerAsync(id);    // 3B dosya klasörü de öyle
         TempData["Ok"] = "Müşteri bilgileri güncellendi.";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -340,6 +342,7 @@ public class CustomersController : Controller
         src.DeletedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         await _photos.SyncCustomerAsync(dst.Id);   // taşınan siparişlerin fotoğrafları da hedefin klasörüne geçer
+        await _files.SyncCustomerAsync(dst.Id);
         TempData["Ok"] = $"“{src.Name}” kayıtları “{dst.Name}” müşterisine taşındı.";
         return Json(new { ok = true, url = Url.Action(nameof(Details), new { id = dst.Id }) });
     }

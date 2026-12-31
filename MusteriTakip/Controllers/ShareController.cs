@@ -106,7 +106,7 @@ public class ShareController : Controller
             await _act.LogAsync(ActivityCat.File, $"Sipariş linkinden dosya indirilmek istendi, bakiye limiti aşıldığı için engellendi · {f.FileName} → {RecTxt(r)}", c.Id, bad: true, who: ActivityWho.Customer, user: Who);
             return RedirectToAction(nameof(Index), new { token });
         }
-        var res = _files.Open(f, attachment: true);
+        var res = _files.Open(f, downloadOf: r);
         if (res == null) return NotFound("Dosya bulunamadı.");
         await _act.LogAsync(ActivityCat.File, $"Dosya indirildi: {f.FileName} → {RecTxt(r)} (sipariş linki)", c.Id, who: ActivityWho.Customer, user: Who);
         return res;
@@ -120,7 +120,7 @@ public class ShareController : Controller
         var (r, c) = hit;
         var f = r.Files.FirstOrDefault(x => x.Id == fileId);
         if (f == null || !OrderFileService.CanPreview(f.FileName)) return NotFound();
-        var res = _files.Open(f, attachment: false);
+        var res = _files.Open(f, downloadOf: null);
         if (res == null) return NotFound();
         if (FirstViewIn10Min("p:" + Ip + ":" + f.Id))
             await _act.LogAsync(ActivityCat.File, $"3B önizleme açıldı: {f.FileName} → {RecTxt(r)} (sipariş linki)", c.Id, who: ActivityWho.Customer, user: Who);
@@ -158,7 +158,7 @@ public class ShareController : Controller
             return await MailErrAsync("Dosya indirme izniniz yok. Bilgi için işletmeyle iletişime geçin.", $"E-postadaki linkten dosya indirmek istedi, indirme izni olmadığı için engellendi · {f.FileName}", c.Id);
         if (LedgerService.DownloadLocked(c))
             return await MailErrAsync(PortalController.LockedMsg, $"E-postadaki linkten dosya indirmek istedi, bakiye limiti aşıldığı için engellendi · {f.FileName}", c.Id);
-        var res = _files.Open(f, attachment: true);
+        var res = _files.Open(f, downloadOf: r);
         if (res == null) return await MailErrAsync("Dosya bulunamadı. Lütfen işletmeyle iletişime geçin.", null, null);
         f.CustomerSeenAt ??= DateTime.UtcNow;
         await _act.LogAsync(ActivityCat.File, $"Dosyayı indirdi · {RecTxt(r)} · {f.FileName} (e-postadaki linkten)", c.Id, who: ActivityWho.Customer, user: c.Name);

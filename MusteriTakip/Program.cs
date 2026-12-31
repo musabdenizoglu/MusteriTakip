@@ -182,13 +182,16 @@ BEGIN
         Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_OrderFiles PRIMARY KEY,
         OrderRecordId int NOT NULL CONSTRAINT FK_OrderFiles_OrderRecords_OrderRecordId REFERENCES OrderRecords(Id) ON DELETE CASCADE,
         FileName nvarchar(260) NOT NULL,
-        StoredName nvarchar(80) NOT NULL,
+        StoredName nvarchar(260) NOT NULL,
         Size bigint NOT NULL,
         Is3D bit NOT NULL,
         CreatedAt datetime2 NOT NULL,
         CustomerSeenAt datetime2 NULL);
     CREATE INDEX IX_OrderFiles_OrderRecordId ON OrderFiles(OrderRecordId);
 END
+-- 3B dosyalar müşteri klasöründe durur: StoredName klasörlü yolu da tutar (COL_LENGTH bayt verir, 520 = 260 karakter)
+IF COL_LENGTH('OrderFiles', 'StoredName') < 520
+    ALTER TABLE OrderFiles ALTER COLUMN StoredName nvarchar(260) NOT NULL;
 -- Harici linkler: eskiden sipariş başına tek linkti (OrderRecords.DownloadUrl). Tablo kurulurken eski linkler bir kez taşınır;
 -- eski sütunlar kopya olarak durur, artık kullanılmaz
 IF OBJECT_ID('OrderLinks') IS NULL
@@ -249,6 +252,9 @@ IF COL_LENGTH('Users', 'LoginFails') IS NULL
 IF COL_LENGTH('Customers', 'LoginFails') IS NULL
     ALTER TABLE Customers ADD LoginFails int NOT NULL CONSTRAINT DF_Customers_LoginFails DEFAULT 0, LoginLockedUntil datetime2 NULL;");
     }
+    // Müşteri klasörü düzeninden önce yüklenmiş 3B dosyalar yerlerine taşınır (bir kez; taşınamayan sonraki açılışta denenir)
+    try { await scope.ServiceProvider.GetRequiredService<OrderFileService>().MoveOldAsync(); }
+    catch (Exception ex) { app.Logger.LogError(ex, "3B dosyalar müşteri klasörlerine taşınamadı"); }
 }
 
 if (!app.Environment.IsDevelopment())

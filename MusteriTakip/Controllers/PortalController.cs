@@ -132,7 +132,7 @@ public class PortalController : Controller
             TempData["Error"] = LockedMsg;
             return RedirectToAction(nameof(Index));
         }
-        var res = _files.Open(f, attachment: true);
+        var res = _files.Open(f, downloadOf: r);
         if (res == null) { TempData["Error"] = "Dosya bulunamadı. Lütfen işletmeyle iletişime geçin."; return RedirectToAction(nameof(Index)); }
         f.CustomerSeenAt ??= DateTime.UtcNow;
         await _act.LogAsync(ActivityCat.File, $"Dosyayı indirdi · {FileTitle(c, r, f)}", c.Id);
@@ -146,7 +146,7 @@ public class PortalController : Controller
         if (c == null) return Unauthorized();
         if (OwnFile(c, id) is not { } hit || !c.PortalFiles || !OrderFileService.CanPreview(hit.f.FileName)) return NotFound();
         var (r, f) = hit;
-        var res = _files.Open(f, attachment: false);
+        var res = _files.Open(f, downloadOf: null);
         if (res == null) return NotFound();
         f.CustomerSeenAt ??= DateTime.UtcNow;
         await LogViewAsync(c, "pv:" + f.Id, $"3B önizledi · {FileTitle(c, r, f)}");

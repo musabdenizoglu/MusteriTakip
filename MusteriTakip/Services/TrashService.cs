@@ -82,7 +82,7 @@ public class TrashService
                 {
                     _img.Delete(c.ImagePath);
                     var recs = await _db.OrderRecords.IgnoreQueryFilters().Where(x => x.CustomerId == id).ToListAsync();
-                    foreach (var r in recs) { _photos.Delete(PhotoRef.Of(r)); _files.DeleteFolder(r.Id); }   // sipariş dosyaları da kalıcı silinir
+                    foreach (var r in recs) { _photos.Delete(PhotoRef.Of(r)); await _files.DeleteForRecordAsync(r.Id); }   // sipariş dosyaları da kalıcı silinir
                     _db.OrderRecords.RemoveRange(recs);
                     _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().Where(x => x.CustomerId == id).ToListAsync());
                     _db.Customers.Remove(c);
@@ -91,7 +91,7 @@ public class TrashService
             case "record":
             case "debt":
                 var rr = await _db.OrderRecords.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id);
-                if (rr != null) { _photos.Delete(PhotoRef.Of(rr)); _files.DeleteFolder(rr.Id); _db.OrderRecords.Remove(rr); }
+                if (rr != null) { _photos.Delete(PhotoRef.Of(rr)); await _files.DeleteForRecordAsync(rr.Id); _db.OrderRecords.Remove(rr); }
                 break;
             case "payment":
                 var p = await _db.Payments.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id);

@@ -62,7 +62,7 @@ public partial class OrdersController
         {
             var why = OrderFileService.RejectReason(f.FileName, f.Length);
             if (why != null) { errors.Add(why); continue; }
-            try { added.Add(await _files.SaveAsync(r, f)); }
+            try { added.Add(await _files.SaveAsync(r, r.Customer!, f)); }
             catch (Exception ex)
             {
                 _log.LogWarning(ex, "Dosya kaydedilemedi (sipariş {RecordId}, {Name})", r.Id, f.FileName);
@@ -103,7 +103,7 @@ public partial class OrdersController
     {
         var f = await _db.OrderFiles.Include(x => x.OrderRecord).FirstOrDefaultAsync(x => x.Id == fileId);
         if (f?.OrderRecord == null) return NotFound();
-        return (IActionResult?)_files.Open(f, attachment: !inline) ?? NotFound("Dosya bulunamadı.");
+        return (IActionResult?)_files.Open(f, downloadOf: inline ? null : f.OrderRecord) ?? NotFound("Dosya bulunamadı.");
     }
 
     // GET /Orders/LinkPreview/5 (link kimliği) — harici linkteki 3B dosyanın adresi (Drive / Dropbox; kayıt yazmaz)
