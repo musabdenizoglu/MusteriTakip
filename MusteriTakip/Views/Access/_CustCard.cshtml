@@ -22,7 +22,10 @@
 
 <form method="post" asp-controller="Access" asp-action="CustSave" asp-route-id="@c.Id" class="ca-form" data-ca-pane="acc" autocomplete="off">
     <div class="ca-body">
-        @Chk("Enabled", c.PortalEnabled, "Müşteri programa girebilsin")
+        <div class="ca-top">
+            @Chk("Enabled", c.PortalEnabled, "Müşteri programa girebilsin")
+            <a class="btn secondary sm" asp-controller="Access" asp-action="Preview" asp-route-id="@c.Id" target="_blank" rel="noopener" title="Müşterinin portalda gördüğü sayfayı yeni sekmede önizle (kaydedilmiş ayarlarla; salt okunur)">Müşteri portalına git</a>
+        </div>
         <div class="ca-grid">
             <label class="ca-field">Kullanıcı adı
                 <input type="text" name="UserName" value="@c.PortalUserName" maxlength="60" autocomplete="off" spellcheck="false" />
@@ -78,7 +81,6 @@
 
             <p class="ca-box-t">Hesap işlemleri</p>
             <div class="ca-acts">
-                <a class="btn secondary" asp-controller="Access" asp-action="Preview" asp-route-id="@c.Id" target="_blank" rel="noopener" title="Müşterinin portalda gördüğü sayfayı yeni sekmede önizle (kaydedilmiş ayarlarla; salt okunur)">Müşteri portalına git</a>
                 <button type="button" class="btn secondary" data-ca-reset data-ca-act="@Url.Action("CustReset", "Access", new { id = c.Id })" disabled="@(!hasPw)"
                         data-msg="@c.Name müşterisinin şifresi silinsin mi? Müşteri bir sonraki girişte 1234 yazıp kendi şifresini oluşturacak." data-ok="Şifreyi sıfırla"
                         title="@(hasPw ? "Müşteri 1234 ile girip yeni şifresini oluşturur" : "Müşterinin şifresi yok")">Şifreyi sıfırla</button>

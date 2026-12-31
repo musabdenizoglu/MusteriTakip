@@ -4443,6 +4443,10 @@ html body #custAccModal .ca-mbar > i{display:block; height:100%; width:0; border
 html body #custAccModal .ca-meter.near .ca-mbar > i{background:#D9822B;}
 html body #custAccModal .ca-meter.over .ca-mbar > i{background:var(--danger, #B42318);}
 html body #custAccModal .ca-meter.over .ca-mtop b{color:var(--danger, #B42318);}
+/* "Müşteri programa girebilsin" satırı: sağında "Müşteri portalına git" düğmesi */
+html body #custAccModal .ca-top{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+html body #custAccModal .ca-top > .ca-chk{flex:1 1 auto; min-width:0;}
+html body #custAccModal .ca-top > .btn{flex:0 0 auto; width:auto; margin:0; white-space:nowrap;}
 
 /* ===================== Sipariş dosyaları (📎 kartı), 3B önizleme, portal dosya düğmeleri ===================== */
 /* Satırdaki 📎 düğmesi (✎'nin solunda) */
