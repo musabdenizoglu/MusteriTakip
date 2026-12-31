@@ -16,6 +16,14 @@
     // iPhone'da :active (basılma tepkisi) ancak sayfada dokunma dinleyicisi varsa çalışır
     d.addEventListener('touchstart', function () { }, { passive: true });
 
+    // ---- Admin Paneli: sayfa parmak değdiği anda istenir, tıklama parmak kalkınca olur; aradaki süre bekleme olmaktan çıkar ----
+    // Kopya yalnız 5 sn geçerlidir (SettingsController.Index); her dokunuşta yeniden istenir. Yetişmezse sayfa her zamanki gibi açılır.
+    d.addEventListener('touchstart', function (e) {
+        var a = e.target.closest && e.target.closest('.mb-tabbar a[href], .m-tabbar a[href]');
+        if (!a || e.touches.length > 1 || !/^\/settings(\/index)?\/?$/i.test(a.pathname) || a.pathname === location.pathname) return;
+        fetch(a.href, { credentials: 'same-origin', cache: 'reload', headers: { 'X-On-Hazirlik': '1' } }).then(function (r) { return r.text(); }).catch(function () { });
+    }, { passive: true });
+
     // ---- Yakınlaştırma ve arkadaki sayfa ----
     // iPhone Safari user-scalable=no ayarını dikkate almaz. Dokunuşlar (touchend / click) hiç engellenmez: art arda dokunma yutulmaz.
     // 3B önizleme ve fotoğraf penceresi kendi yakınlaştırmasını kendisi yapar, tarayıcınınkine ihtiyaç duymaz.

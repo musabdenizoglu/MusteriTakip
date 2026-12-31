@@ -263,7 +263,15 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 app.UseResponseCompression();
-app.UseStaticFiles();
+// Adresinde sürüm (?v=, asp-append-version) olan dosyalar değişince adresi de değişir: tarayıcı her sayfa geçişinde yeniden sormasın.
+// Elle verilen kısa sürümler (viewer3d.js "?v=3") hariç: artırılması unutulursa eski kopya kalıcı olmasın
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = c =>
+    {
+        if (c.Context.Request.Query["v"].ToString().Length > 20) c.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    }
+});
 // Sol menü sayfaları önceden hazırlar (site.js fmPrepare). Kayıt / silme sonrası bu kopyalar eskir: tarayıcıya attırılır,
 // yoksa yönlendirmede güncel sayfa yerine eski kopya açılabiliyor (yeni kayıt ve bildirim balonu görünmüyordu).
 app.Use((ctx, next) =>

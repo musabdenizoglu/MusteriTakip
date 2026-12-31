@@ -3,14 +3,19 @@
 @{
     // musteritakip.html → #panelAyarlar: Genel Ayarlar · Arşiv ve Yedekleme · Tema · Güvenlik · Çöp Kutusu · Kısayol Ata · Verileri Sıfırla
     ViewData["Title"] = "Admin Paneli";
+    // Telefonda diğer menülerle aynı hafif iskelet: masaüstü iskeleti (gizli yan menü, kur çubuğu istekleri) geçişte takılıyordu
+    var phone = MobileView.UseMobile(Context);
+    if (phone && !Context.Request.Headers.ContainsKey("X-Modal")) Layout = "_MobileLayout";
     var open = TempData["OpenCard"] as string ?? Context.Request.Query["open"].ToString();
     var openCard = open switch { "prices" or "tags" or "shop" => "general", "" => "", var x => x };
     var here = Url.Action("Index") + "?open=trash";
     var trashN = Model.Trash.Count;
 }
 <div class="home-panel active" id="panelAyarlar" data-open="@openCard">
-    @if (MobileView.UseMobile(Context))
+    @if (phone)
     {
+        @* Seçili yazı boyutu (_Layout'taki gibi) *@
+        <script>try { var fsz = localStorage.getItem("mt_fs"); if (fsz === "l" || fsz === "xl") document.documentElement.setAttribute("data-fs", fsz); } catch (e) { }</script>
         <partial name="_AddToHome" />
     }
 
@@ -243,6 +248,42 @@
         </div>
     </div>
 </div>
+<script>
+// Panelin hemen ardında durur (Scripts bölümünde değil): sayfa, büyük betikler yüklenene kadar bütün kartlar açık görünüp sonra çökmesin
+(function () {
+    'use strict';
+    var panel = document.getElementById('panelAyarlar'), tel = document.documentElement.classList.contains('tel');
+
+    // ---------- AYARLAR: AÇILIR MENÜLER (HTML'deki gibi; aynı anda tek kart açık) ----------
+    panel.querySelectorAll(':scope > .card:not(.danger-card)').forEach(function (card) {
+        var h = card.querySelector(':scope > h2'); if (!h) return;
+        var body = document.createElement('div'); body.className = 'acc-body';
+        var inner = document.createElement('div'); inner.className = 'acc-inner';
+        while (h.nextSibling) inner.appendChild(h.nextSibling);
+        body.appendChild(inner); card.appendChild(body); card.classList.add('acc');
+        h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', 'false');
+        var toggle = function () {
+            var top = tel && h.getBoundingClientRect().top;
+            var on = card.classList.toggle('open'); h.setAttribute('aria-expanded', on ? 'true' : 'false');
+            if (on) panel.querySelectorAll(':scope > .card.acc.open').forEach(function (o) {
+                if (o !== card) { o.classList.remove('open'); var oh = o.querySelector(':scope > h2'); if (oh) oh.setAttribute('aria-expanded', 'false'); }
+            });
+            // Telefonda kart geçişsiz açılır (phone.css): üstteki açık kart kapanınca dokunulan başlık parmağın altından kaymasın
+            if (tel) { var dy = h.getBoundingClientRect().top - top; if (dy) window.scrollBy({ top: dy, behavior: 'instant' }); }
+        };
+        card.__toggle = toggle;
+        h.addEventListener('click', toggle);
+        h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+    // İşlemden sonra dönülünce ilgili kart açık gelsin (geçişsiz)
+    var oc = panel.dataset.open && panel.querySelector(':scope > .card.acc[data-card="' + panel.dataset.open + '"]');
+    if (oc) {
+        oc.style.transition = 'none'; oc.querySelectorAll('.acc-body, .acc-inner').forEach(function (x) { x.style.transition = 'none'; });
+        oc.__toggle();
+        requestAnimationFrame(function () { requestAnimationFrame(function () { oc.style.transition = ''; oc.querySelectorAll('.acc-body, .acc-inner').forEach(function (x) { x.style.transition = ''; }); }); });
+    }
+})();
+</script>
 
 @* Yedeği yükle penceresi (HTML: #restoreModal) *@
 <div class="confirm-modal" id="restoreModal">
@@ -273,32 +314,6 @@
     var panel = $id('panelAyarlar');
     var toast = function (m) { if (window.mtToast) window.mtToast(m); };
     var ask = function (msg, ok, label, danger) { if (window.mtAsk) window.mtAsk(msg, { okLabel: label || 'Tamam', cancelLabel: 'Vazgeç', danger: danger, onOk: ok }); };
-
-    // ---------- AYARLAR: AÇILIR MENÜLER (HTML'deki gibi; aynı anda tek kart açık) ----------
-    panel.querySelectorAll(':scope > .card:not(.danger-card)').forEach(function (card) {
-        var h = card.querySelector(':scope > h2'); if (!h) return;
-        var body = document.createElement('div'); body.className = 'acc-body';
-        var inner = document.createElement('div'); inner.className = 'acc-inner';
-        while (h.nextSibling) inner.appendChild(h.nextSibling);
-        body.appendChild(inner); card.appendChild(body); card.classList.add('acc');
-        h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', 'false');
-        var toggle = function () {
-            var on = card.classList.toggle('open'); h.setAttribute('aria-expanded', on ? 'true' : 'false');
-            if (on) panel.querySelectorAll(':scope > .card.acc.open').forEach(function (o) {
-                if (o !== card) { o.classList.remove('open'); var oh = o.querySelector(':scope > h2'); if (oh) oh.setAttribute('aria-expanded', 'false'); }
-            });
-        };
-        card.__toggle = toggle;
-        h.addEventListener('click', toggle);
-        h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-    });
-    // İşlemden sonra dönülünce ilgili kart açık gelsin (geçişsiz)
-    var oc = panel.dataset.open && panel.querySelector(':scope > .card.acc[data-card="' + panel.dataset.open + '"]');
-    if (oc) {
-        oc.style.transition = 'none'; oc.querySelectorAll('.acc-body, .acc-inner').forEach(function (x) { x.style.transition = 'none'; });
-        oc.__toggle();
-        requestAnimationFrame(function () { requestAnimationFrame(function () { oc.style.transition = ''; oc.querySelectorAll('.acc-body, .acc-inner').forEach(function (x) { x.style.transition = ''; }); }); });
-    }
 
     // ---------- FİYATLAR: kaydedilmemiş değişiklik uyarısı ----------
     ['setMumGrFiyat', 'setGumusGrFiyat', 'setAltinFirePayi'].forEach(function (id) {

@@ -47,6 +47,14 @@ public class SettingsController : Controller
 
     public async Task<IActionResult> Index()
     {
+        // Telefonda alt menüye dokunulur dokunulmaz istenen ön kopya (phone.js): hemen ardından gelen açılışta kullanılsın diye 5 sn saklanır.
+        // OnStarting: form güvenlik anahtarı (antiforgery) yanıta "no-store" yazar, başlık en son burada belirlenir
+        if (Request.Headers.ContainsKey("X-On-Hazirlik"))
+            Response.OnStarting(() =>
+            {
+                if (Response.StatusCode == 200) { Response.Headers.CacheControl = "private, max-age=5"; Response.Headers.Remove("Pragma"); }
+                return Task.CompletedTask;
+            });
         var s = await _settings.GetAsync();
         var trash = await _trash.ListAsync();
         var (imgN, imgB) = ImageStats(await ImagePathsAsync());

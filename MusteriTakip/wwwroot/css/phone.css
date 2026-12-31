@@ -103,6 +103,18 @@ html.tel.kb body :is(.mb-tabbar, .m-tabbar, #ptPreviewBar){visibility:hidden;}
 /* Kart içindeki uzun altın hesabı ekrandan taşıyordu: sığmazsa alt satıra iner */
 html.tel.mb body .mb-card .mb-tags .mb-amt-sub, html.tel.mb body .mb-card .mb-amt-sub{white-space:normal; min-width:0; text-align:right; overflow-wrap:anywhere;}
 
+/* ---------- Admin Paneli kartları ---------- */
+/* Yükseklik geçişi uzun kartlarda her karede bütün sayfayı yeniden dizip takılıyordu: kart hemen açılır, içeriği kısaca belirir */
+html.tel #panelAyarlar > .card.acc > .acc-body, html.tel #panelAyarlar > .card.acc > .acc-body > .acc-inner{transition:none;}
+html.tel #panelAyarlar > .card.acc.open > .acc-body > .acc-inner{animation:telAcc .16s ease-out;}
+@keyframes telAcc{from{opacity:0;}}
+/* İlk açılışta sayfa parça parça gelir: kartlar, kapatan betik (.acc) çalışana kadar açık görünüp sonra çöküyordu. Baştan kapalı çizilir */
+html.tel #panelAyarlar > .card:not(.acc, .danger-card){padding-top:0; padding-bottom:0; margin-bottom:10px;}
+html.tel #panelAyarlar > .card:not(.acc, .danger-card) > h2{padding:16px 0; margin:0;}
+html.tel #panelAyarlar > .card:not(.acc, .danger-card) > :not(h2){display:none !important;}
+/* Açılış solması yalnız bu sayfadaydı ve betikler yüklenirken oynadığı için ilk açılışta kare atlıyordu */
+html.tel #panelAyarlar.home-panel.active{animation:none;}
+
 /* ---------- Ana ekrana ekle (Admin Paneli) ---------- */
 .sa-only{display:none !important;}
 html.standalone .sa-only{display:inline-flex !important; margin:0 0 12px !important;}
