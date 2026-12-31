@@ -88,6 +88,7 @@ public class StatementsController : Controller
             var at = DateTime.SpecifyKind(a.CreatedAt, DateTimeKind.Utc).ToLocalTime();
             return new
             {
+                id = a.Id,
                 url = _arch.Exists(a) ? Url.Action(nameof(Open), new { id = a.Id }) : null,   // null: dosya klasörden silinmiş
                 name = Path.GetFileName(a.File),
                 date = at.ToString("dd.MM.yyyy"), time = at.ToString("HH:mm"),

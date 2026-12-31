@@ -102,7 +102,7 @@ public static class StatementPdf
                         g.Item().Table(t =>
                         {
                             t.ColumnsDefinition(d => { d.RelativeColumn(); d.RelativeColumn(); d.RelativeColumn(); });
-                            Head(t.Cell(), "Altın Ciro", true); Head(t.Cell(), "Alınan Altın", true); Head(t.Cell(), "Kalan Altın Bakiyesi", true);
+                            Head(t.Cell(), "Altın Bakiye", true); Head(t.Cell(), "Alınan Altın", true); Head(t.Cell(), "Kalan Altın Bakiyesi", true);
                             Cell(t.Cell()).AlignRight().Text(Fmt.Gr(m.Totals.GoldTotal));
                             Cell(t.Cell()).AlignRight().Text(Fmt.Gr(m.Totals.GoldPaid));
                             Cell(t.Cell()).AlignRight().Text(Fmt.Gr(m.Totals.GoldRest));

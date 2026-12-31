@@ -705,11 +705,11 @@ window.mtPerRange = function (p) {
             return res.json();
         }
         // PDF sunucuda hazırlanır, önizlemede açılır
-        async function pdf(url, html, dataUrl, btn) {
+        async function pdf(url, dataUrl, btn) {
             if (btn) btn.disabled = true;
             try {
                 var d = await data(dataUrl);
-                if (!d.rows || !d.rows.length) toast('Seçili kayıt yok.'); else await mtStmtPrev.pdf(url, html, cust(d));
+                if (!d.rows || !d.rows.length) toast('Seçili kayıt yok.'); else await mtStmtPrev.pdf(url, cust(d));
             } catch (e) { toast('PDF hazırlanamadı. Yeniden deneyin.'); }
             if (btn) btn.disabled = false;
         }

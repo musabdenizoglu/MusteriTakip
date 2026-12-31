@@ -112,10 +112,11 @@
     // Büyütülmüş fotoğrafta çalışmaz: orada tek parmak resmin içinde gezdirir
     var im = $('imgModal');
     if (stage && im) pullClose(im, '.modal-inner', '.modal-close', PULL_IMG, 0.72, function () { return stage.classList.contains('zoomed'); });
+    // Büyütülmüş ekstre önizlemesinde (statement.js .stmt-zoomed) de tek parmak gezdirir.
     // Kartlar sayfaya sonradan eklenir (site.js mountModal). Yazılan kutuda imleç, açılan listede liste kaydırılır.
     var busy = function (t) {
         var a = d.activeElement;
-        return !!t.closest('[role=listbox]') || (!!a && a.matches('input, textarea, select, [contenteditable=true]') && a.contains(t));
+        return !!t.closest('[role=listbox], .stmt-zoomed') || (!!a && a.matches('input, textarea, select, [contenteditable=true]') && a.contains(t));
     };
     var wirePull = function () {
         d.querySelectorAll('.confirm-modal').forEach(function (m) { pullClose(m, '.confirm-card', '.x-close', PULL_CARD, 0.55, busy); });

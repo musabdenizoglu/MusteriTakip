@@ -304,8 +304,9 @@ html body .home-content > .mv-switch a{display:inline-flex;align-items:center;mi
 
 /* Ekstre Arşivi kartı (statement.js) */
 .stmt-arch { overflow: auto; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-.stmt-arch-row { display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; font-size: .92rem; }
-a.stmt-arch-row:hover, a.stmt-arch-row:focus-visible { background: var(--bg); border-color: var(--teal); }
+.stmt-arch-row { display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); width: 100%; flex: 0 0 auto; background: transparent; font: inherit; font-size: .92rem; text-align: left; }
+button.stmt-arch-row { cursor: pointer; }
+button.stmt-arch-row:hover, button.stmt-arch-row:focus-visible { background: var(--bg); border-color: var(--teal); }
 div.stmt-arch-row { opacity: .6; }
 .stmt-arch-row .k { flex: 0 0 auto; width: 40px; text-align: center; font-size: .72rem; font-weight: 700; padding: 3px 0; border-radius: 5px; color: #fff; background: #2E6F5E; }
 .stmt-arch-row .k.pdf { background: #A63A38; }

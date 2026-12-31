@@ -71,7 +71,7 @@
 (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
-    var stmtBase = '@Url.Action("Statement", new { id = c.Id })', stmtPdfUrl = '@Url.Action("StatementPdf", new { id = c.Id })';
+    var stmtPdfUrl = '@Url.Action("StatementPdf", new { id = c.Id })';
     var stmtCust = @Json.Serialize(new { id = c.Id, name = c.Name, code = c.Code, wa = Fmt.WaPhone(c.Phone), email = c.Email });
     var money = function (v) { return (Number(v) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'; };
     function todayStr() { var d = new Date(), p = function (v) { return (v < 10 ? '0' : '') + v; }; return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear(); }
@@ -377,9 +377,9 @@
     })();
     // Hesap Ekstresi / PDF: önce dönem seçtiren kart açılır
     document.querySelectorAll('[data-stmt-print]').forEach(function (b) { b.addEventListener('click', function () { window.mtStmtPdf(); }); });
-    document.querySelectorAll('[data-stmt-arch]').forEach(function (b) { b.addEventListener('click', function () { mtStmtPrev.archive(stmtCust.id); }); });
+    document.querySelectorAll('[data-stmt-arch]').forEach(function (b) { b.addEventListener('click', function () { mtStmtPrev.archive(stmtCust); }); });
     function openStmtPdf(q, btn) {
-        return mtStmtPrev.pdf(stmtPdfUrl + (q ? '?' + q : ''), stmtBase + '?embed=true' + (q ? '&' + q : ''), stmtCust, btn);
+        return mtStmtPrev.pdf(stmtPdfUrl + (q ? '?' + q : ''), stmtCust, btn);
     }
     function drawStatementImage(d) {
         var rows = d.rows, W = 980, pad = 36, rowH = 34, S = 2;

@@ -2,7 +2,7 @@
 // Ekstre oluşturulunca arşive YAZILMAZ; yalnız Kaydet, WhatsApp'ta paylaş ya da Mail ile gönder yapılınca yazılır.
 window.mtStmtPrev = window.mtStmtPrev || (function () {
     'use strict';
-    var cur = null, busy = false;
+    var cur = null, busy = false, zoom = null;
     function el(id) { return document.getElementById(id); }
     function toast(m) { window.mtStmt.toast(m); }
     function isOpen(m) { return m && m.classList.contains('open'); }
@@ -51,9 +51,9 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         m.innerHTML = '<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="stmtPrevTitle" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;">' +
             '<div class="pay-head"><h2 id="stmtPrevTitle"></h2><button type="button" class="x-close" data-x-for="stmtPrevClose" aria-label="Kapat">✕</button></div>' +
             '<p class="field-hint" style="margin:0;" id="stmtPrevHint"></p>' +
-            '<div id="stmtPrevBody" style="overflow:auto;flex:1 1 auto;min-height:0;border:1px solid var(--line);border-radius:8px;background:#fff;">' +
-            '<img id="stmtPrevImg" alt="Hesap ekstresi" style="display:block;width:100%;height:auto;">' +
-            '<iframe id="stmtPrevPdf" title="Hesap ekstresi" style="display:block;width:100%;height:62vh;border:0;background:#fff;"></iframe></div>' +
+            '<div id="stmtPrevBody" style="overflow:auto;overscroll-behavior:contain;flex:0 1 auto;height:62vh;min-height:0;border:1px solid var(--line);border-radius:8px;background:#fff;">' +
+            '<div id="stmtPrevZoom"><img id="stmtPrevImg" alt="Hesap ekstresi" draggable="false" style="display:block;width:100%;height:auto;"><div id="stmtPrevPages"></div></div>' +
+            '<iframe id="stmtPrevPdf" title="Hesap ekstresi" style="display:block;width:100%;height:100%;border:0;background:#fff;"></iframe></div>' +
             '<form id="stmtMailForm" novalidate hidden><label for="stmtMailTo">E-posta adresi</label>' +
             '<div style="display:flex;gap:8px;"><input type="email" id="stmtMailTo" autocomplete="off" style="flex:1 1 auto;min-width:0;"><button class="btn" id="stmtMailSend" type="submit">Gönder</button></div>' +
             '<p class="pm-error" id="stmtMailErr" role="alert"></p></form>' +
@@ -62,6 +62,7 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
             '<button class="btn secondary" id="stmtPrevMail" type="button">Mail ile gönder</button>' +
             '<button class="btn" id="stmtPrevSave" type="button">Kaydet</button></div></div>';
         document.body.appendChild(m);
+        zoom = zoomer(el('stmtPrevBody'), el('stmtPrevZoom'));
 
         el('stmtPrevClose').addEventListener('click', close);
         m.addEventListener('click', function (e) { if (e.target === m) close(); });
@@ -70,7 +71,7 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         el('stmtPrevSave').addEventListener('click', once(async function (o) {
             var d = o.cust.id ? await archive(o, 'indir') : null;
             download(d ? d.name : o.name, o.blob);
-            toast(d ? 'Ekstre indirildi ve arşive kaydedildi.' : o.cust.id ? 'Ekstre indirildi ama arşive kaydedilemedi.' : 'Ekstre indirildi.');
+            toast(d && !o.back ? 'Ekstre indirildi ve arşive kaydedildi.' : o.cust.id && !d ? 'Ekstre indirildi ama arşive kaydedilemedi.' : 'Ekstre indirildi.');
         }));
 
         el('stmtPrevShare').addEventListener('click', once(async function (o) {
@@ -86,7 +87,7 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
             var d = o.cust.id ? await archive(o, 'whatsapp') : null;
             var fail = o.cust.id && !d ? ' Ekstre arşive kaydedilemedi.' : '';
             if (!shared) toast('Dosya indirildi. WhatsApp sohbetinde ataç (📎) ile ekleyip gönderin.' + fail);
-            else toast(fail ? fail.trim() : d ? 'Ekstre paylaşıldı ve arşive kaydedildi.' : 'Ekstre paylaşıldı.');
+            else toast(fail ? fail.trim() : d && !o.back ? 'Ekstre paylaşıldı ve arşive kaydedildi.' : 'Ekstre paylaşıldı.');
         }));
 
         el('stmtPrevMail').addEventListener('click', function () {
@@ -113,25 +114,122 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
     function close() {
         var m = el('stmtPrev'); m.classList.remove('open');
         if (cur && cur.url) URL.revokeObjectURL(cur.url);
-        cur = null;
-        el('stmtPrevImg').removeAttribute('src'); el('stmtPrevPdf').removeAttribute('src');
+        var back = cur && cur.back; cur = null;
+        el('stmtPrevImg').removeAttribute('src'); el('stmtPrevPdf').removeAttribute('src'); el('stmtPrevPages').textContent = '';
+        if (back) setTimeout(back, 0);   // arşivden açıldıysa listeye dönülür (0: aynı Esc tuşu listeyi de kapatmasın)
     }
 
-    // o: { blob, kind: 'pdf' | 'jpg', cust: { id, name, code, wa, email }, html } · cust.id 0 ise (birden çok müşteri) arşiv ve mail yoktur
-    // html: ekstrenin sayfa hâli; PDF'i çerçevede gösteremeyen telefonlarda önizleme için
+    // Yakınlaştırma ve gezdirme (JPG ve telefondaki PDF). Fotoğraf penceresiyle aynı: tekerlek büyütür, tık 1,75 kat büyütür / sıfırlar,
+    // basılı tutup sürükleyince gezilir. Telefonda iki parmak büyütür, tek parmakla gezilir (tarayıcının kendi kaydırması).
+    // Büyütme içerik kutusunun genişliğidir; böylece gezdirme kutunun kaydırmasıyla olur.
+    function zoomer(box, inner) {
+        var MAX = 6, z = 1, goal = 1, raf = 0, at = null, drag = null, moved = false, pinch = null;
+        // Ekrandaki noktanın içerikte denk geldiği yer (0–1)
+        function spot(x, y) {
+            var r = box.getBoundingClientRect();
+            return { fx: (box.scrollLeft + x - r.left) / (inner.offsetWidth || 1), fy: (box.scrollTop + y - r.top) / (inner.offsetHeight || 1) };
+        }
+        function set(v, s, x, y) {   // s noktası ekranda x, y'ye gelecek biçimde büyütür
+            z = Math.min(Math.max(v, 1), MAX);
+            inner.style.width = z * 100 + '%';
+            box.classList.toggle('stmt-zoomed', z > 1.001);   // phone.js: büyütülmüşken aşağı çekmek kartı kapatmaz
+            var r = box.getBoundingClientRect();
+            box.scrollLeft = s.fx * inner.offsetWidth - (x - r.left);
+            box.scrollTop = s.fy * inner.offsetHeight - (y - r.top);
+        }
+        function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+        function step() {
+            var d = goal - z, s = spot(at.x, at.y);
+            if (Math.abs(d) < 0.002) { set(goal, s, at.x, at.y); raf = 0; return; }
+            set(z + d * 0.2, s, at.x, at.y);
+            raf = requestAnimationFrame(step);
+        }
+        function to(v, x, y) { goal = Math.min(Math.max(v, 1), MAX); at = { x: x, y: y }; if (!raf) raf = requestAnimationFrame(step); }
+
+        box.addEventListener('wheel', function (e) {
+            e.preventDefault();
+            var dy = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+            to(goal * Math.exp(-Math.max(-150, Math.min(150, dy)) * 0.002), e.clientX, e.clientY);
+        }, { passive: false });
+        inner.addEventListener('click', function (e) {
+            if (moved) { moved = false; return; }
+            to(goal > 1.001 ? 1 : 1.75, e.clientX, e.clientY);
+        });
+        inner.addEventListener('mousedown', function (e) {
+            moved = false;
+            if (e.button !== 0) return;
+            e.preventDefault(); stop(); goal = z;
+            drag = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop };
+            inner.style.cursor = 'grabbing';
+        });
+        window.addEventListener('mousemove', function (e) {
+            if (!drag) return;
+            if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) moved = true;
+            box.scrollLeft = drag.l - (e.clientX - drag.x); box.scrollTop = drag.t - (e.clientY - drag.y);
+        });
+        window.addEventListener('mouseup', function () { if (drag) { drag = null; inner.style.cursor = 'grab'; } });
+
+        function two(e) {
+            var a = e.touches[0], b = e.touches[1];
+            return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+        }
+        box.addEventListener('touchstart', function (e) {
+            pinch = null;
+            if (e.touches.length !== 2) return;
+            stop();
+            var p = two(e); pinch = { d: p.d, z: z, s: spot(p.x, p.y) };
+        }, { passive: true });
+        box.addEventListener('touchmove', function (e) {
+            if (!pinch || e.touches.length !== 2) return;
+            if (e.cancelable) e.preventDefault();
+            var p = two(e); set(pinch.z * p.d / pinch.d, pinch.s, p.x, p.y); goal = z;
+        }, { passive: false });
+        ['touchend', 'touchcancel'].forEach(function (t) { box.addEventListener(t, function () { pinch = null; }, { passive: true }); });
+
+        return function () {   // yeni ekstre açılınca baştan: kutuya sığmış hâli
+            stop(); z = goal = 1; drag = pinch = null; moved = false;
+            inner.style.width = '100%'; inner.style.cursor = 'grab'; box.classList.remove('stmt-zoomed'); box.scrollLeft = box.scrollTop = 0;
+        };
+    }
+
+    // Telefonda PDF: tarayıcı çerçevede gösteremediği için sayfalar pdf.js ile çizilir
+    async function drawPages(o) {
+        var box = el('stmtPrevPages'); box.textContent = 'Yükleniyor…';
+        try {
+            var lib = await import('/lib/pdfjs/pdf.min.mjs');
+            lib.GlobalWorkerOptions.workerSrc = '/lib/pdfjs/pdf.worker.min.mjs';
+            var doc = await lib.getDocument({ data: new Uint8Array(await o.blob.arrayBuffer()) }).promise;
+            var sc = doc.numPages > 6 ? 2 : 3;   // büyütünce yazı net kalsın; çok sayfada telefonun belleği dolmasın
+            for (var i = 1; i <= doc.numPages && cur === o; i++) {
+                var pg = await doc.getPage(i), v = pg.getViewport({ scale: sc }), cv = document.createElement('canvas');
+                cv.width = v.width; cv.height = v.height; cv.style.cssText = 'display:block;width:100%;height:auto;';
+                await pg.render({ canvas: cv, canvasContext: cv.getContext('2d'), viewport: v }).promise;
+                if (cur !== o) break;
+                if (i === 1) box.textContent = '';
+                box.appendChild(cv);
+            }
+            doc.loadingTask.destroy();
+        } catch (e) { if (cur === o) box.textContent = 'PDF burada gösterilemedi. Kaydet düğmesiyle indirip açabilirsiniz.'; }
+    }
+
+    // o: { blob, kind: 'pdf' | 'jpg', cust: { id, name, code, wa, email } } · cust.id 0 ise (birden çok müşteri) arşiv ve mail yoktur
+    // Arşivden açılırken: archiveId ve name doludur (yeniden kaydedilmez, işlem aynı kayda eklenir), back: kapanınca listeye dönüş
     function show(o) {
         var m = modal(), pdf = o.kind === 'pdf';
         if (isOpen(m)) close();
-        cur = o; o.name = fileName(o.cust, o.kind); o.url = URL.createObjectURL(o.blob);
-        el('stmtPrevTitle').textContent = 'Ekstre Önizleme (' + o.kind.toUpperCase() + ')';
-        el('stmtPrevHint').textContent = o.cust.id ? 'Kaydettiğinizde ya da gönderdiğinizde ekstre arşivine eklenir.' : 'Birden çok müşteri seçili olduğu için arşive eklenmez.';
+        cur = o; o.name = o.name || fileName(o.cust, o.kind); o.url = URL.createObjectURL(o.blob);
+        el('stmtPrevTitle').textContent = (o.back ? 'Arşivdeki Ekstre (' : 'Ekstre Önizleme (') + o.kind.toUpperCase() + ')';
+        el('stmtPrevHint').textContent = o.back ? o.name : o.cust.id ? 'Kaydettiğinizde ya da gönderdiğinizde ekstre arşivine eklenir.' : 'Birden çok müşteri seçili olduğu için arşive eklenmez.';
+        zoom();
         el('stmtPrevImg').style.display = pdf ? 'none' : 'block';
-        el('stmtPrevPdf').style.display = pdf ? 'block' : 'none';
+        var phone = !navigator.pdfViewerEnabled || (window.matchMedia && matchMedia('(pointer: coarse)').matches), pages = pdf && phone;
+        el('stmtPrevZoom').style.display = pdf && !pages ? 'none' : 'block';
+        el('stmtPrevPdf').style.display = pdf && !pages ? 'block' : 'none';
         if (!pdf) el('stmtPrevImg').src = o.url;
+        else if (pages) drawPages(o);
         else {
-            var phone = !navigator.pdfViewerEnabled || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
             // toolbar=0: görüntüleyicinin kendi indirme düğmesi gizlenir, oradan indirilen ekstre arşive girmezdi
-            el('stmtPrevPdf').src = phone && o.html ? o.html : o.url + '#toolbar=0&navpanes=0&view=FitH';
+            el('stmtPrevPdf').src = o.url + '#toolbar=0&navpanes=0&view=FitH';
         }
         el('stmtPrevMail').style.display = o.cust.id ? '' : 'none';
         el('stmtMailForm').hidden = true; el('stmtMailErr').textContent = ''; el('stmtMailTo').value = o.cust.email || '';
@@ -139,12 +237,12 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
     }
 
     // PDF sunucuda hazırlanır ve önizlemede açılır
-    async function pdf(url, html, cust, btn) {
+    async function pdf(url, cust, btn) {
         if (btn) btn.disabled = true;
         try {
             var res = await fetch(url, { credentials: 'same-origin' });
             if (!res.ok || (res.headers.get('content-type') || '').indexOf('application/pdf') < 0) throw 0;
-            show({ blob: await res.blob(), kind: 'pdf', cust: cust, html: html });
+            show({ blob: await res.blob(), kind: 'pdf', cust: cust });
         } catch (e) { toast('PDF hazırlanamadı. Yeniden deneyin.'); }
         finally { if (btn) btn.disabled = false; }
     }
@@ -165,18 +263,31 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen(m)) hide(); });
         return m;
     }
-    async function openArchive(custId) {
+    // Arşivdeki dosya, yeni oluşturulan ekstreyle aynı önizlemede açılır; kapatılınca listeye dönülür
+    async function openFile(r, cust, btn) {
+        btn.disabled = true;
+        try {
+            var res = await fetch(r.url, { credentials: 'same-origin' });
+            if (!res.ok || !/^(application\/pdf|image\/jpeg)/.test(res.headers.get('content-type') || '')) throw 0;
+            var blob = await res.blob();
+            if (!isOpen(el('stmtArch'))) return;   // beklerken kart kapatıldı
+            el('stmtArch').classList.remove('open');
+            show({ blob: blob, kind: r.kind.toLowerCase(), cust: cust, name: r.name, archiveId: r.id, back: function () { openArchive(cust); } });
+        } catch (e) { toast('Ekstre açılamadı. Yeniden deneyin.'); }
+        finally { btn.disabled = false; }
+    }
+    async function openArchive(cust) {
         var m = archModal(), list = el('stmtArchList'), info = el('stmtArchInfo');
         list.textContent = ''; info.textContent = 'Yükleniyor…'; m.classList.add('open');
         try {
-            var res = await fetch('/Statements/List/' + custId, { credentials: 'same-origin', cache: 'no-store' });
+            var res = await fetch('/Statements/List/' + cust.id, { credentials: 'same-origin', cache: 'no-store' });
             if (!res.ok) throw 0;
             var rows = await res.json();
             list.textContent = '';
             info.textContent = rows.length ? rows.length + ' ekstre · açmak için tıklayın' : 'Arşivde ekstre yok. İndirdiğiniz ya da WhatsApp / mail ile gönderdiğiniz ekstreler burada listelenir.';
             rows.forEach(function (r) {
-                var a = document.createElement(r.url ? 'a' : 'div'); a.className = 'stmt-arch-row'; a.title = r.name;
-                if (r.url) { a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; }
+                var a = document.createElement(r.url ? 'button' : 'div'); a.className = 'stmt-arch-row'; a.title = r.name;
+                if (r.url) { a.type = 'button'; a.addEventListener('click', function () { openFile(r, cust, a); }); }
                 [['k ' + r.kind.toLowerCase(), r.kind], ['d', r.date + '  ' + r.time], ['a', r.url ? r.actions : 'Dosya bulunamadı']].forEach(function (x) {
                     var s = document.createElement('span'); s.className = x[0]; s.textContent = x[1]; a.appendChild(s);
                 });
