@@ -178,7 +178,11 @@ html.mb body .mb-card .mb-thumb img { width: 100% !important; height: 100% !impo
 html.mb body .mb-card .mb-thumb svg { width: 34px; height: 34px; }
 html.mb body .mb-card .mb-thumb .ev-ic { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; font-size: .75rem; font-weight: 800; }
 html.mb body .mb-card .mb-thumb .ev-ic svg { width: 22px; height: 22px; }
-html.mb body .mb-card.mb-ev .mb-thumb { width: 44px !important; height: 44px !important; border: 0; background: none; }
+html.mb body .mb-card.mb-ev .mb-thumb { width: 44px !important; height: 44px !important; border: 0; overflow: visible; background: none; }
+/* Ödeme / gider avatarı: masaüstü ana sayfadakiyle aynı (yuvarlak; ₺ mor, € pembe, $ yeşil, Au altın sarısı, gider açık kırmızı) */
+html.mb body .mb-card.mb-ev .mb-thumb .ev-ic { box-sizing: border-box; border-radius: 50%; font-size: .9rem; color: var(--k-on, #fff); background: var(--k, #4cc38a); box-shadow: 0 3px 8px color-mix(in srgb, var(--k, #4cc38a) 30%, transparent); }
+html.mb body .mb-card.mb-ev .mb-thumb .ev-ic.k-orange { color: var(--au-ink); background: var(--au-bg); border: 1px solid var(--au-line); }
+html.mb body .mb-card.mb-ev .mb-thumb .ev-ic.ev-exp { color: var(--k); background: color-mix(in srgb, var(--k) 13%, transparent); box-shadow: none; }
 
 /* Müşteri avatarı */
 html.mb body .mb-av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; }
