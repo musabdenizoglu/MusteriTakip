@@ -358,7 +358,8 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
     }
 
     // ---------------- Dönem seçme kartı ----------------
-    // x: { url, cust, portal, keys: işaretli kayıtları veren işlev (yoksa "Seçili kayıtlar" seçeneği çıkmaz), where: işaretlenecek listenin adı }
+    // x: { url, cust, portal, keys: işaretli kayıtları veren işlev (yoksa "Seçili kayıtlar" seçeneği çıkmaz), where: işaretlenecek listenin adı,
+    //      pick: listede seçim modunu açan işlev (yalnız telefondaki müşteri sayfası; verilmezse "Seçilenleri ekstre yap" düğmesi hiç eklenmez) }
     var per = null;
     function perModal() {
         var m = el('stmtImgModal');
@@ -383,11 +384,20 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         el('stmtImgGo').addEventListener('click', go);
         return m;
     }
+    function pickBtn(m) {
+        if (el('stmtImgPick')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.id = 'stmtImgPick'; b.className = 'btn secondary'; b.textContent = 'Seçilenleri ekstre yap';
+        b.style.cssText = 'width:100%;min-height:44px;margin:4px 0 0;';
+        m.querySelector('.stmt-opts').insertAdjacentElement('afterend', b);
+        b.addEventListener('click', function () { m.classList.remove('open'); per.pick(); });
+    }
     function radio(v) { return el('stmtImgModal').querySelector('input[name="stmtImgRange"]' + (v ? '[value="' + v + '"]' : ':checked')); }
     function pick(v) { radio(v).checked = true; el('stmtImgCustom').classList.toggle('on', v === 'custom'); }
     function dialog(x) {
         var m = perModal(), n = x.keys ? x.keys().length : 0, now = radio();
         per = x;
+        if (x.pick) pickBtn(m);
         radio('sel').parentNode.style.display = x.keys ? '' : 'none';
         el('stmtImgSelCnt').textContent = n;   // seçim yoksa (0) uyarı verir
         el('stmtImgWarn').textContent = '';

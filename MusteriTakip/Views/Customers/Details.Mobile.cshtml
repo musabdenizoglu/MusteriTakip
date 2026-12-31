@@ -5,7 +5,8 @@
     // Kayıt, düzenleme, silme ve geri alma sayfa yenilenmeden yapılır (site.js, [data-sync] alanları).
     // ⋯ İşlemler (WhatsApp özeti, ekstre, birleştirme, silme) ve müşteri erişimi kartı masaüstüyle ortaktır.
     // Sipariş kartındaki bulut düğmesi: dosya / 3B yükleme, 3B izleme, indirme, harici link ve özel link (Orders/Files, masaüstüyle ortak).
-    // Kur riski, kolaj, toplu seçim ve işlem türü süzgeci masaüstü sürümünde.
+    // ⋯ İşlemler → Hesap Ekstresi → "Seçilenleri ekstre yap": karta dokunarak seçim modu, altta seçim çubuğu (#mbPick).
+    // Kur riski, kolaj, toplu silme ve işlem türü süzgeci masaüstü sürümünde.
     Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
     var c = Model.Customer;
     ViewData["Title"] = c.Name;
@@ -139,6 +140,13 @@
     {<template id="rdt-@r.Id"><partial name="_RecDetail" model="r" /></template>}</div>
 <partial name="_RecDetailModal" />
 
+@* Ekstre için seçim çubuğu: yalnız seçim modunda görünür, alt menünün yerine geçer *@
+<div class="mb-pick" id="mbPick" role="region" aria-label="Ekstre için kayıt seçimi" tabindex="-1" hidden>
+    <span class="mb-pick-n" id="mbPickCount" role="status" aria-live="polite"></span>
+    <button type="button" class="btn secondary mb-btn" id="mbPickCancel">Vazgeç</button>
+    <button type="button" class="btn mb-btn" id="mbPickGo" disabled>Ekstre yap</button>
+</div>
+
 @* Müşteri Erişimi kartı ve ⋯ İşlemler pencereleri (masaüstüyle ortak) *@
 <partial name="~/Views/Access/_CustModal.cshtml" />
 <partial name="_CustActions" />
@@ -158,5 +166,68 @@
         });
     });
     document.addEventListener('mt:custphone', function (e) { contact('mbCustPhone', e.detail.phone, 'tel:+' + e.detail.num); });
+})();
+// ---- Seçilenleri ekstre yap: karta dokununca seçilir; seçim iki sekmede ortaktır (anahtar: data-rec) ----
+(function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var lists = [$('mbRecList'), $('mbHistList')], bar = $('mbPick'), count = $('mbPickCount'), goBtn = $('mbPickGo'), cancelBtn = $('mbPickCancel');
+    var KEY = 'mtStmtPick:@c.Id', on = false, busy = false, sel = new Set(), seen = new Set();
+    function cards() { return lists.flatMap(function (l) { return Array.from(l.querySelectorAll('.mb-card[data-rec]')); }); }
+    function paint() {
+        document.documentElement.classList.toggle('mb-picking', on);
+        cards().forEach(function (c) {
+            var picked = on && sel.has(c.dataset.rec);
+            c.classList.toggle('mb-picked', picked);
+            if (on) { c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', picked ? 'true' : 'false'); c.tabIndex = 0; }
+            else ['role', 'aria-checked', 'tabindex'].forEach(function (a) { c.removeAttribute(a); });
+        });
+        bar.hidden = !on;
+        count.textContent = on ? sel.size + ' kayıt seçildi' : '';
+        goBtn.disabled = busy || !sel.size; cancelBtn.disabled = busy;
+    }
+    // Liste yenilenince: işaretler yeniden konur, listeden çıkan (silinen) kayıt seçimden düşer.
+    // Yüklü dönemin dışındaki seçimler (seen'de yok) korunur.
+    function refresh() {
+        var now = new Set(cards().map(function (c) { return c.dataset.rec; }));
+        sel.forEach(function (k) { if (seen.has(k) && !now.has(k)) sel.delete(k); });
+        seen = now;
+        if (on) paint();
+    }
+    function toggle(c) {
+        var k = c.dataset.rec; if (busy || !k) return;   // yıl sonu devri: data-rec yok, seçilmez
+        if (!sel.delete(k)) sel.add(k);
+        paint();
+    }
+    window.mtCustPick = function () { on = true; paint(); bar.focus({ preventScroll: true }); };
+    lists.forEach(function (l) {
+        // Seçim modunda kartın içi dokunmaya kapalıdır (mobile-pages.css): fotoğraf ve not açılmaz.
+        // preventDefault: mobile.js ayrıntı penceresini açmaz
+        l.addEventListener('click', function (e) {
+            var c = on && e.target.closest('.mb-card'); if (!c) return;
+            e.preventDefault(); toggle(c);
+        });
+        l.addEventListener('keydown', function (e) {
+            if (!on || (e.key !== ' ' && e.key !== 'Enter') || !e.target.matches('.mb-card[data-rec]')) return;
+            e.preventDefault(); toggle(e.target);
+        });
+        new MutationObserver(refresh).observe(l, { childList: true });
+    });
+    cancelBtn.addEventListener('click', function () { on = false; sel.clear(); paint(); $('custMoreBtn').focus({ preventScroll: true }); });
+    goBtn.addEventListener('click', async function () {
+        busy = true; paint(); goBtn.textContent = 'Hazırlanıyor…';
+        try { await window.mtCustActs.stmtSel(Array.from(sel)); }
+        finally { busy = false; goBtn.textContent = 'Ekstre yap'; paint(); }
+    });
+    // Dönem kutusunda başka yıl seçilince sayfa o yılla açılır (site.js): seçim yeni sayfaya taşınır.
+    // Sayfa açılmadan süzülüyorsa olay buraya geri döner ve saklanan silinir
+    var isPer = function (e) { return e.target.matches && e.target.matches('select[data-period-sel]'); };
+    function stash(v) { try { if (v) sessionStorage.setItem(KEY, v); else sessionStorage.removeItem(KEY); } catch (e) { } }
+    window.addEventListener('change', function (e) { if (on && isPer(e)) stash(JSON.stringify(Array.from(sel))); }, true);
+    window.addEventListener('change', function (e) { if (isPer(e)) stash(null); });
+    refresh();
+    try {
+        var kept = sessionStorage.getItem(KEY);
+        if (kept) { stash(null); sel = new Set(JSON.parse(kept)); on = true; paint(); }
+    } catch (e) { }
 })();
 </script>
