@@ -1,7 +1,7 @@
 @model KasaVm
 @{
     // Telefon sürümü: Kasa hareketleri. Toplamlar, arama + dönem, hareket kartları; Ödeme / Gider ekle pencereleri.
-    // Seçerek PDF / resim / toplu silme ve Excel masaüstü sürümünde.
+    // Karta uzun basınca seçim modu: seçilenleri ekstre yap / sil (_MbPick, mobile-pick.js). Excel masaüstü sürümünde.
     Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
     ViewData["Title"] = "Kasa";
     var t = Model.Totals;
@@ -44,7 +44,7 @@
                data-mb-search data-list="mbKasaList" data-per="kasaPeriod" data-empty="mbKasaEmpty">
         <partial name="_PeriodSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["PeriodSelectId"] = "kasaPeriod", ["PeriodValue"] = Model.Period }' />
     </div>
-    <div class="mb-list" id="mbKasaList" data-sync="html">
+    <div class="mb-list" id="mbKasaList" data-sync="html" data-pick>
         @foreach (var m in items.Concat(Model.CarryRows))
         {
             <partial name="_MbMove" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "kasa" }' />
@@ -52,3 +52,7 @@
     </div>
     <div class="mb-empty" id="mbKasaEmpty" data-none="Henüz kasa hareketi yok" hidden="@(count > 0)">Henüz kasa hareketi yok</div>
 </section>
+
+@section Scripts {
+    <partial name="_MbPick" />
+}

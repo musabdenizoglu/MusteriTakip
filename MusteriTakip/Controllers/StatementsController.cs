@@ -111,7 +111,7 @@ public class StatementsController : Controller
         return File(fs, a.File.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? "application/pdf" : "image/jpeg", enableRangeProcessing: true);
     }
 
-    static async Task<byte[]?> ReadAsync(IFormFile? f)
+    internal static async Task<byte[]?> ReadAsync(IFormFile? f)
     {
         if (f == null || f.Length == 0 || f.Length > MaxSize) return null;
         using var ms = new MemoryStream((int)f.Length);

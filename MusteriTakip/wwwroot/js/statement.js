@@ -2,10 +2,16 @@
 // Müşteri sayfası (_CustActions), Kasa ve müşteri girişi (Views/Portal) ortak kullanır; site.js'e bağlı değildir (müşteri girişinde yüklenmez).
 // PDF ve JPG sunucuda aynı tasarımdan üretilir (Services/StatementPdf.cs). Yöneticide ekstre oluşturulunca arşive YAZILMAZ;
 // yalnız Kaydet, WhatsApp'ta paylaş ya da Mail ile gönder yapılınca yazılır. Müşteri girişinde arşiv ve mail yoktur.
+// Telefondaki model kolajı da aynı önizlemede açılır (collage): metinleri WORDS'ten gelir, arşive hiç yazılmaz.
 window.mtStmtPrev = window.mtStmtPrev || (function () {
     'use strict';
     var cur = null, busy = false, zoom = null, toastT = 0, drawNo = 0;
     var EXPIRED = 'Oturumunuz sona erdi. Sayfayı yenileyip yeniden giriş yapın.';
+    // Önizlemedeki belgenin adı geçen metinler
+    var WORDS = {
+        stmt: { name: 'Ekstre', title: 'Hesap Ekstresi', text: 'hesap ekstreniz ektedir.', file: 'ekstre', mail: '/Statements/Mail' },
+        collage: { name: 'Kolaj', title: 'Kolaj', text: 'model kolajınız ektedir.', file: 'kolaj', mail: '/Collage/Mail' }
+    };
     function el(id) { return document.getElementById(id); }
     function toast(msg) {
         var t = el('mtToast');
@@ -36,7 +42,8 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
     function addDoc(o, kind, blob, name, archiveId) {
         o.docs[kind] = { kind: kind, blob: blob, name: name || fileName(o.cust, kind), archiveId: archiveId, url: URL.createObjectURL(blob) };
     }
-    function keeps(o) { return !o.portal && !!o.cust.id; }   // arşiv ve mail: yalnız yönetici, tek müşteri
+    function mails(o) { return !o.portal && !!o.cust.id; }          // mail: yalnız yönetici, tek müşteri
+    function keeps(o) { return mails(o) && o.w === WORDS.stmt; }   // arşiv: ayrıca yalnız ekstre
 
     // Ekstreyi sunucudan alır. Olmazsa kullanıcıya gösterilecek mesajla hata verir (e.say)
     async function load(url, kind) {
@@ -53,7 +60,7 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         fd.append('__RequestVerificationToken', window.mtToken());
         fd.append('customerId', o.cust.id);
         if (d.archiveId) fd.append('archiveId', d.archiveId);
-        fd.append('file', d.blob, 'ekstre.' + d.kind);
+        fd.append('file', d.blob, o.w.file + '.' + d.kind);
         Object.keys(extra).forEach(function (k) { fd.append(k, extra[k]); });
         var res = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -79,11 +86,11 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         if (m) return m;
         m = document.createElement('div'); m.className = 'confirm-modal'; m.id = 'stmtPrev';
         m.innerHTML = '<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="stmtPrevTitle" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;">' +
-            '<div class="pay-head"><h2 id="stmtPrevTitle"></h2><button type="button" class="x-close" aria-label="Kapat">✕</button></div>' +
+            '<div class="pay-head"><h2 id="stmtPrevTitle"></h2><span class="stmt-tag" id="stmtPrevTag" hidden></span><button type="button" class="x-close" aria-label="Kapat">✕</button></div>' +
             '<p class="field-hint" style="margin:0;" id="stmtPrevHint"></p>' +
             '<div id="stmtPrevBody" style="overflow:auto;overscroll-behavior:contain;flex:0 1 auto;height:62vh;min-height:0;border:1px solid var(--line);border-radius:8px;background:#fff;">' +
-            '<div id="stmtPrevZoom"><img id="stmtPrevImg" alt="Hesap ekstresi" draggable="false" style="display:block;width:100%;height:auto;"><div id="stmtPrevPages"></div></div>' +
-            '<iframe id="stmtPrevPdf" title="Hesap ekstresi" style="display:block;width:100%;height:100%;border:0;background:#fff;"></iframe></div>' +
+            '<div id="stmtPrevZoom"><img id="stmtPrevImg" alt="" draggable="false" style="display:block;width:100%;height:auto;"><div id="stmtPrevPages"></div></div>' +
+            '<iframe id="stmtPrevPdf" style="display:block;width:100%;height:100%;border:0;background:#fff;"></iframe></div>' +
             '<form id="stmtMailForm" novalidate hidden><label for="stmtMailTo">E-posta adresi</label>' +
             '<div style="display:flex;gap:8px;"><input type="email" id="stmtMailTo" autocomplete="off" style="flex:1 1 auto;min-width:0;"><button class="btn" id="stmtMailSend" type="submit">Gönder</button></div>' +
             '<p class="pm-error" id="stmtMailErr" role="alert"></p></form>' +
@@ -122,11 +129,11 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         el('stmtPrevSave').addEventListener('click', once(async function (o, f) {
             var d = keeps(o) ? await archive(o, f, 'indir') : null;
             download(d ? d.name : f.name, f.blob);
-            toast(d && !o.back ? 'Ekstre indirildi ve arşive kaydedildi.' : keeps(o) && !d ? 'Ekstre indirildi ama arşive kaydedilemedi.' : 'Ekstre indirildi.');
+            toast(o.w.name + (d && !o.back ? ' indirildi ve arşive kaydedildi.' : keeps(o) && !d ? ' indirildi ama arşive kaydedilemedi.' : ' indirildi.'));
         }));
 
         el('stmtPrevShare').addEventListener('click', once(async function (o, f) {
-            var text = o.portal ? 'Hesap ekstresi' : (o.cust.id ? 'Merhaba ' + o.cust.name + ', ' : '') + 'hesap ekstreniz ektedir.', shared = false;
+            var text = o.portal ? 'Hesap ekstresi' : (o.cust.id ? 'Merhaba ' + o.cust.name + ', ' : '') + o.w.text, shared = false;
             try {
                 var file = new File([f.blob], f.name, { type: f.blob.type });
                 if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: text }); shared = true; }
@@ -140,7 +147,7 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
             var d = keeps(o) ? await archive(o, f, 'whatsapp') : null;
             var fail = keeps(o) && !d ? ' Ekstre arşive kaydedilemedi.' : '';
             if (!shared) toast('Dosya indirildi. WhatsApp sohbetinde ataç (📎) ile ekleyip gönderin.' + fail);
-            else toast(fail ? fail.trim() : d && !o.back ? 'Ekstre paylaşıldı ve arşive kaydedildi.' : 'Ekstre paylaşıldı.');
+            else toast(fail ? fail.trim() : o.w.name + (d && !o.back ? ' paylaşıldı ve arşive kaydedildi.' : ' paylaşıldı.'));
         }));
 
         el('stmtPrevMail').addEventListener('click', function () {
@@ -157,7 +164,7 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         if (!to) { err.textContent = 'E-posta adresini yazın.'; return; }
         b.disabled = true; b.textContent = 'Gönderiliyor…';
         try {
-            var d = await post('/Statements/Mail', o, f, { to: to });
+            var d = await post(o.w.mail, o, f, { to: to });
             if (d.ok) { toast(d.msg); if (cur === o) el('stmtMailForm').hidden = true; }
             else if (cur === o) err.textContent = d.msg; else toast(d.msg);
         } catch (e) { if (cur === o) err.textContent = 'E-posta gönderilemedi. Yeniden deneyin.'; else toast('E-posta gönderilemedi.'); }
@@ -282,7 +289,7 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         clearPrint();
         var f = o.docs.pdf;
         if (f && !phone()) {
-            var fr = document.createElement('iframe'); fr.id = 'stmtPrintFrame'; fr.title = 'Ekstre yazdırma'; fr.tabIndex = -1; fr.setAttribute('aria-hidden', 'true');
+            var fr = document.createElement('iframe'); fr.id = 'stmtPrintFrame'; fr.title = o.w.name + ' yazdırma'; fr.tabIndex = -1; fr.setAttribute('aria-hidden', 'true');
             fr.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px;border:0;';
             // Tarayıcı PDF'i çerçevede açamazsa (ör. indirmeye ayarlıysa) onload hiç gelmeyebilir: 6 sn sonra yeni sekmede açılır
             var ready = await new Promise(function (ok) { fr.onload = function () { ok(true); }; setTimeout(ok, 6000); fr.src = f.url; document.body.appendChild(fr); });
@@ -313,8 +320,9 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
     // Ekrana o anki türü (o.kind) koyar
     function paint(o) {
         var d = doc(o), pdf = o.kind === 'pdf', pages = pdf && phone(), img = el('stmtPrevImg');
-        el('stmtPrevTitle').textContent = (o.back ? 'Arşivdeki Ekstre (' : 'Hesap Ekstresi (') + o.kind.toUpperCase() + ')';
-        note(o.back ? d.name : o.portal ? '' : o.cust.id ? 'Kaydettiğinizde ya da gönderdiğinizde ekstre arşivine eklenir.' : 'Birden çok müşteri seçili olduğu için arşive eklenmez.');
+        el('stmtPrevTitle').textContent = (o.back ? 'Arşivdeki Ekstre (' : o.w.title + ' (') + o.kind.toUpperCase() + ')';
+        note((o.note ? o.note + ' ' : '') + (o.back ? d.name : o.portal ? '' : o.w === WORDS.collage ? 'Arşive eklenmez; Kaydet yalnız bu cihaza indirir.'
+            : o.cust.id ? 'Kaydettiğinizde ya da gönderdiğinizde ekstre arşivine eklenir.' : 'Birden çok müşteri seçili olduğu için arşive eklenmez.'));
         kindBtn(o); zoom(); drawNo++;
         el('stmtPrevPages').textContent = '';
         img.style.display = pdf ? 'none' : 'block';
@@ -332,25 +340,28 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
 
     // o: { cust: { id, name, code, wa, email }, src (ekstrenin adresi), portal, kind, docs } · cust.id 0 ise (birden çok müşteri) arşiv ve mail yoktur
     // Arşivden açılırken src yoktur (dosya olduğu gibi gösterilir, çevrilmez), back: kapanınca listeye dönüş
+    // w: metinler (WORDS), note: açıklamanın başına yazılan not, tag: başlığın yanındaki uyarı etiketi
     function show(o) {
         var m = modal();
         if (isOpen(m)) close();
-        cur = o;
+        o.w = o.w || WORDS.stmt; cur = o;
+        el('stmtPrevImg').alt = el('stmtPrevPdf').title = o.w.title;
+        el('stmtPrevTag').hidden = !o.tag; el('stmtPrevTag').textContent = o.tag || '';
         el('stmtPrevShare').textContent = o.portal ? 'Paylaş' : 'WhatsApp\'ta paylaş';
-        el('stmtPrevKind').hidden = !o.src;
-        el('stmtPrevMail').hidden = !keeps(o);
-        el('stmtMailForm').hidden = true; el('stmtMailErr').textContent = ''; el('stmtMailTo').value = keeps(o) ? o.cust.email || '' : '';
+        el('stmtPrevKind').hidden = !o.src && !(o.docs.pdf && o.docs.jpg);
+        el('stmtPrevMail').hidden = !mails(o);
+        el('stmtMailForm').hidden = true; el('stmtMailErr').textContent = ''; el('stmtMailTo').value = mails(o) ? o.cust.email || '' : '';
         m.classList.add('open');
         paint(o);
     }
 
-    // Ekstreyi PDF olarak hazırlatıp önizlemede açar. x: { src, cust, portal }. Açılmadıysa nedenini döndürür (açıldıysa '')
+    // Ekstreyi PDF olarak hazırlatıp önizlemede açar. x: { src, cust, portal, note }. Açılmadıysa nedenini döndürür (açıldıysa '')
     async function open(x, btn) {
         if (btn) btn.disabled = true;
         try {
             var r = await load(x.src, 'pdf');
             if (r.empty) return 'empty';
-            var o = { src: x.src, cust: x.cust, portal: !!x.portal, kind: 'pdf', docs: {} };
+            var o = { src: x.src, cust: x.cust, portal: !!x.portal, note: x.note, kind: 'pdf', docs: {} };
             addDoc(o, 'pdf', r.blob); show(o);
             return '';
         } catch (e) { return e.say || 'Ekstre hazırlanamadı. Yeniden deneyin.'; }
@@ -359,7 +370,7 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
 
     // ---------------- Dönem seçme kartı ----------------
     // x: { url, cust, portal, keys: işaretli kayıtları veren işlev (yoksa "Seçili kayıtlar" seçeneği çıkmaz), where: işaretlenecek listenin adı,
-    //      pick: listede seçim modunu açan işlev (yalnız telefondaki müşteri sayfası; verilmezse "Seçilenleri ekstre yap" düğmesi hiç eklenmez) }
+    //      pick: listede seçim modunu açan işlev (yalnız telefondaki müşteri sayfası, mobile-pick.js; verilmezse "Seçilenleri ekstre yap" düğmesi hiç eklenmez) }
     var per = null;
     function perModal() {
         var m = el('stmtImgModal');
@@ -424,10 +435,17 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         if (!no) el('stmtImgModal').classList.remove('open');
         else warn.textContent = no !== 'empty' ? no : k === 'sel' ? 'Seçili kayıt yok.' : k === 'all' ? 'Henüz hesap hareketi yok.' : 'Seçilen dönemde işlem yok. Daha geniş bir dönem seçin.';
     }
-    // Seçili kayıtlarla doğrudan açar (dönem sormaz)
-    async function openSel(url, keys, cust, btn) {
-        var no = await open({ src: url + '?sel=' + encodeURIComponent(keys.join(',')), cust: cust }, btn);
+    // Seçili kayıtlarla doğrudan açar (dönem sormaz). note: önizlemede yazılacak not (ör. eklenmeyen giderler)
+    async function openSel(url, keys, cust, btn, note) {
+        var no = await open({ src: url + '?sel=' + encodeURIComponent(keys.join(',')), cust: cust, note: note }, btn);
         if (no) toast(no === 'empty' ? 'Seçili kayıt yok.' : no);
+    }
+    // Hazır model kolajını açar (mobile-pick.js). x: { cust, pdf, jpg, raw: filigransız mı }
+    function collage(x) {
+        var o = { cust: x.cust, w: WORDS.collage, tag: x.raw ? 'Filigransız' : '', kind: 'pdf', docs: {} }, d = new Date();
+        var name = ('Kolaj ' + x.cust.name).replace(/[<>:"\/\\|?*\x00-\x1f]/g, '_').trim() + ' ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+        addDoc(o, 'pdf', x.pdf, name + '.pdf'); addDoc(o, 'jpg', x.jpg, name + '.jpg');
+        show(o);
     }
     // Eski ekstre adresinden gelindiyse (?ekstre=1&from=..&to=..) ekstre hemen açılır; adres temizlenir ki yenileyince yeniden açılmasın
     async function auto(x) {
@@ -491,5 +509,5 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         } catch (e) { info.textContent = 'Arşiv yüklenemedi. Yeniden deneyin.'; }
     }
 
-    return { dialog: dialog, openSel: openSel, auto: auto, archive: openArchive, toast: toast };
+    return { dialog: dialog, openSel: openSel, collage: collage, auto: auto, archive: openArchive, toast: toast };
 })();

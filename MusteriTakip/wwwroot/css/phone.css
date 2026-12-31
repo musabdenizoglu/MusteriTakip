@@ -19,8 +19,8 @@ html.tel body{touch-action:pan-x pan-y;}
 /* Kaydırma sayfanın kendisindedir; site.css'teki "sağa sola taşanı gizle" kuralı yapışkan başlığı bozuyordu */
 html.tel:is(.tel, #_#_), html.tel:is(.tel, #_#_) body{overflow:visible; max-width:none; height:auto;}
 /* Pencere açıkken arkadaki sayfa kaymaz; kaydırma yeri değişmez */
-html.tel:has(:is(.confirm-modal, .img-modal, .lock-screen).open, .v3-ov, .setup-ov):is(.tel, #_#_){overflow:hidden !important;}
-html.tel :is(.confirm-modal, .img-modal, .lock-screen, .confirm-card, .img-stage){overscroll-behavior:contain;}
+html.tel:has(:is(.confirm-modal, .mb-sheet, .img-modal, .lock-screen).open, .v3-ov, .setup-ov):is(.tel, #_#_){overflow:hidden !important;}
+html.tel :is(.confirm-modal, .mb-sheet, .img-modal, .lock-screen, .confirm-card, .img-stage){overscroll-behavior:contain;}
 
 /* ---------- Yazı kutuları: en az 16px (iPhone kutuya dokununca ekranı büyütmesin) ---------- */
 html.tel body :is(#_#_#_, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]), select, textarea){font-size:16px !important;}

@@ -27,7 +27,7 @@
     // ---- Yakınlaştırma ve arkadaki sayfa ----
     // iPhone Safari user-scalable=no ayarını dikkate almaz. Dokunuşlar (touchend / click) hiç engellenmez: art arda dokunma yutulmaz.
     // 3B önizleme ve fotoğraf penceresi kendi yakınlaştırmasını kendisi yapar, tarayıcınınkine ihtiyaç duymaz.
-    var LAYER = '.confirm-modal.open, .img-modal.open, .lock-screen.open, .v3-ov, .setup-ov';
+    var LAYER = '.confirm-modal.open, .mb-sheet.open, .img-modal.open, .lock-screen.open, .v3-ov, .setup-ov';
     function scrollable(el) {   // dokunulan yerde kayabilen bir kutu var mı?
         for (; el && el !== d.body && el !== h; el = el.parentElement) {
             if (el.matches('input, textarea, select')) return true;
@@ -60,7 +60,7 @@
 
     // ---- Aşağı çekince kapanan pencereler: fotoğraf ve bütün açılır kartlar (.confirm-modal). Kutu parmağı izler;
     // far pikseli geçince bırakılınca kapanır, geçmezse yerine döner. İçerik kaydırılmışsa önce o başa döner. ----
-    var PULL_IMG = 110, PULL_CARD = 250;
+    var PULL_IMG = 110, PULL_CARD = 250, PULL_SHEET = 90;
     function pullClose(m, boxSel, closeSel, far, dim, skip) {
         if (!m || m.__pull) return; m.__pull = true;
         var box = null, pull = null, leaving = 0, tidy = 0;
@@ -120,6 +120,7 @@
     };
     var wirePull = function () {
         d.querySelectorAll('.confirm-modal').forEach(function (m) { pullClose(m, '.confirm-card', '.x-close', PULL_CARD, 0.55, busy); });
+        d.querySelectorAll('.mb-sheet').forEach(function (m) { pullClose(m, '.mb-sheet-card', '.x-close', PULL_SHEET, 0.5, busy); });   // seçim menüsü (mobile-pick.js)
     };
     wirePull(); new MutationObserver(wirePull).observe(d.body, { childList: true });
 

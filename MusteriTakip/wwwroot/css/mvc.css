@@ -318,6 +318,8 @@ div.stmt-arch-row { opacity: .6; }
 html body .stmt-acts > .btn { min-height: 44px; margin: 0; }
 html body .stmt-acts > .btn[hidden] { display: none !important; }
 #stmtPrevHint:empty { display: none; }
+.stmt-tag { flex: none; margin: 0 auto 0 10px; padding: 3px 10px; border-radius: 999px; background: #B45309; color: #fff; font-size: .8rem; font-weight: 700; }   /* kolaj: Filigransız */
+.stmt-tag[hidden] { display: none; }
 #stmtPrevHint.stmt-bad { color: var(--danger); font-weight: 600; }
 @media (max-width: 640px) {
   .stmt-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

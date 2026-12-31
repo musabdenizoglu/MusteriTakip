@@ -2,7 +2,7 @@
 @{
     // Telefon sürümü: hesap hareketi kartı (masaüstündeki _HistRow satırının karşılığı; hesaplar aynıdır).
     //  Mode = "kasa": Kasa hareketleri (müşteri adı / gider türü başlıkta)   Mode = "cust": müşterinin hesap hareketleri
-    //  ReadOnly: müşteri girişi (düzenle / sil yok)
+    //  ReadOnly: müşteri girişi (düzenle / sil yok). Seçim bilgisi (data-pt / -pc / -pn: tür, müşteri) yalnız yöneticide yazılır (mobile-pick.js)
     var kasa = (ViewData["Mode"] as string) == "kasa";
     var ro = ViewData["ReadOnly"] is true;
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
@@ -92,8 +92,9 @@
     var stack = !kasa && !ro;
     // Kasadaki sipariş ve borç: başlığın altında model adı + not (i), sonra etiket + altın hesabı, en altta model kodu + tarih(ler)
     var kasaOrder = kasa && r != null;
+    var pickType = ro ? null : type != "price" ? type : m.Type == MovementType.Order ? "order" : "debt";
 }
-<div class="mb-card mb-move mv-@type" data-rec="@key" data-s="@search" data-d="@m.Date.ToString("yyyy-MM-dd")" data-href="@(kasa ? rowHref : null)">
+<div class="mb-card mb-move mv-@type" data-rec="@key" data-s="@search" data-d="@m.Date.ToString("yyyy-MM-dd")" data-href="@(kasa ? rowHref : null)" data-pt="@pickType" data-pc="@(ro ? null : m.CustomerId)" data-pn="@(ro || type == "expense" ? null : m.CustomerName)">
     <div class="mb-body">
         <div class="mb-l1">
             <span class="mb-badge @type">@badge</span>

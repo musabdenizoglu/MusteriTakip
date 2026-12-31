@@ -637,7 +637,7 @@ window.mtPerRange = function (p) {
     });
 
     // ---------------- Soru kartı (HTML: showConfirm / #confirmModal) ----------------
-    // mtAsk(mesaj, { okLabel, cancelLabel, danger, onOk, onCancel }) — danger: geri alınamayan / silen işlem, onay düğmesi kırmızı; boş alana tıklama / Esc yalnızca kartı kapatır.
+    // mtAsk(mesaj, { okLabel, cancelLabel, danger, onOk, onCancel, altLabel, onAlt }) — altLabel: isteğe bağlı üçüncü düğme; danger: geri alınamayan / silen işlem, onay düğmesi kırmızı; boş alana tıklama / Esc yalnızca kartı kapatır.
     window.mtAsk = function (msg, o) {
         o = o || {};
         var m = document.getElementById('mtAskModal');
@@ -656,6 +656,12 @@ window.mtPerRange = function (p) {
         ok.textContent = o.okLabel || 'Tamam';
         ok.className = o.danger || /(^|\s)sil$|boşalt$|kaldır$/i.test(ok.textContent) ? 'btn danger' : 'btn save-record';
         no.textContent = o.cancelLabel || 'Vazgeç';
+        var alt = m.querySelector('#mtAskAlt'); if (alt) alt.remove();
+        if (o.altLabel) {
+            alt = document.createElement('button'); alt.type = 'button'; alt.id = 'mtAskAlt'; alt.className = 'btn secondary'; alt.textContent = o.altLabel;
+            alt.onclick = function () { m.__close(); if (o.onAlt) o.onAlt(); };
+            ok.parentNode.insertBefore(alt, ok);
+        }
         m.__close = function () { m.classList.remove('open'); };
         ok.onclick = function () { m.__close(); if (o.onOk) o.onOk(); };
         no.onclick = function () { m.__close(); if (o.onCancel) o.onCancel(); };
@@ -1713,6 +1719,7 @@ window.mtPerRange = function (p) {
         host.insertBefore(nb, host.firstChild); placeTop(nb);
         setTimeout(function () { if (!nb.isConnected) return; nb.classList.add('out'); setTimeout(function () { nb.remove(); }, 320); }, 10000);
     }
+    window.mtSyncPage = syncPage; window.mtShowUndo = showUndo;   // telefondaki seçim menüsü (mobile-pick.js) toplu silmede kullanır
     document.addEventListener('submit', async function (e) {
         var f = e.target;
         if (e.defaultPrevented || !f.action || (f.method || '').toLowerCase() !== 'post' || !DEL_RX.test(new URL(f.action, location.href).pathname)) return;

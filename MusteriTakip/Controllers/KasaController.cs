@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MusteriTakip.Helpers;
 using MusteriTakip.Models.ViewModels;
 using MusteriTakip.Services;
@@ -49,21 +50,42 @@ public class KasaController : Controller
         return Json(new { id = multi ? 0 : head.Id, name = head.Name, code = head.Code, wa = multi ? "" : Fmt.WaPhone(head.Phone), email = multi ? "" : head.Email });
     }
 
+    static List<int> Ids(string[] keys, string pre) =>
+        keys.Where(k => k.StartsWith(pre)).Select(k => int.TryParse(k[pre.Length..], out var v) ? v : 0).Where(v => v > 0).Distinct().ToList();
+
+    /// <summary>Telefondaki seçimin (mobile-pick.js) güncel hâli: türü, müşterisi ve adı. Seçim sayfalar arasında taşındığı için
+    /// arada silinmiş (ya da müşterisi silinmiş) kayıtlar listede dönmez; birleştirilen müşterinin yeni adı gelir.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SelectedInfo(string[] keys)
+    {
+        var (recIds, payIds, expIds) = (Ids(keys, "price:"), Ids(keys, "payment:"), Ids(keys, "expense:"));
+        var recs = await _db.OrderRecords.AsNoTracking().Where(r => recIds.Contains(r.Id) && r.Customer!.DeletedAt == null)
+            .Select(r => new { r.Id, r.IsDebt, r.CustomerId, r.Customer!.Name }).ToListAsync();
+        var pays = await _db.Payments.AsNoTracking().Where(p => payIds.Contains(p.Id) && p.Customer!.DeletedAt == null)
+            .Select(p => new { p.Id, p.CustomerId, p.Customer!.Name }).ToListAsync();
+        var exps = await _db.Expenses.AsNoTracking().Where(e => expIds.Contains(e.Id)).Select(e => e.Id).ToListAsync();
+        return Json(recs.Select(r => new { k = "price:" + r.Id, t = r.IsDebt ? "debt" : "order", c = r.CustomerId, n = r.Name })
+            .Concat(pays.Select(p => new { k = "payment:" + p.Id, t = "payment", c = p.CustomerId, n = p.Name }))
+            .Concat(exps.Select(id => new { k = "expense:" + id, t = "expense", c = 0, n = "" })));
+    }
+
+    /// <summary>Seçilen sipariş, borç, ödeme ve giderleri tek kayıtta çöp kutusuna taşır (hepsi ya da hiçbiri).
+    /// Masaüstü Kasa'da gider seçilemez; gider yalnız telefondaki seçimden gelir.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteSelected(string[] keys, string? returnUrl)
     {
-        int Id(string k, string pre) => k.StartsWith(pre) && int.TryParse(k[pre.Length..], out var v) ? v : 0;
-        var recIds = keys.Select(k => Id(k, "price:")).Where(v => v > 0).ToList();
-        var payIds = keys.Select(k => Id(k, "payment:")).Where(v => v > 0).ToList();
+        var (recIds, payIds, expIds) = (Ids(keys, "price:"), Ids(keys, "payment:"), Ids(keys, "expense:"));
         var now = DateTime.UtcNow;
-        var recs = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(_db.OrderRecords.Where(r => recIds.Contains(r.Id)));
-        var pays = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(_db.Payments.Where(p => payIds.Contains(p.Id)));
+        var recs = await _db.OrderRecords.Where(r => recIds.Contains(r.Id)).ToListAsync();
+        var pays = await _db.Payments.Where(p => payIds.Contains(p.Id)).ToListAsync();
+        var exps = await _db.Expenses.Where(e => expIds.Contains(e.Id)).ToListAsync();
         recs.ForEach(r => r.DeletedAt = now);
         pays.ForEach(p => p.DeletedAt = now);
+        exps.ForEach(e => e.DeletedAt = now);
         await _db.SaveChangesAsync();
-        var n = recs.Count + pays.Count;
+        var n = recs.Count + pays.Count + exps.Count;
         if (n > 0) TempData["Ok"] = $"{n} kayıt çöp kutusuna taşındı.";
-        if (n > 0) TempData["Undo"] = string.Join(",", recs.Select(r => "record:" + r.Id).Concat(pays.Select(p => "payment:" + p.Id)));
+        if (n > 0) TempData["Undo"] = string.Join(",", recs.Select(r => "record:" + r.Id).Concat(pays.Select(p => "payment:" + p.Id)).Concat(exps.Select(e => "expense:" + e.Id)));
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction(nameof(Index));
     }

@@ -73,13 +73,13 @@
     var stmtUrl = '@Url.Action("StatementPdf", new { id = c.Id })';
     var inCari = function () { return $('cariSubView').classList.contains('active'); };
     // "Seçili kayıtlar": açık olan listedeki (Sipariş geçmişi ya da Hesap hareketleri) işaretli kayıtlar.
-    // Telefonda bu seçenek yoktur: "Seçilenleri ekstre yap" düğmesi listede seçim modunu açar (Details.Mobile → window.mtCustPick)
+    // Telefonda bu seçenek yoktur: "Seçilenleri ekstre yap" düğmesi listede seçim modunu açar (mobile-pick.js → window.mtPick)
     var stmtSelKeys = !$('recordsList') ? null : function () {
         return Array.prototype.map.call($(inCari() ? 'historyList' : 'recordsList').querySelectorAll('.hsel-box:checked'), function (b) { return b.dataset.key; });
     };
     document.querySelectorAll('[data-stmt-open]').forEach(function (b) {
         b.addEventListener('click', function () {
-            mtStmtPrev.dialog({ url: stmtUrl, cust: stmtCust, keys: stmtSelKeys, where: function () { return inCari() ? 'Hesap Hareketleri' : 'Sipariş Geçmişi'; }, pick: @(mobile ? "window.mtCustPick" : "null") });
+            mtStmtPrev.dialog({ url: stmtUrl, cust: stmtCust, keys: stmtSelKeys, where: function () { return inCari() ? 'Hesap Hareketleri' : 'Sipariş Geçmişi'; }, pick: @(mobile ? "window.mtPick" : "null") });
         });
     });
     document.querySelectorAll('[data-stmt-arch]').forEach(function (b) { b.addEventListener('click', function () { mtStmtPrev.archive(stmtCust); }); });

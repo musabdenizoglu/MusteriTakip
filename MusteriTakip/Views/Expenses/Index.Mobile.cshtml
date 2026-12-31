@@ -1,7 +1,8 @@
 @model ExpensesVm
 @{
     // Telefon sürümü: Giderler. Toplam, arama, gider kartları. "+ Gider Ekle" ve ✎ Düzenle sayfanın üstünde pencere (Expenses/Form)
-    // olarak açılır, sayfa yenilenmeden kaydedilir. Toplu seçim / silme masaüstü sürümünde.
+    // olarak açılır, sayfa yenilenmeden kaydedilir.
+    // Karta uzun basınca seçim modu: seçilenleri sil (_MbPick, mobile-pick.js); seçim Kasa ve müşteri sayfalarıyla ortaktır.
     Layout = Context.Request.Headers.ContainsKey("X-Modal") ? null : "_MobileLayout";
     ViewData["Title"] = "Giderler";
     var noRate = Model.Items.Count(e => LedgerService.ExpenseUsd(e) == null);
@@ -26,14 +27,14 @@
         @if (Model.Year.ClosedYear != null)
         {<partial name="_YearSelect" model="Model.Year" view-data='new ViewDataDictionary(ViewData) { ["YearSelectId"] = "expYear" }' />}
     </div>
-    <div class="mb-list" id="expenseList" data-sync="html">
+    <div class="mb-list" id="expenseList" data-sync="html" data-pick>
         @foreach (var e in Model.Items)
         {
             var usd = LedgerService.ExpenseUsd(e);
             var note = (e.Note ?? "").Trim();
             var label = LedgerService.ExpenseLabel(e);
             var s = (label + " " + note + " " + Fmt.Date(e.Date) + " " + e.Date.ToString("yyyy-MM-dd") + " gider").ToLower(Fmt.Tr);
-            <div class="mb-card mb-move mv-expense" data-rec="expense:@e.Id" data-s="@s" data-d="@e.Date.ToString("yyyy-MM-dd")">
+            <div class="mb-card mb-move mv-expense" data-rec="expense:@e.Id" data-pt="expense" data-s="@s" data-d="@e.Date.ToString("yyyy-MM-dd")">
                 <div class="mb-body">
                     <div class="mb-l1">
                         <span class="kind-tag k-gider">@label</span>
@@ -59,3 +60,7 @@
     </div>
     <div class="mb-empty" id="mbExpEmpty" data-none="Henüz gider yok. “+ Gider Ekle” ile ilk giderinizi ekleyin." hidden="@(Model.Items.Count > 0)">Henüz gider yok. “+ Gider Ekle” ile ilk giderinizi ekleyin.</div>
 </section>
+
+@section Scripts {
+    <partial name="_MbPick" />
+}

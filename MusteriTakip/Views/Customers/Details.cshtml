@@ -239,6 +239,7 @@
 <partial name="_CustActions" />
 
 @section Scripts {
+    <script src="~/js/collage.js" asp-append-version="true"></script>
     <script>
         (function () {
             var $ = function (id) { return document.getElementById(id); };
@@ -424,32 +425,14 @@
                 $('collagePrevTitle').textContent = title;
                 $('collagePrevImg').src = cp._url; cp.classList.add('open');
             }
-            function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
+            // Yerleşim ve çizim: wwwroot/js/collage.js (telefondaki seçim menüsüyle ortak)
             async function makeCollage(srcs) {
                 if (!srcs.length) { mtFlash('Seçili siparişlerde model fotoğrafı yok.', 'err'); return; }
-                var imgs = (await Promise.all(srcs.map(loadImg))).filter(Boolean), n = imgs.length;
-                if (!n) { mtFlash('Fotoğraflar okunamadı.', 'err'); return; }
-                var W = 1240, H = 1748, PAD = 16, best = null;
-                // Resimleri sayfaya en büyük sığdıran sütun/satır sayısı seçilir
-                for (var cols = 1; cols <= n; cols++) {
-                    var rows = Math.ceil(n / cols), cw = (W - 2 * PAD) / cols, ch = (H - 2 * PAD) / rows, area = 0;
-                    imgs.forEach(function (im) { var k = Math.min((cw - 2.2 * PAD) / im.naturalWidth, (ch - 2.2 * PAD) / im.naturalHeight); area += im.naturalWidth * k * im.naturalHeight * k; });
-                    if (!best || area > best.area * 1.02) best = { cols: cols, rows: rows, area: area };
-                }
-                var C = best.cols, R = best.rows, CW = (W - 2 * PAD) / C, CH = (H - 2 * PAD) / R;
-                var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-                var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
-                imgs.forEach(function (im, i) {
-                    var row = Math.floor(i / C), col = i % C, inRow = row === R - 1 ? n - row * C : C; // son satır eksikse ortala
-                    var x0 = PAD + col * CW + (C - inRow) * CW / 2, y0 = PAD + row * CH;
-                    g.strokeStyle = '#e3e3e3'; g.lineWidth = 2; g.strokeRect(x0 + PAD / 2, y0 + PAD / 2, CW - PAD, CH - PAD);
-                    var k = Math.min((CW - 2.2 * PAD) / im.naturalWidth, (CH - 2.2 * PAD) / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
-                    g.drawImage(im, x0 + (CW - dw) / 2, y0 + (CH - dh) / 2, dw, dh);
-                });
-                cv.toBlob(function (blob) {
-                    if (!blob) { mtFlash('Kolaj oluşturulamadı.', 'err'); return; }
-                    showPreview(blob, 'Kolaj ' + cp.dataset.name + ' ' + todayStr() + '.jpg', 'Kolaj Önizleme (JPG)');
-                }, 'image/jpeg', 0.92);
+                var r = await mtCollage.load(srcs.map(function (u) { return { url: u }; }));
+                if (!r.items.length) { mtFlash('Fotoğraflar okunamadı.', 'err'); return; }
+                var blob = await mtCollage.draw(r.items);
+                if (!blob) { mtFlash('Kolaj oluşturulamadı.', 'err'); return; }
+                showPreview(blob, 'Kolaj ' + cp.dataset.name + ' ' + todayStr() + '.jpg', 'Kolaj Önizleme (JPG)');
             }
             function closeCp() { cp.classList.remove('open'); if (cp._url) { URL.revokeObjectURL(cp._url); cp._url = null; } $('collagePrevImg').removeAttribute('src'); }
             $('collagePrevClose').addEventListener('click', closeCp);

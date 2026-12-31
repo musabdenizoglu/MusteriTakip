@@ -11,6 +11,8 @@
     <title>@ViewData["Title"] · @shopName</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <partial name="_PhoneAssets" />
+    @* Oturum kapandı: telefondaki kayıt seçimi (mobile-pick.js) sonraki girişe kalmasın *@
+    <script>try { sessionStorage.removeItem("mtPick"); } catch (e) { }</script>
 </head>
 <body>
     <div class="login-wrap">

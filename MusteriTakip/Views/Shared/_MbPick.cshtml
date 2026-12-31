@@ -1,0 +1,24 @@
+@* Telefon sürümü (yalnız yönetici): seçim çubuğu ve seçim menüsü. Müşteri sayfası, Kasa ve Giderler "Scripts" bölümünde çağırır.
+   Listeler data-pick ile işaretlidir; davranışı wwwroot/js/mobile-pick.js. ViewData["PickCust"]: müşteri sayfasının müşterisi (kolaj). *@
+<div class="mb-pick" id="mbPick" role="region" aria-label="Seçilen kayıtlar" tabindex="-1" data-cust="@ViewData["PickCust"]" hidden>
+    <span class="mb-pick-n" id="mbPickCount" role="status" aria-live="polite"></span>
+    <button type="button" class="btn secondary mb-btn" id="mbPickCancel">Vazgeç</button>
+    <button type="button" class="btn mb-btn" id="mbPickOpen" aria-haspopup="dialog" disabled>Seçim menüsü</button>
+</div>
+<div class="mb-sheet" id="mbPickSheet">
+    <div class="mb-sheet-card" role="dialog" aria-modal="true" aria-labelledby="mbPickTitle" tabindex="-1">
+        <i class="mb-sheet-grip" aria-hidden="true"></i>
+        <h2 id="mbPickTitle"></h2>
+        <p id="mbPickSum"></p>
+        <button type="button" class="mb-sheet-it" id="mbPickStmt"><b>Seçilenleri ekstre yap</b><small></small></button>
+        <button type="button" class="mb-sheet-it" id="mbPickCollage"><b>Seçilenleri kolaj yap</b><small></small></button>
+        <button type="button" class="mb-sheet-it del" id="mbPickDel"><b>Seçilenleri sil</b><small>Çöp kutusuna taşınır, geri alınabilir</small></button>
+    </div>
+</div>
+@if (ViewData["PickCust"] == null)
+{
+    @* Müşteri sayfasında _CustActions yükler *@
+    <script src="~/js/statement.js" asp-append-version="true"></script>
+}
+<script src="~/js/collage.js" asp-append-version="true"></script>
+<script src="~/js/mobile-pick.js" asp-append-version="true"></script>
