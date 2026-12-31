@@ -70,7 +70,7 @@
             </div>
             <div class="cust-tools">
                 <button type="button" class="btn secondary sm wa-btn" id="waBtn" data-wa-open>WhatsApp ile Hesap Özeti</button>
-                <a class="btn secondary sm" id="stmtBtn" asp-action="Statement" asp-route-id="@c.Id" data-stmt-print>Hesap Ekstresi / PDF</a>
+                <button type="button" class="btn secondary sm" id="stmtBtn" data-stmt-print>Hesap Ekstresi / PDF</button>
             </div>
         </div>
         <div id="custBalanceBlock" style="@(Model.Tab == "cari" ? "" : "display:none;")">
@@ -244,7 +244,7 @@
         (function () {
             var $ = function (id) { return document.getElementById(id); };
             // Ortak yardımcılar: Customers/_CustActions
-            var acts = window.mtCustActs, toast = acts.toast, saveBlob = acts.saveBlob, todayStr = acts.todayStr, printStatement = acts.print, drawStatementImage = acts.image;
+            var acts = window.mtCustActs, toast = acts.toast, saveBlob = acts.saveBlob, todayStr = acts.todayStr, openStmtPdf = acts.pdf, drawStatementImage = acts.image;
             document.addEventListener('mt:custphone', function (e) { $('activeCustPhone').textContent = 'Tel: ' + e.detail.phone; });
             // ---- Sipariş ayrıntı penceresi: satıra tıklanınca açılır ----
             $('recordsList').addEventListener('click', function (e) {
@@ -407,10 +407,10 @@
             // ---- Hesap hareketleri: seçilenlerle PDF / JPG / silme ----
             var hl = $('historyList');
             function histKeys() { return Array.prototype.map.call(hl.querySelectorAll('.hsel-box:checked'), function (b) { return b.dataset.key; }); }
-            // PDF: ekstre görünmez bir çerçevede hazırlanır, aynı sayfada yazdırma penceresi açılır (yeni sekme yok)
+            // PDF sunucuda hazırlanır, önizlemede açılır (statement.js)
             $('histSelPdf').addEventListener('click', function () {
                 var k = histKeys(); if (!k.length) return;
-                printStatement('sel=' + encodeURIComponent(k.join(',')), this);
+                openStmtPdf('sel=' + encodeURIComponent(k.join(',')), this);
             });
             $('histSelDel').addEventListener('click', function () {
                 var k = histKeys(); if (!k.length) return;

@@ -6,10 +6,7 @@
     var sel = Model.Sel != null;
     var embed = ViewData["Embed"] as bool? == true;
     var moves = Model.Rows.Where(r => !r.IsCarry).ToList();
-    var part = sel || Model.From != null || Model.To != null;
-    var debt = part ? moves.Sum(r => r.Debt) : Model.Totals.Ciro;
-    var pay = part ? moves.Sum(r => r.Pay) : Model.Totals.Paid;
-    var rest = part ? (Model.Rows.Count > 0 ? Model.Rows[^1].Balance : 0m) : Model.Totals.Rest;
+    var (debt, pay, rest) = Model.Sums();   // PDF (Services/StatementPdf.cs) ile ortak
     var now = DateTime.Now;
 }
 <!DOCTYPE html>

@@ -19,10 +19,11 @@ public class CustomersController : Controller
     private readonly OrderFileService _files;
     private readonly SettingsService _settings;
     private readonly PeriodService _period;
+    private readonly StatementArchiveService _stmts;
 
-    public CustomersController(AppDbContext db, LedgerService ledger, CodeService codes, ImageService img, SettingsService settings, PeriodService period, OrderPhotoService photos, OrderFileService files)
+    public CustomersController(AppDbContext db, LedgerService ledger, CodeService codes, ImageService img, SettingsService settings, PeriodService period, OrderPhotoService photos, OrderFileService files, StatementArchiveService stmts)
     {
-        _db = db; _ledger = ledger; _codes = codes; _img = img; _settings = settings; _period = period; _photos = photos; _files = files;
+        _db = db; _ledger = ledger; _codes = codes; _img = img; _settings = settings; _period = period; _photos = photos; _files = files; _stmts = stmts;
     }
 
     // GET /Customers
@@ -155,6 +156,7 @@ public class CustomersController : Controller
         await _db.SaveChangesAsync();
         await _photos.SyncCustomerAsync(id);   // fotoğraf klasörünün adı müşterinin kodu ve adıdır
         await _files.SyncCustomerAsync(id);    // 3B dosya klasörü de öyle
+        await _stmts.SyncCustomerAsync(id);    // ekstre klasörü de öyle
         TempData["Ok"] = "Müşteri bilgileri güncellendi.";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -258,8 +260,23 @@ public class CustomersController : Controller
     public async Task<IActionResult> Statement(int id, string? from, string? to, string? sel, bool print = false, bool embed = false, bool all = false)
     {
         ViewData["Embed"] = embed;
+        var vm = await StatementVmAsync(id, from, to, sel, all);
+        if (vm == null) return NotFound();
+        vm.AutoPrint = print;
+        return View(vm);
+    }
+
+    /// <summary>Ekstrenin PDF dosyası (önizleme için). Arşive burada yazılmaz: yalnız indirilince / gönderilince (StatementsController).</summary>
+    public async Task<IActionResult> StatementPdf(int id, string? from, string? to, string? sel, bool all = false)
+    {
+        var vm = await StatementVmAsync(id, from, to, sel, all);
+        return vm == null ? NotFound() : File(Services.StatementPdf.Build(vm), "application/pdf");
+    }
+
+    private async Task<StatementVm?> StatementVmAsync(int id, string? from, string? to, string? sel, bool all)
+    {
         var c = await _ledger.LoadCustomerAsync(id);
-        if (c == null) return NotFound();
+        if (c == null) return null;
         var st = await _settings.GetAsync();
         var f = Dates.TryParse(from);
         var t = Dates.TryParse(to);
@@ -267,7 +284,7 @@ public class CustomersController : Controller
         // Yıl sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
         // all=true: "Tüm zamanlar" seçildi, ekstre ilk hareketten başlar
         if (!all && f == null && t == null && set == null && from == null && st.ClosedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
-        return View(new StatementVm
+        return new StatementVm
         {
             Customer = c,
             ShopName = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!,
@@ -275,9 +292,8 @@ public class CustomersController : Controller
             To = t,
             Rows = LedgerService.Statement(c, f, t, set),
             Totals = LedgerService.CustomerTotals(c),
-            Sel = set == null ? null : sel,
-            AutoPrint = print
-        });
+            Sel = set == null ? null : sel
+        };
     }
 
     /// <summary>Hesap hareketlerinde seçilen sipariş/borç ve ödemeleri topluca çöp kutusuna taşır.</summary>
@@ -343,6 +359,7 @@ public class CustomersController : Controller
         await _db.SaveChangesAsync();
         await _photos.SyncCustomerAsync(dst.Id);   // taşınan siparişlerin fotoğrafları da hedefin klasörüne geçer
         await _files.SyncCustomerAsync(dst.Id);
+        await _stmts.MergeAsync(src.Id, dst.Id);
         TempData["Ok"] = $"“{src.Name}” kayıtları “{dst.Name}” müşterisine taşındı.";
         return Json(new { ok = true, url = Url.Action(nameof(Details), new { id = dst.Id }) });
     }

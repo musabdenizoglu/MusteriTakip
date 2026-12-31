@@ -423,6 +423,24 @@ public class YearReport
     public DateTime CreatedAt { get; set; }
 }
 
+/// <summary>Müşterinin klasörüne kaydedilmiş hesap ekstresi (indirilen ya da gönderilen PDF / JPG). İçerik diskte, burada yalnız bilgisi.</summary>
+public class StatementArchive
+{
+    public int Id { get; set; }
+    public int CustomerId { get; set; }
+
+    /// <summary>App_Data/HesapEkstreleri altındaki yol: "MSB-AD SOYAD Hesap Ekstresi/MSB-AD SOYAD-31.12.2026-20.45.pdf".</summary>
+    [Required, MaxLength(400)]
+    public string File { get; set; } = "";
+
+    /// <summary>Ekstreyle yapılanlar, virgülle: "indir", "whatsapp", "mail" (StatementArchiveService.Labels).</summary>
+    [Required(AllowEmptyStrings = true), MaxLength(60)]
+    public string Actions { get; set; } = "";
+
+    public long Size { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
 /// <summary>Hareket kaydı: programa yapılan girişler ve programda yapılan işlemler (Müşteri Yönetimi → Hareket kayıtları).</summary>
 public class ActivityLog
 {

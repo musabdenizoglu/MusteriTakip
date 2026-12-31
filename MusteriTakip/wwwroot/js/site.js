@@ -681,8 +681,8 @@ window.mtPerRange = function (p) {
         });
     }, true);
 
-    // ---------------- Seçilenlerle ekstre: PDF (yazdırma penceresi) / JPG (önizleme) ----------------
-    // HTML: runStatementPdf / drawStatementImage / showStmtPreview. Kasa sayfası kullanır.
+    // ---------------- Seçilenlerle ekstre: PDF / JPG (Kasa sayfası). Önizleme ve arşiv: statement.js ----------------
+    // HTML: runStatementPdf / drawStatementImage
     window.mtStmt = (function () {
         var toastT = 0;
         function el(id) { return document.getElementById(id); }
@@ -695,56 +695,23 @@ window.mtPerRange = function (p) {
             }
             t.textContent = msg; t.style.display = ''; clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 4500);
         }
-        function today() { var d = new Date(), p = function (v) { return (v < 10 ? '0' : '') + v; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
-        function saveBlob(name, blob) { var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
         function money(v) { return (Number(v) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'; }
 
-        // PDF: ekstre görünmez bir çerçevede hazırlanır, aynı sayfada yazdırma penceresi açılır (yeni sekme yok)
-        function pdf(url, btn) {
-            var fr = el('mtStmtFrame');
-            if (!fr) {
-                fr = document.createElement('iframe'); fr.id = 'mtStmtFrame'; fr.title = 'Ekstre yazdırma'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
-                fr.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px;top:0;visibility:hidden';
-                document.body.appendChild(fr);
-            }
-            if (btn) btn.disabled = true;
-            fr.onload = function () {
-                fr.onload = null; if (btn) btn.disabled = false;
-                var old = document.title;
-                try { document.title = fr.contentDocument.title; } catch (e) { }   // PDF dosya adı bu başlıktan gelir
-                toast('Yazdır penceresinde “Hedef: PDF olarak kaydet” seçerek PDF alabilirsiniz.');
-                setTimeout(function () {
-                    try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Yazdırma bu pencerede açılamadı.'); }
-                    document.title = old;
-                }, 60);
-            };
-            fr.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now();
+        // Tek müşteri seçiliyse ekstre onun arşivine girer; birden çoksa id 0 gelir
+        function cust(d) { return { id: d.id || 0, name: d.name, code: d.code, wa: d.waPhone, email: d.email }; }
+        async function data(url) {
+            var res = await fetch(url, { credentials: 'same-origin' });
+            if (!res.ok) throw 0;
+            return res.json();
         }
-
-        function preview() {
-            var m = el('stmtPrev');
-            if (m) return m;
-            m = document.createElement('div'); m.className = 'confirm-modal'; m.id = 'stmtPrev';
-            m.innerHTML = '<div class="confirm-card" role="dialog" aria-label="Ekstre Önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;"><div class="pay-head"><h2>Ekstre Önizleme (JPG)</h2><button type="button" class="x-close" data-x-for="stmtPrevClose" aria-label="Kapat">✕</button></div><p class="field-hint" style="margin:0;">Kaydetmek için aşağıdaki Kaydet düğmesine basın.</p><div style="overflow:auto;flex:1 1 auto;border:1px solid var(--line);border-radius:8px;background:#fff;"><img id="stmtPrevImg" alt="Hesap ekstresi" style="display:block;width:100%;height:auto;"></div><div class="confirm-actions"><button class="btn secondary" id="stmtPrevClose" type="button">Kapat</button><button class="btn secondary" id="stmtPrevShare" type="button">WhatsApp\'ta paylaş</button><button class="btn" id="stmtPrevSave" type="button">Kaydet</button></div></div>';
-            document.body.appendChild(m);
-            function close() { m.classList.remove('open'); if (m._url) { URL.revokeObjectURL(m._url); m._url = null; } el('stmtPrevImg').removeAttribute('src'); }
-            function save() { if (!m._blob) return; saveBlob(m._name, m._blob); toast('Ekstre JPG olarak kaydedildi.'); }
-            el('stmtPrevClose').addEventListener('click', close);
-            m.addEventListener('click', function (e) { if (e.target === m) close(); });
-            el('stmtPrevSave').addEventListener('click', save);
-            el('stmtPrevShare').addEventListener('click', async function () {
-                if (!m._blob) return;
-                var text = (m._single ? 'Merhaba ' + m._cust + ', ' : '') + 'hesap ekstreniz ektedir.';
-                try {
-                    var file = new File([m._blob], m._name, { type: 'image/jpeg' });
-                    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: text }); return; }
-                } catch (e) { if (e && e.name === 'AbortError') return; }
-                saveBlob(m._name, m._blob);
-                window.open('https://wa.me/' + (m._phone || '') + '?text=' + encodeURIComponent(text), '_blank');
-                toast('Resim kaydedildi. WhatsApp sohbetinde ataç (📎) ile ekleyip gönderin.');
-            });
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.classList.contains('open')) close(); });
-            return m;
+        // PDF sunucuda hazırlanır, önizlemede açılır
+        async function pdf(url, html, dataUrl, btn) {
+            if (btn) btn.disabled = true;
+            try {
+                var d = await data(dataUrl);
+                if (!d.rows || !d.rows.length) toast('Seçili kayıt yok.'); else await mtStmtPrev.pdf(url, html, cust(d));
+            } catch (e) { toast('PDF hazırlanamadı. Yeniden deneyin.'); }
+            if (btn) btn.disabled = false;
         }
 
         function draw(d) {
@@ -792,11 +759,7 @@ window.mtPerRange = function (p) {
             g.font = '500 12px ' + F; g.fillStyle = soft; g.textAlign = 'left'; g.fillText('Tutarlar ABD doları ($) cinsindendir.', pad, H - 18);
             cv.toBlob(function (blob) {
                 if (!blob) { toast('Resim oluşturulamadı.'); return; }
-                var m = preview();
-                if (m._url) URL.revokeObjectURL(m._url);
-                m._blob = blob; m._name = 'Hesap Ekstresi ' + d.name + ' ' + today() + '.jpg'; m._url = URL.createObjectURL(blob);
-                m._single = !!d.single; m._cust = d.name; m._phone = (d.waPhone || '');
-                el('stmtPrevImg').src = m._url; m.classList.add('open');
+                mtStmtPrev.show({ blob: blob, kind: 'jpg', cust: cust(d) });
             }, 'image/jpeg', 0.92);
         }
 
@@ -804,9 +767,7 @@ window.mtPerRange = function (p) {
         async function jpg(url, btn) {
             if (btn) btn.disabled = true;
             try {
-                var res = await fetch(url, { credentials: 'same-origin' });
-                if (!res.ok) throw 0;
-                var d = await res.json();
+                var d = await data(url);
                 if (!d.rows || !d.rows.length) toast('Seçili kayıt yok.'); else draw(d);
             } catch (e) { toast('Resim oluşturulamadı.'); }
             if (btn) btn.disabled = false;

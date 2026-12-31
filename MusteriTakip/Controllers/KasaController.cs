@@ -32,17 +32,26 @@ public class KasaController : Controller
 
     public async Task<IActionResult> Statement(string? sel)
     {
+        ViewData["Embed"] = true;
+        return View("~/Views/Customers/Statement.cshtml", await StatementVmAsync(sel));
+    }
+
+    /// <summary>Seçilenlerin PDF ekstresi (önizleme için; arşive burada yazılmaz).</summary>
+    public async Task<IActionResult> StatementPdf(string? sel) =>
+        File(Services.StatementPdf.Build(await StatementVmAsync(sel)), "application/pdf");
+
+    private async Task<StatementVm> StatementVmAsync(string? sel)
+    {
         var set = Keys(sel);
         var (cs, head, multi) = await SelCustomersAsync(set);
         var st = await _settings.GetAsync();
-        ViewData["Embed"] = true;
-        return View("~/Views/Customers/Statement.cshtml", new StatementVm
+        return new StatementVm
         {
             Customer = head,
             ShopName = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!,
             Rows = LedgerService.Statement(cs, null, null, set, multi),
             Sel = sel
-        });
+        };
     }
 
     public async Task<IActionResult> StatementData(string? sel)
@@ -54,6 +63,7 @@ public class KasaController : Controller
         return Json(new
         {
             shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName,
+            id = multi ? 0 : head.Id, email = multi ? "" : head.Email,   // ekstre arşivi yalnız tek müşteride
             name = head.Name, code = head.Code, phone = head.Phone,
             single = !multi, waPhone = multi ? "" : Fmt.WaPhone(head.Phone),
             rows = rows.Select(r => new { date = Fmt.Date(r.Date), desc = r.Description, debt = r.Debt, pay = r.Pay, bal = r.Balance })

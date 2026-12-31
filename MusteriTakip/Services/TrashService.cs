@@ -14,7 +14,8 @@ public class TrashService
 
     private readonly OrderFileService _files;
     private readonly OrderPhotoService _photos;
-    public TrashService(AppDbContext db, ImageService img, OrderFileService files, OrderPhotoService photos) { _db = db; _img = img; _files = files; _photos = photos; }
+    private readonly StatementArchiveService _stmts;
+    public TrashService(AppDbContext db, ImageService img, OrderFileService files, OrderPhotoService photos, StatementArchiveService stmts) { _db = db; _img = img; _files = files; _photos = photos; _stmts = stmts; }
 
     /// <summary>30 günü dolanları temizler, kalanları en son silinen üstte döndürür.</summary>
     public async Task<List<TrashItem>> ListAsync()
@@ -83,6 +84,7 @@ public class TrashService
                     _img.Delete(c.ImagePath);
                     var recs = await _db.OrderRecords.IgnoreQueryFilters().Where(x => x.CustomerId == id).ToListAsync();
                     foreach (var r in recs) { _photos.Delete(PhotoRef.Of(r)); await _files.DeleteForRecordAsync(r.Id); }   // sipariş dosyaları da kalıcı silinir
+                    await _stmts.DeleteForCustomerAsync(id);
                     _db.OrderRecords.RemoveRange(recs);
                     _db.Payments.RemoveRange(await _db.Payments.IgnoreQueryFilters().Where(x => x.CustomerId == id).ToListAsync());
                     _db.Customers.Remove(c);

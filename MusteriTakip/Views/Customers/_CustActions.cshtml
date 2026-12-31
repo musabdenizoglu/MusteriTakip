@@ -64,20 +64,15 @@
     </form>
 </div>
 
-@* ---------- Ekstre önizleme (HTML: #stmtPrev) ---------- *@
-<div class="confirm-modal" id="stmtPrev" data-name="@c.Name" data-phone="@Fmt.WaPhone(c.Phone)"><div class="confirm-card" role="dialog" aria-label="Ekstre Önizleme" style="max-width:760px;width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:10px;">
-    <div class="pay-head"><h2>Ekstre Önizleme (JPG)</h2><button type="button" class="x-close" data-x-for="stmtPrevClose" aria-label="Kapat">✕</button></div>
-    <p class="field-hint" style="margin:0;">Kaydetmek için aşağıdaki Kaydet düğmesine basın.</p>
-    <div style="overflow:auto;flex:1 1 auto;border:1px solid var(--line);border-radius:8px;background:#fff;"><img id="stmtPrevImg" alt="Hesap ekstresi" style="display:block;width:100%;height:auto;"></div>
-    <div class="confirm-actions"><button class="btn secondary" id="stmtPrevClose" type="button">Kapat</button><button class="btn secondary" id="stmtPrevShare" type="button">WhatsApp'ta paylaş</button><button class="btn" id="stmtPrevSave" type="button">Kaydet</button></div>
-</div></div>
-<iframe id="stmtFrame" title="Ekstre yazdırma" aria-hidden="true" tabindex="-1" style="position:fixed;width:0;height:0;border:0;left:-9999px;top:0;visibility:hidden"></iframe>
+@* Ekstre önizleme (PDF / JPG) ve Ekstre Arşivi kartı: wwwroot/js/statement.js *@
+<script src="~/js/statement.js" asp-append-version="true"></script>
 <div id="mtToast" role="status" aria-live="polite" style="position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:3000;background:#222;color:#fff;padding:12px 18px;border-radius:6px;font-size:.92rem;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw;display:none"></div>
 <script>
 (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
-    var mobile = @(mobile ? "true" : "false"), stmtBase = '@Url.Action("Statement", new { id = c.Id })';
+    var stmtBase = '@Url.Action("Statement", new { id = c.Id })', stmtPdfUrl = '@Url.Action("StatementPdf", new { id = c.Id })';
+    var stmtCust = @Json.Serialize(new { id = c.Id, name = c.Name, code = c.Code, wa = Fmt.WaPhone(c.Phone), email = c.Email });
     var money = function (v) { return (Number(v) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'; };
     function todayStr() { var d = new Date(), p = function (v) { return (v < 10 ? '0' : '') + v; }; return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear(); }
     function saveBlob(name, blob) { var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
@@ -97,7 +92,7 @@
     mm.addEventListener('click', function (e) { if (e.target.closest('a, button')) mmHide(); });
     document.addEventListener('click', function (e) { if (!mm.contains(e.target)) mmHide(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mmOpen()) { mmHide(); mb.focus(); } });
-    // ---- Hesap ekstresi (PDF / Resim .JPG): dönem seçilir; PDF bu sayfada yazdırılır, JPG resme çizilir ----
+    // ---- Hesap ekstresi (PDF / Resim .JPG): dönem seçilir; ikisi de önizlemede açılır (statement.js) ----
     (function () {
         var md = $('stmtImgModal'), warn = $('stmtImgWarn'), cust = $('stmtImgCustom');
         var radios = md.querySelectorAll('input[name="stmtImgRange"]');
@@ -110,7 +105,7 @@
             var list = $('cariSubView').classList.contains('active') ? $('historyList') : $('recordsList');
             return Array.prototype.map.call(list.querySelectorAll('.hsel-box:checked'), function (b) { return b.dataset.key; });
         }
-        // mode: 'pdf' → yazdır / PDF kaydet penceresi bu sayfada açılır · 'img' → JPG çizilir
+        // mode: 'pdf' → PDF sunucuda hazırlanır · 'img' → JPG çizilir
         function open(mode) {
             md.dataset.mode = mode;
             $('stmtImgTitle').textContent = mode === 'pdf' ? 'Hesap Ekstresi' : 'Hesap Ekstresi / Resim';
@@ -153,7 +148,7 @@
                 var data = await res.json();
                 if (!data.rows || !data.rows.length) { warn.textContent = k === 'sel' ? 'Seçili kayıt yok.' : 'Seçilen dönemde bu müşteriye ait işlem yok. Daha geniş bir dönem seçin.'; return; }
                 close();
-                if (md.dataset.mode === 'pdf') printStatement(k === 'all' ? 'all=true' : q, btn);
+                if (md.dataset.mode === 'pdf') openStmtPdf(k === 'all' ? 'all=true' : q, btn);
                 else { data.label = label; data.sel = k === 'sel'; drawStatementImage(data); }
             } catch (e) { warn.textContent = md.dataset.mode === 'pdf' ? 'Ekstre hazırlanamadı. Yeniden deneyin.' : 'Resim oluşturulamadı. Yeniden deneyin.'; }
             finally { btn.disabled = false; }
@@ -380,30 +375,11 @@
             });
         });
     })();
-    // Hesap Ekstresi / PDF: yeni sekme açılmaz, yazdır / PDF kaydet penceresi bu sayfada açılır
-    document.querySelectorAll('[data-stmt-print]').forEach(function (a) {
-        a.addEventListener('click', function (e) {
-            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;   // Ctrl+tık: istenirse yine yeni sekmede açılır
-            e.preventDefault(); window.mtStmtPdf();   // önce dönem seçtiren kart açılır
-        });
-    });
-    function printStatement(q, btn) {
-        // Telefon: gizli çerçeve iPhone'da yazdırılamaz; ekstre sayfası açılır, yazdırma orada başlar
-        if (mobile) { location.href = stmtBase + '?print=true' + (q ? '&' + q : ''); return; }
-        var fr = $('stmtFrame');
-        if (btn.dataset.busy) return;
-        btn.dataset.busy = '1'; btn.disabled = true;
-        fr.onload = function () {
-            fr.onload = null; btn.disabled = false; delete btn.dataset.busy;
-            var old = document.title;
-            try { document.title = fr.contentDocument.title; } catch (e) { }   // PDF dosya adı bu başlıktan gelir
-            toast('Yazdır penceresinde “Hedef: PDF olarak kaydet” seçerek PDF alabilirsiniz.');
-            setTimeout(function () {
-                try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Yazdırma bu pencerede açılamadı.'); }
-                document.title = old;
-            }, 60);
-        };
-        fr.src = stmtBase + '?embed=1' + (q ? '&' + q : '') + '&_=' + Date.now();
+    // Hesap Ekstresi / PDF: önce dönem seçtiren kart açılır
+    document.querySelectorAll('[data-stmt-print]').forEach(function (b) { b.addEventListener('click', function () { window.mtStmtPdf(); }); });
+    document.querySelectorAll('[data-stmt-arch]').forEach(function (b) { b.addEventListener('click', function () { mtStmtPrev.archive(stmtCust.id); }); });
+    function openStmtPdf(q, btn) {
+        return mtStmtPrev.pdf(stmtPdfUrl + (q ? '?' + q : ''), stmtBase + '?embed=true' + (q ? '&' + q : ''), stmtCust, btn);
     }
     function drawStatementImage(d) {
         var rows = d.rows, W = 980, pad = 36, rowH = 34, S = 2;
@@ -450,33 +426,9 @@
         g.font = '500 12px ' + F; g.fillStyle = soft; g.textAlign = 'left'; g.fillText('Tutarlar ABD doları ($) cinsindendir.', pad, H - 18);
         cv.toBlob(function (blob) {
             if (!blob) { toast('Resim oluşturulamadı.'); return; }
-            var sp = $('stmtPrev');
-            if (sp._url) URL.revokeObjectURL(sp._url);
-            sp._blob = blob; sp._name = 'Hesap Ekstresi ' + d.name + ' ' + todayStr() + '.jpg'; sp._url = URL.createObjectURL(blob);
-            $('stmtPrevImg').src = sp._url; sp.classList.add('open');
+            mtStmtPrev.show({ blob: blob, kind: 'jpg', cust: stmtCust });
         }, 'image/jpeg', 0.92);
     }
-    // Ekstre önizleme: Kapat / WhatsApp'ta paylaş / Kaydet
-    (function () {
-        var sp = $('stmtPrev');
-        function close() { sp.classList.remove('open'); if (sp._url) { URL.revokeObjectURL(sp._url); sp._url = null; } $('stmtPrevImg').removeAttribute('src'); }
-        function save() { if (!sp._blob) return; saveBlob(sp._name, sp._blob); toast('Ekstre JPG olarak kaydedildi.'); }
-        $('stmtPrevClose').addEventListener('click', close);
-        sp.addEventListener('click', function (e) { if (e.target === sp) close(); });
-        $('stmtPrevSave').addEventListener('click', save);
-        $('stmtPrevShare').addEventListener('click', async function () {
-            if (!sp._blob) return;
-            var text = 'Merhaba ' + sp.dataset.name + ', hesap ekstreniz ektedir.';
-            try {
-                var file = new File([sp._blob], sp._name, { type: 'image/jpeg' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: text }); return; }
-            } catch (e) { if (e && e.name === 'AbortError') return; }
-            saveBlob(sp._name, sp._blob);
-            window.open('https://wa.me/' + sp.dataset.phone + '?text=' + encodeURIComponent(text), '_blank');
-            toast('Resim kaydedildi. WhatsApp sohbetinde ataç (📎) ile ekleyip gönderin.');
-        });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sp.classList.contains('open')) close(); });
-    })();
-    window.mtCustActs = { toast: toast, saveBlob: saveBlob, todayStr: todayStr, print: printStatement, image: drawStatementImage };
+    window.mtCustActs = { toast: toast, saveBlob: saveBlob, todayStr: todayStr, pdf: openStmtPdf, image: drawStatementImage };
 })();
 </script>

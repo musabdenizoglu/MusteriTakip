@@ -30,11 +30,12 @@ public class BackupService
 
     private readonly OrderFileService _files;
     private readonly OrderPhotoService _photos;
+    private readonly StatementArchiveService _stmts;
     /// <summary>Tümüyle geri yüklemede klasörde kalan orijinal fotoğraflar kopyalanmadan yeni kayıtlara bağlanır.</summary>
     private bool _relinkOriginals;
     private readonly HashSet<string> _linkedOriginals = new(StringComparer.OrdinalIgnoreCase);
 
-    public BackupService(AppDbContext db, ImageService img, OrderFileService files, OrderPhotoService photos) { _db = db; _img = img; _files = files; _photos = photos; }
+    public BackupService(AppDbContext db, ImageService img, OrderFileService files, OrderPhotoService photos, StatementArchiveService stmts) { _db = db; _img = img; _files = files; _photos = photos; _stmts = stmts; }
 
     /// <summary>İçe aktarmada okunan sipariş dosyaları: sipariş kaydedilip yeni kimliği belli olunca
     /// (RestoreFilesAsync) dosyalar diskteki yerlerinden yeni siparişe bağlanır / kopyalanır ve kayıtları eklenir.
@@ -156,6 +157,7 @@ public class BackupService
         await _db.SaveChangesAsync();
 
         // ---- Müşteriler, siparişler, ödemeler ----
+        var stmtActions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in custs.EnumerateArray())
         {
             var name = Fmt.Upper(Str(c, "name"));
@@ -224,6 +226,11 @@ public class BackupService
                 }
             }
 
+            // Ekstre arşivi: dosyalar klasörde durur, yedekte yalnız hangi işlemle kaydedildikleri vardır
+            if (c.TryGetProperty("statements", out var sts) && sts.ValueKind == JsonValueKind.Array)
+                foreach (var x in sts.EnumerateArray())
+                    if (x.ValueKind == JsonValueKind.Object && Str(x, "file") is { Length: > 0 } sf) stmtActions[sf] = Str(x, "actions") ?? "";
+
             _db.Customers.Add(cust);
             res.Customers++;
         }
@@ -245,6 +252,7 @@ public class BackupService
         {
             await _photos.SyncCustomerAsync(id);
             await _files.SyncCustomerAsync(id);
+            await _stmts.RelinkAsync(id, stmtActions);
         }
         return res;
     }
@@ -561,6 +569,7 @@ public class BackupService
         var settings = await _db.Settings.AsNoTracking().FirstOrDefaultAsync() ?? new AppSetting();
         var tags = await _db.ExpenseTags.AsNoTracking().OrderBy(t => t.SortOrder).Select(t => t.Name).ToListAsync();
 
+        var stmts = (await _db.StatementArchives.AsNoTracking().ToListAsync()).ToLookup(x => x.CustomerId);
         var outCustomers = new List<object>();
         foreach (var c in customers)
         {
@@ -578,6 +587,7 @@ public class BackupService
                 ["lastModelNo"] = c.LastModelNo,
                 ["modelNos"] = c.ModelCounters.OrderBy(x => x.Year).ToDictionary(x => x.Year.ToString(CultureInfo.InvariantCulture), x => x.LastNo),
                 ["note"] = c.Note,
+                ["statements"] = stmts[c.Id].Select(x => new Dictionary<string, object?> { ["file"] = x.File, ["actions"] = x.Actions }).ToList(),
                 ["image"] = includeImages ? await _img.ReadAsDataUrlAsync(c.ImagePath) : null,
                 // Müşteri girişi ayarları ve bakiye limitleri (şifre güvenlik için yedeğe yazılmaz)
                 ["portal"] = !includePortal ? null : new Dictionary<string, object?>

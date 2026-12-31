@@ -301,3 +301,13 @@ html body .home-content > .mv-switch a{display:inline-flex;align-items:center;mi
 /* Müşteri sayfası: isim, sipariş geçmişine giden bağlantı */
 .cust-name-link{color:inherit;text-decoration:none;cursor:pointer;}
 .cust-name-link:hover,.cust-name-link:focus-visible{color:var(--teal);text-decoration:underline;text-underline-offset:4px;}
+
+/* Ekstre Arşivi kartı (statement.js) */
+.stmt-arch { overflow: auto; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.stmt-arch-row { display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; font-size: .92rem; }
+a.stmt-arch-row:hover, a.stmt-arch-row:focus-visible { background: var(--bg); border-color: var(--teal); }
+div.stmt-arch-row { opacity: .6; }
+.stmt-arch-row .k { flex: 0 0 auto; width: 40px; text-align: center; font-size: .72rem; font-weight: 700; padding: 3px 0; border-radius: 5px; color: #fff; background: #2E6F5E; }
+.stmt-arch-row .k.pdf { background: #A63A38; }
+.stmt-arch-row .d { flex: 1 1 auto; white-space: pre; font-variant-numeric: tabular-nums; }
+.stmt-arch-row .a { flex: 0 1 auto; text-align: right; font-size: .82rem; color: var(--ink-soft); }

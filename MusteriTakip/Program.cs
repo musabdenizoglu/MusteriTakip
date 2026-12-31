@@ -31,6 +31,7 @@ builder.Services.AddScoped<CodeService>();
 builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<OrderFileService>();
 builder.Services.AddScoped<OrderPhotoService>();
+builder.Services.AddScoped<StatementArchiveService>();
 builder.Services.AddSingleton<LinkPreviewService>();
 builder.Services.AddHostedService<LinkNameWorker>();   // önceden kaydedilmiş Drive linklerinin dosya adları
 // E-postadaki dosya linklerinin imzası için anahtarlar App_Data altında kalıcı tutulur (yeniden başlatmada linkler bozulmasın)
@@ -246,6 +247,18 @@ IF OBJECT_ID('YearReports') IS NULL
         Year int NOT NULL CONSTRAINT PK_YearReports PRIMARY KEY,
         Json nvarchar(max) NOT NULL,
         CreatedAt datetime2 NOT NULL);
+-- Ekstre arşivi: indirilen / gönderilen hesap ekstreleri (dosyalar App_Data/HesapEkstreleri altında)
+IF OBJECT_ID('StatementArchives') IS NULL
+BEGIN
+    CREATE TABLE StatementArchives (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_StatementArchives PRIMARY KEY,
+        CustomerId int NOT NULL CONSTRAINT FK_StatementArchives_Customers_CustomerId REFERENCES Customers(Id) ON DELETE CASCADE,
+        [File] nvarchar(400) NOT NULL,
+        Actions nvarchar(60) NOT NULL,
+        Size bigint NOT NULL,
+        CreatedAt datetime2 NOT NULL);
+    CREATE INDEX IX_StatementArchives_CustomerId ON StatementArchives(CustomerId);
+END
 -- Şifre deneme sınırı: 3 hatalı denemede hesap 15 dakika kilitlenir
 IF COL_LENGTH('Users', 'LoginFails') IS NULL
     ALTER TABLE Users ADD LoginFails int NOT NULL CONSTRAINT DF_Users_LoginFails DEFAULT 0, LoginLockedUntil datetime2 NULL;

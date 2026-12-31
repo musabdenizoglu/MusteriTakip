@@ -299,6 +299,11 @@ public class StatementVm
     public string? Sel { get; set; }
     /// <summary>Sayfa açılınca yazdırma (PDF kaydet) penceresi açılsın.</summary>
     public bool AutoPrint { get; set; }
+
+    /// <summary>Üstteki kutular ve toplam satırı (yazdırma sayfası ve PDF ortak): dönem / seçim varsa yalnız onların toplamı.</summary>
+    public (decimal Debt, decimal Pay, decimal Left) Sums() => Sel != null || From != null || To != null
+        ? (Rows.Where(r => !r.IsCarry).Sum(r => r.Debt), Rows.Where(r => !r.IsCarry).Sum(r => r.Pay), Rows.Count > 0 ? Rows[^1].Balance : 0m)
+        : (Totals.Ciro, Totals.Paid, Totals.Rest);
 }
 
 // ---------------- Sipariş ----------------

@@ -34,14 +34,15 @@ public class SettingsController : Controller
     private readonly ActivityService _act;
     private readonly OrderFileService _files;
     private readonly OrderPhotoService _photos;
+    private readonly StatementArchiveService _stmts;
     private readonly IPasswordHasher<AppUser> _hasher = new PasswordHasher<AppUser>();
 
     public SettingsController(AppDbContext db, SettingsService settings, TrashService trash, BackupService backup,
         ImageService img, LedgerService ledger, IWebHostEnvironment env, IConfiguration cfg, BackupMailService bkMail,
-        CodeService codes, ActivityService act, OrderFileService files, OrderPhotoService photos)
+        CodeService codes, ActivityService act, OrderFileService files, OrderPhotoService photos, StatementArchiveService stmts)
     {
         _db = db; _settings = settings; _trash = trash; _backup = backup; _img = img; _ledger = ledger; _env = env; _cfg = cfg; _bkMail = bkMail;
-        _codes = codes; _act = act; _files = files; _photos = photos;
+        _codes = codes; _act = act; _files = files; _photos = photos; _stmts = stmts;
     }
 
     string ArchiveDir => Path.Combine(_env.ContentRootPath, "App_Data", "Arsiv");
@@ -609,6 +610,7 @@ public class SettingsController : Controller
         await tx.CommitAsync();
         foreach (var p in imgs) _img.Delete(p);
         DeletePhotos(photos);
+        if (_files.ResetDeletesFiles(Request)) _stmts.DeleteAll();   // ekstre arşivi de STL dosyaları gibi yalnız sunucuda silinir
         TempData["Ok"] = "Tüm müşteriler ve giderler silindi." + ResetFiles();
         TempData["Del"] = "1";   // silme bildirimi: kırmızı balon
         return Back(null);

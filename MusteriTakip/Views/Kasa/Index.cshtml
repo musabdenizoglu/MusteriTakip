@@ -78,6 +78,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/statement.js" asp-append-version="true"></script>
     <script>
         (function () {
             var $ = function (id) { return document.getElementById(id); };
@@ -119,7 +120,7 @@
             // Seçilenlerle PDF / JPG / temizle / sil (HTML: kasaStatement, deleteKasaSelected)
             function keys() { return Array.prototype.map.call(list.querySelectorAll('.hsel-box:checked'), function (b) { return b.dataset.key; }); }
             var selQ = function () { return '?sel=' + encodeURIComponent(keys().join(',')); };
-            $('kasaSelPdf').addEventListener('click', function () { if (keys().length) mtStmt.pdf('@Url.Action("Statement")' + selQ(), this); });
+            $('kasaSelPdf').addEventListener('click', function () { if (keys().length) mtStmt.pdf('@Url.Action("StatementPdf")' + selQ(), '@Url.Action("Statement")' + selQ(), '@Url.Action("StatementData")' + selQ(), this); });
             $('kasaSelPng').addEventListener('click', function () { if (keys().length) mtStmt.jpg('@Url.Action("StatementData")' + selQ(), this); });
             $('kasaSelClear').addEventListener('click', function () { list.querySelectorAll('.hsel-box').forEach(function (b) { b.checked = false; }); upd(); });
             $('kasaSelDel').addEventListener('click', function () {

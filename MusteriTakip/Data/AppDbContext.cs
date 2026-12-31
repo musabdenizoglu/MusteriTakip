@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<ExpenseTag> ExpenseTags => Set<ExpenseTag>();
     public DbSet<AppSetting> Settings => Set<AppSetting>();
     public DbSet<YearReport> YearReports => Set<YearReport>();
+    public DbSet<StatementArchive> StatementArchives => Set<StatementArchive>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -73,6 +74,12 @@ public class AppDbContext : DbContext
         {
             e.HasKey(x => x.Year);
             e.Property(x => x.Year).ValueGeneratedNever();
+        });
+
+        b.Entity<StatementArchive>(e =>
+        {
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.CustomerId);
         });
 
         b.Entity<ActivityLog>(e =>
