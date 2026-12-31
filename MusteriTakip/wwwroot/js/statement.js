@@ -3,6 +3,8 @@
 window.mtStmtPrev = window.mtStmtPrev || (function () {
     'use strict';
     var cur = null, busy = false, zoom = null;
+    // JPG ekstrenin renkleri: programın Kurumsal Mavi teması (site.css). PDF (Services/StatementPdf.cs) ve yazdırma sayfası (.st-*) ile aynıdır.
+    var colors = { blue: '#0072BC', name: '#005A96', ink: '#2B2F36', soft: '#4B5260', zebra: '#E7ECF0', pay: '#1D6B41', debt: '#C0392B', credit: '#15803D' };
     function el(id) { return document.getElementById(id); }
     function toast(m) { window.mtStmt.toast(m); }
     function isOpen(m) { return m && m.classList.contains('open'); }
@@ -296,5 +298,5 @@ window.mtStmtPrev = window.mtStmtPrev || (function () {
         } catch (e) { info.textContent = 'Arşiv yüklenemedi. Yeniden deneyin.'; }
     }
 
-    return { show: show, pdf: pdf, archive: openArchive };
+    return { show: show, pdf: pdf, archive: openArchive, colors: colors };
 })();

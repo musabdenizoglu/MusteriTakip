@@ -8,6 +8,7 @@
     var moves = Model.Rows.Where(r => !r.IsCarry).ToList();
     var (debt, pay, rest) = Model.Sums();   // PDF (Services/StatementPdf.cs) ile ortak
     var now = DateTime.Now;
+    string RestCls(decimal v) => v > 0 ? "st-debt" : v < 0 ? "st-credit" : "";
 }
 <!DOCTYPE html>
 <html lang="tr" data-skin="kurumsal" data-theme="light">
@@ -53,9 +54,9 @@
     {<div>Dönem: @(Model.From == null ? "Başlangıç" : Fmt.Date(Model.From)) – @Fmt.Date(Model.To ?? Dates.Today)</div>}
 
     <div class="st-sum">
-        <div><span>@(sel ? "Seçilenlerin borcu" : "Toplam (borç)")</span><b>@Fmt.Usd(debt)</b></div>
-        <div><span>Ödenen</span><b>@Fmt.Usd(pay)</b></div>
-        <div><span>@(rest < 0 ? "Alacak" : (sel ? "Fark" : "Kalan Bakiye"))</span><b>@Fmt.Usd(Math.Abs(rest))</b></div>
+        <div><span>@(sel ? "Seçilenlerin borcu" : "Toplam (borç)")</span><b class="st-price">@Fmt.Usd(debt)</b></div>
+        <div><span>Ödenen</span><b class="st-pay">@Fmt.Usd(pay)</b></div>
+        <div><span>@(rest < 0 ? "Alacak" : (sel ? "Fark" : "Kalan Bakiye"))</span><b class="@RestCls(rest)">@Fmt.Usd(Math.Abs(rest))</b></div>
     </div>
 
     <h2 class="st-h2">Hesap Hareketleri</h2>
@@ -70,15 +71,15 @@
                         {<i>@r.Description</i>}
                         else
                         {@r.Description}</td>
-                    <td class="n" data-l="Borç">@(r.Debt > 0 ? Fmt.Usd(r.Debt) : "")</td>
-                    <td class="n" data-l="Ödeme">@(r.Pay > 0 ? Fmt.Usd(r.Pay) : "")</td>
+                    <td class="n st-price" data-l="Borç">@(r.Debt > 0 ? Fmt.Usd(r.Debt) : "")</td>
+                    <td class="n st-pay" data-l="Ödeme">@(r.Pay > 0 ? Fmt.Usd(r.Pay) : "")</td>
                     <td class="n" data-l="Bakiye">@Fmt.Usd(r.Balance)</td>
                 </tr>
             }
             @if (Model.Rows.Count == 0)
             {<tr><td colspan="5">Hareket yok.</td></tr>}
         </tbody>
-        <tfoot><tr><td colspan="2">@(sel ? "Seçilenlerin toplamı" : (Model.From != null ? "Dönem toplamı" : "Toplam"))</td><td class="n" data-l="Borç">@Fmt.Usd(debt)</td><td class="n" data-l="Ödeme">@Fmt.Usd(pay)</td><td class="n" data-l="Bakiye">@Fmt.Usd(rest)</td></tr></tfoot>
+        <tfoot><tr><td colspan="2">@(sel ? "Seçilenlerin toplamı" : (Model.From != null ? "Dönem toplamı" : "Toplam"))</td><td class="n st-price" data-l="Borç">@Fmt.Usd(debt)</td><td class="n st-pay" data-l="Ödeme">@Fmt.Usd(pay)</td><td class="n @RestCls(rest)" data-l="Bakiye">@Fmt.Usd(rest)</td></tr></tfoot>
     </table>
 
     @if (!sel)
@@ -86,7 +87,7 @@
         <h2 class="st-h2">Altın Hesabı (Tüm Zamanlar)</h2>
         <table class="st-table">
             <thead><tr><th class="n">Toplam Altın</th><th class="n">Alınan Altın</th><th class="n">Kalan Altın Bakiyesi</th></tr></thead>
-            <tbody><tr><td class="n">@Fmt.Gr(Model.Totals.GoldTotal)</td><td class="n">@Fmt.Gr(Model.Totals.GoldPaid)</td><td class="n">@Fmt.Gr(Model.Totals.GoldRest)</td></tr></tbody>
+            <tbody><tr><td class="n st-gold">@Fmt.Gr(Model.Totals.GoldTotal)</td><td class="n st-gold">@Fmt.Gr(Model.Totals.GoldPaid)</td><td class="n @RestCls(Model.Totals.GoldRest)">@Fmt.Gr(Model.Totals.GoldRest)</td></tr></tbody>
         </table>
     }
 

@@ -621,6 +621,23 @@
   .st-table tfoot td{font-weight:700; background:#f4f4f4;}
   .st-h2{font-size:11.5pt; margin:14px 0 6px;}
   .st-foot{font-size:8.5pt; color:#555; margin-top:18px;}
+  /* Ekstre renkleri: Kurumsal Mavi. PDF (Services/StatementPdf.cs) ve JPG (statement.js → colors) ile aynıdır; yazdırırken de zeminler basılır */
+  .print-page #printArea{color:#2B2F36; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  #printArea .st-head{border-bottom-color:#0072BC;}
+  #printArea :is(.st-head h1, .st-h2){color:#0072BC;}
+  #printArea :is(.st-head div, .st-sum span, .st-foot){color:#4B5260;}
+  #printArea .st-cust{color:#005A96;}
+  #printArea :is(.st-sum, .st-sum div, .st-table tr, .st-table th, .st-table td){border-color:#C3CEDD;}
+  #printArea .st-sum div:last-child{background:#E6F1FA;}
+  #printArea .st-table th{background:#0072BC; color:#fff !important;}
+  #printArea .st-table tbody tr:nth-child(even){background:#E7ECF0;}
+  #printArea .st-table tfoot tr{background:#E6F1FA;}
+  #printArea .st-table tfoot td{background:none; color:#005A96;}
+  #printArea#printArea .st-price{color:#0072BC;}
+  #printArea#printArea .st-pay{color:#1D6B41;}
+  #printArea#printArea .st-debt{color:#C0392B;}
+  #printArea#printArea .st-credit{color:#15803D;}
+  #printArea#printArea .st-gold{color:#8A6A1E;}
   /* Ekstre telefonda: yalnız ekran (yazdırma ve PDF düzeni değişmez). Hareketler alt alta: üstte tarih ve açıklama, altında etiketli tutarlar */
   @media screen and (max-width:760px){
     body.print-page{padding:14px 12px 28px;}

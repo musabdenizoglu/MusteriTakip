@@ -721,41 +721,41 @@ window.mtPerRange = function (p) {
             var headH = 176, H = headH + 44 + rows.length * rowH + 64 + 40;
             var cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
             var g = cv.getContext('2d'); g.scale(S, S);
-            var ink = '#1C2B26', soft = '#5B655F', teal = '#2E6F5E', red = '#A63A38';
+            var C = mtStmtPrev.colors, ink = C.ink, soft = C.soft;
             var F = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
             g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
-            g.fillStyle = teal; g.fillRect(0, 0, W, 8);
-            g.fillStyle = ink; g.font = '700 28px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+            g.fillStyle = C.blue; g.fillRect(0, 0, W, 8);
+            g.fillStyle = C.blue; g.font = '700 28px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
             g.fillText('Hesap Ekstresi', pad, 56);
             g.font = '500 15px ' + F; g.fillStyle = soft; g.fillText(d.shop || 'Müşteri Takip', pad, 80);
             var now = new Date(); g.textAlign = 'right';
             g.fillText('Düzenlenme: ' + now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), W - pad, 56);
-            g.textAlign = 'left'; g.fillStyle = ink; g.font = '700 22px ' + F;
+            g.textAlign = 'left'; g.fillStyle = C.name; g.font = '700 22px ' + F;
             g.fillText(fit(d.name + (d.code ? '  ·  ' + d.code : ''), W - 2 * pad), pad, 122);
             g.font = '500 15px ' + F; g.fillStyle = soft;
             g.fillText([d.phone ? 'Tel: ' + d.phone : '', 'Seçili kayıtlar (' + rows.length + ')'].filter(Boolean).join('   ·   '), pad, 148);
             var cx = { date: pad, desc: pad + 110, debt: W - pad - 300, pay: W - pad - 150, bal: W - pad };
             var y = headH;
-            g.fillStyle = '#F4F1E8'; g.fillRect(pad - 8, y, W - 2 * pad + 16, 36);
-            g.fillStyle = soft; g.font = '700 13px ' + F; g.textBaseline = 'middle';
+            g.fillStyle = C.blue; g.fillRect(pad - 8, y, W - 2 * pad + 16, 36);
+            g.fillStyle = '#FFFFFF'; g.font = '700 13px ' + F; g.textBaseline = 'middle';
             g.textAlign = 'left'; g.fillText('TARİH', cx.date, y + 18); g.fillText('AÇIKLAMA', cx.desc, y + 18);
             g.textAlign = 'right'; g.fillText('BORÇ', cx.debt, y + 18); g.fillText('ÖDEME', cx.pay, y + 18); g.fillText('BAKİYE', cx.bal, y + 18);
             y += 44;
             function fit(t, w) { if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
             rows.forEach(function (r, i) {
-                if (i % 2) { g.fillStyle = '#FBF9F4'; g.fillRect(pad - 8, y, W - 2 * pad + 16, rowH); }
+                if (i % 2) { g.fillStyle = C.zebra; g.fillRect(pad - 8, y, W - 2 * pad + 16, rowH); }
                 g.textBaseline = 'middle'; g.font = '500 15px ' + F; g.fillStyle = ink; g.textAlign = 'left';
                 g.fillText(r.date, cx.date, y + rowH / 2);
                 g.fillText(fit(r.desc, cx.debt - cx.desc - 90), cx.desc, y + rowH / 2);
                 g.font = '600 15px ' + F; g.textAlign = 'right';
-                if (r.debt) { g.fillStyle = red; g.fillText(money(r.debt), cx.debt, y + rowH / 2); }
-                if (r.pay) { g.fillStyle = teal; g.fillText(money(r.pay), cx.pay, y + rowH / 2); }
+                if (r.debt) { g.fillStyle = C.blue; g.fillText(money(r.debt), cx.debt, y + rowH / 2); }
+                if (r.pay) { g.fillStyle = C.pay; g.fillText(money(r.pay), cx.pay, y + rowH / 2); }
                 g.fillStyle = ink; g.fillText(money(r.bal), cx.bal, y + rowH / 2);
                 y += rowH;
             });
-            g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(pad - 8, y + 4); g.lineTo(W - pad + 8, y + 4); g.stroke();
-            y += 34; g.font = '700 17px ' + F; g.textAlign = 'left'; g.fillStyle = ink; g.fillText('Seçilenlerin toplamı', cx.date, y);
-            g.textAlign = 'right'; g.fillStyle = red; g.fillText(money(tD), cx.debt, y); g.fillStyle = teal; g.fillText(money(tP), cx.pay, y); g.fillStyle = ink; g.fillText(money(tR), cx.bal, y);
+            g.strokeStyle = C.blue; g.lineWidth = 1.5; g.beginPath(); g.moveTo(pad - 8, y + 4); g.lineTo(W - pad + 8, y + 4); g.stroke();
+            y += 34; g.font = '700 17px ' + F; g.textAlign = 'left'; g.fillStyle = C.name; g.fillText('Seçilenlerin toplamı', cx.date, y);
+            g.textAlign = 'right'; g.fillStyle = C.blue; g.fillText(money(tD), cx.debt, y); g.fillStyle = C.pay; g.fillText(money(tP), cx.pay, y); g.fillStyle = tR > 0 ? C.debt : tR < 0 ? C.credit : ink; g.fillText(money(tR), cx.bal, y);
             g.font = '500 12px ' + F; g.fillStyle = soft; g.textAlign = 'left'; g.fillText('Tutarlar ABD doları ($) cinsindendir.', pad, H - 18);
             cv.toBlob(function (blob) {
                 if (!blob) { toast('Resim oluşturulamadı.'); return; }
