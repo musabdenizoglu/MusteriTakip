@@ -54,6 +54,8 @@
             @* Seçenekler: AccessController.Perms (gösterim) ve ApplyPerms (kayıt) *@
             @foreach (var p in MusteriTakip.Controllers.AccessController.Perms(c))
             {@Chk(p.Name, p.On, p.Text)}
+            @* Bakiye kapalıyken ekstre anahtarı da kapanır (_CustModal → stmtLock); data-keep: bakiye açılınca dönülecek seçim *@
+            <p class="ca-hint" data-ca-stmt-note data-keep="@(c.PortalStatement && MusteriTakip.Controllers.AccessController.Perms(c).Any(p => p.On) ? "1" : "0")" hidden>Bakiye kapalıyken ekstre gösterilmez.</p>
           </div>
           @* Sağ sütun: bakiye limiti ve hesap işlemleri (işlemler sayfa yenilenmeden yapılır) *@
           <div class="ca-col ca-side">

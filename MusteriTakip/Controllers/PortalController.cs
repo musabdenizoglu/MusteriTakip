@@ -221,24 +221,9 @@ public class PortalController : Controller
         };
     }
 
-    /// <summary>Hesap ekstresinin içeriği (müşteri ve yönetici önizlemesi için ortak).</summary>
-    public static StatementVm BuildStatementVm(Customer c, string? shopName, int? closedYear, string? from, string? to, bool print)
-    {
-        var f = Dates.TryParse(from);
-        var t = Dates.TryParse(to);
-        // Yıl sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
-        if (f == null && t == null && from == null && closedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
-        return new StatementVm
-        {
-            Customer = c,
-            ShopName = string.IsNullOrWhiteSpace(shopName) ? "Müşteri Takip" : shopName!,
-            From = f,
-            To = t,
-            Rows = LedgerService.Statement(c, f, t, null),
-            Totals = LedgerService.CustomerTotals(c),
-            AutoPrint = print
-        };
-    }
+    /// <summary>Müşterinin ekstresi, yetkileriyle süzülmüş hâliyle. Yöneticinin önizlemesi (Access/PreviewStatementPdf) de bunu kullanır.</summary>
+    public static StatementVm BuildStatementVm(Customer c, AppSetting st, string? from, string? to, bool all) =>
+        StatementBuilder.ForCustomer(c, st.ShopName, st.ClosedYear, from, to, null, all, StatementShow.Portal(c));
 
     // POST /Portal/SendLinks (ids=1&ids=2…, to=adres) — seçilen siparişlerin indirme linklerini tek e-postada,
     // müşterinin yazdığı adrese gönderir. Müşteri yalnız kendi siparişlerinin linklerini gönderebilir;
@@ -328,17 +313,17 @@ public class PortalController : Controller
         }
     }
 
-    // GET /Portal/Statement?from=..&to=..&print=true
-    // embed=1: portal sayfasındaki görünmez çerçeve için (üst çubuk yok); yazdır / PDF kaydet penceresi portal sayfasında açılır
-    public async Task<IActionResult> Statement(string? from, string? to, bool print = false, bool embed = false)
+    /// <summary>Eski ekstre sayfasının adresi (yer imi): müşterinin sayfası açılır, ekstre orada önizlemede gösterilir.</summary>
+    public IActionResult Statement(string? from, string? to) => RedirectToAction(nameof(Index), new { ekstre = 1, from, to });
+
+    // GET /Portal/StatementPdf?from=..&to=.. · ?all=true · &jpg=true (resim)
+    /// <summary>Müşterinin kendi ekstresi: kimlik yalnız oturumdan gelir. Yönetici arşivine yazılmaz.</summary>
+    public async Task<IActionResult> StatementPdf(string? from, string? to, bool all = false, bool jpg = false)
     {
         var c = await CurrentAsync();
-        if (c == null) return await Kick();
-        if (!c.PortalStatement) return RedirectToAction(nameof(Index));
-        await LogViewAsync(c, "stmt", print || embed ? "Hesap ekstresini yazdırdı / PDF aldı" : "Hesap ekstresini açtı");
-        var st = await _settings.GetAsync();
-        ViewData["Portal"] = true;
-        ViewData["Embed"] = embed;
-        return View("~/Views/Customers/Statement.cshtml", BuildStatementVm(c, st.ShopName, st.ClosedYear, from, to, print));
+        if (c == null) return Unauthorized();
+        if (!c.PortalStatementOn) return StatusCode(403);
+        await LogViewAsync(c, "stmt", "Hesap ekstresini açtı");
+        return this.StatementFile(BuildStatementVm(c, await _settings.GetAsync(), from, to, all), jpg);
     }
 }

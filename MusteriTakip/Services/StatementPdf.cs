@@ -1,17 +1,25 @@
 using MusteriTakip.Helpers;
 using MusteriTakip.Models.ViewModels;
+using QuestPDF.Drawing;
+using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace MusteriTakip.Services;
 
-/// <summary>Hesap ekstresinin PDF dosyası; düzeni Views/Customers/Statement.cshtml ile aynıdır (biri değişirse diğeri de değiştirilmeli).</summary>
+/// <summary>Hesap ekstresinin tek tasarımı: PDF (A4 sayfalar) ve JPG (sayfasız tek uzun resim) buradan üretilir. İçerik: StatementBuilder.</summary>
 public static class StatementPdf
 {
-    // Programın Kurumsal Mavi teması (site.css); JPG ekstre (statement.js → colors) ve yazdırma sayfası (.st-*) ile aynıdır
-    const string Blue = "#0072BC", BlueSoft = "#E6F1FA", Name = "#005A96", Ink = "#2B2F36", Soft = "#4B5260", Line = "#C3CEDD", Zebra = "#E7ECF0",
-        PayInk = "#1D6B41", DebtInk = "#C0392B", CreditInk = "#15803D", Gold = "#8A6A1E";
+    // Programın Kurumsal Mavi teması (site.css)
+    const string White = "#FFFFFF", Blue = "#0072BC", BlueSoft = "#E6F1FA", Name = "#005A96", Ink = "#2B2F36", Soft = "#4B5260", Line = "#C3CEDD", Zebra = "#F1F4F7",
+        PayInk = "#1D6B41", DebtInk = "#C0392B", CreditInk = "#15803D";
+    const string Font = "Noto Sans";
+    const float Margin = 32;
+
+    // JPG: nokta başına piksel en çok 4 (A4 genişliği 2380 piksel, telefonda büyütünce net). Uzun ekstrede telefonun belleği dolmasın diye
+    // resim toplam 32 milyon pikselde tutulur, çözünürlük ona göre azalır.
+    const double MaxScale = 4, MaxPixels = 32_000_000;
 
     static StatementPdf()
     {
@@ -19,121 +27,177 @@ public static class StatementPdf
         QuestPDF.Settings.License = LicenseType.Community;
         // Açıklamada yazı tipinde olmayan bir işaret (emoji…) varsa ekstre hata vermesin, boş kutu basılsın
         QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
+        // Yazı tipi programın içindedir (Assets/Fonts, OFL lisansı): sunucuda hangi yazı tiplerinin kurulu olduğu sonucu değiştirmez
+        QuestPDF.Settings.UseSystemFonts = false;
+        var asm = typeof(StatementPdf).Assembly;
+        foreach (var res in asm.GetManifestResourceNames().Where(n => n.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase)))
+            using (var s = asm.GetManifestResourceStream(res)!) FontManager.RegisterFontFromStream(s);
     }
 
-    public static byte[] Build(StatementVm m)
+    public static byte[] Build(StatementVm m) => Create(m, pages: true).GeneratePdf();
+
+    /// <summary>Sayfasız tek resim. Tek resme sığmayacak kadar uzunsa null.</summary>
+    public static byte[]? BuildJpg(StatementVm m)
+    {
+        try
+        {
+            // Önce küçük bir çizimle boyu ölçülür, sonra o boya uygun çözünürlükte üretilir
+            var probe = Create(m, pages: false).GenerateImages(new ImageGenerationSettings { ImageFormat = ImageFormat.Png, RasterDpi = 36 }).Take(2).ToList();
+            if (probe.Count != 1) return null;
+            double h = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(probe[0].AsSpan(20, 4)) * 2.0;   // PNG başlığındaki yükseklik (36 dpi → nokta)
+            var scale = Math.Min(MaxScale, Math.Sqrt(MaxPixels / (PageSizes.A4.Width * h)));
+            return Create(m, pages: false).GenerateImages(new ImageGenerationSettings
+            {
+                ImageFormat = ImageFormat.Jpeg, ImageCompressionQuality = ImageCompressionQuality.High, RasterDpi = (int)(72 * scale)
+            }).Single();
+        }
+        catch (DocumentLayoutException) { return null; }
+    }
+
+    static Document Create(StatementVm m, bool pages)
+    {
+        var doc = Document.Create(d => d.Page(page =>
+        {
+            if (pages) page.Size(PageSizes.A4); else page.ContinuousSize(PageSizes.A4.Width);
+            page.Margin(Margin);
+            page.PageColor(White);
+            page.DefaultTextStyle(t => t.FontFamily(Font).FontSize(9).FontColor(Ink));
+            page.Content().Column(col => Body(col, m));
+            if (pages)
+                page.Footer().PaddingTop(6).AlignRight().DefaultTextStyle(t => t.FontSize(8).FontColor(Soft))
+                    .Text(t => { t.CurrentPageNumber(); t.Span(" / "); t.TotalPages(); });
+        }));
+        return doc.WithMetadata(new DocumentMetadata { Title = $"Hesap Ekstresi {m.Customer.Name} {Fmt.Date(Dates.Today)}", Author = m.ShopName });
+    }
+
+    static void Body(ColumnDescriptor col, StatementVm m)
     {
         var c = m.Customer;
-        var sel = m.Sel != null;
-        var (debt, pay, rest) = m.Sums();
-        var now = DateTime.Now;
-
-        return Document.Create(doc => doc.Page(page =>
+        col.Item().Background(Blue).PaddingVertical(12).PaddingHorizontal(14).Row(r =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(32);
-            page.DefaultTextStyle(t => t.FontSize(9.5f).FontColor(Ink));
-
-            page.Content().Column(col =>
+            r.RelativeItem().Column(x =>
             {
-                col.Item().BorderBottom(1.5f).BorderColor(Blue).PaddingBottom(6).Row(r =>
-                {
-                    r.RelativeItem().Column(x =>
-                    {
-                        x.Item().Text("Hesap Ekstresi").FontSize(18).Bold().FontColor(Blue);
-                        x.Item().Text(m.ShopName).FontColor(Soft);
-                    });
-                    r.ConstantItem(170).AlignRight().Text("Düzenlenme: " + now.ToString("dd.MM.yyyy HH:mm", Fmt.Tr)).FontColor(Soft);
-                });
+                x.Item().Text("Hesap Ekstresi").FontSize(18).Bold().FontColor(White);
+                x.Item().Text(m.ShopName).FontSize(10).FontColor(White);
+            });
+            r.ConstantItem(150).AlignRight().AlignMiddle().Column(x =>
+            {
+                x.Item().AlignRight().Text("Düzenlenme").FontSize(8).FontColor(White);
+                x.Item().AlignRight().Text(DateTime.Now.ToString("dd.MM.yyyy HH:mm", Fmt.Tr)).FontColor(White);
+            });
+        });
 
-                col.Item().PaddingTop(10).Text(c.Name).FontSize(13).Bold().FontColor(Name);
-                if (!string.IsNullOrWhiteSpace(c.Phone)) col.Item().Text("Tel: " + c.Phone);
-                if (!string.IsNullOrWhiteSpace(c.Code)) col.Item().Text("Müşteri kodu: " + c.Code);
-                if (sel) col.Item().Text($"Seçili kayıtlar ({m.Rows.Count(r => !r.IsCarry)})");
-                else if (m.From != null || m.To != null)
-                    col.Item().Text($"Dönem: {(m.From == null ? "Başlangıç" : Fmt.Date(m.From))} – {Fmt.Date(m.To ?? Dates.Today)}");
+        col.Item().PaddingTop(12).Text(c.Name).FontSize(14).Bold().FontColor(Name);
+        var info = new List<string>();
+        if (!string.IsNullOrWhiteSpace(c.Code)) info.Add("Müşteri kodu: " + c.Code);
+        if (!string.IsNullOrWhiteSpace(c.Phone)) info.Add("Tel: " + c.Phone);
+        if (info.Count > 0) col.Item().Text(string.Join("   ·   ", info)).FontColor(Soft);
+        col.Item().Text(m.Selected is { } n ? $"Seçili kayıtlar ({n})"
+            : m.From != null || m.To != null ? $"Dönem: {(m.From == null ? "Başlangıç" : Fmt.Date(m.From))} – {Fmt.Date(m.To ?? Dates.Today)}"
+            : "Dönem: Tüm zamanlar").FontColor(Soft);
 
-                col.Item().PaddingVertical(12).Border(0.75f).BorderColor(Line).Row(r =>
-                {
-                    void Box(string label, string value, string color, bool first = false, bool last = false)
-                    {
-                        var b = r.RelativeItem().Background(last ? BlueSoft : "#FFFFFF").BorderLeft(first ? 0 : 0.75f).BorderColor(Line).PaddingVertical(6).PaddingHorizontal(10);
-                        b.Column(x =>
-                        {
-                            x.Item().Text(label).FontSize(8.5f).FontColor(Soft);
-                            x.Item().Text(value).FontSize(12).Bold().FontColor(color);
-                        });
-                    }
-                    Box(sel ? "Seçilenlerin borcu" : "Toplam (borç)", Fmt.Usd(debt), Blue, first: true);
-                    Box("Ödenen", Fmt.Usd(pay), PayInk);
-                    Box(rest < 0 ? "Alacak" : sel ? "Fark" : "Kalan Bakiye", Fmt.Usd(Math.Abs(rest)), RestColor(rest), last: true);
-                });
-
-                col.Item().PaddingBottom(4).Text("Hesap Hareketleri").FontSize(12).Bold().FontColor(Blue);
-                col.Item().Table(t =>
-                {
-                    t.ColumnsDefinition(d =>
-                    {
-                        d.ConstantColumn(62); d.RelativeColumn(); d.ConstantColumn(84); d.ConstantColumn(84); d.ConstantColumn(90);
-                    });
-                    // Başlık her sayfada yinelenir
-                    t.Header(h =>
-                    {
-                        Head(h.Cell(), "Tarih"); Head(h.Cell(), "Açıklama");
-                        Head(h.Cell(), "Borç", true); Head(h.Cell(), "Ödeme", true); Head(h.Cell(), "Bakiye", true);
-                    });
-                    var i = 0;
-                    foreach (var r in m.Rows)
-                    {
-                        var bg = i++ % 2 == 1 ? Zebra : "#FFFFFF";
-                        IContainer Td() => Cell(t.Cell().Background(bg));
-                        Td().Text(Fmt.Date(r.Date));
-                        var desc = Td().Text(r.Description);
-                        if (r.IsCarry) desc.Italic();
-                        Td().AlignRight().Text(r.Debt > 0 ? Fmt.Usd(r.Debt) : "").FontColor(Blue);
-                        Td().AlignRight().Text(r.Pay > 0 ? Fmt.Usd(r.Pay) : "").FontColor(PayInk);
-                        Td().AlignRight().Text(Fmt.Usd(r.Balance));
-                    }
-                    if (m.Rows.Count == 0) Cell(t.Cell().ColumnSpan(5)).Text("Hareket yok.");
-                    // Toplam satırı tablonun sonunda bir kez (Footer her sayfada yinelenirdi)
-                    Cell(t.Cell().ColumnSpan(2).Background(BlueSoft)).Text(sel ? "Seçilenlerin toplamı" : m.From != null ? "Dönem toplamı" : "Toplam").Bold().FontColor(Name);
-                    Cell(t.Cell().Background(BlueSoft)).AlignRight().Text(Fmt.Usd(debt)).Bold().FontColor(Blue);
-                    Cell(t.Cell().Background(BlueSoft)).AlignRight().Text(Fmt.Usd(pay)).Bold().FontColor(PayInk);
-                    Cell(t.Cell().Background(BlueSoft)).AlignRight().Text(Fmt.Usd(rest)).Bold().FontColor(RestColor(rest));
-                });
-
-                if (!sel)
-                    col.Item().PaddingTop(16).ShowEntire().Column(g =>
-                    {
-                        g.Item().PaddingBottom(4).Text("Altın Hesabı (Tüm Zamanlar)").FontSize(12).Bold().FontColor(Blue);
-                        g.Item().Table(t =>
-                        {
-                            t.ColumnsDefinition(d => { d.RelativeColumn(); d.RelativeColumn(); d.RelativeColumn(); });
-                            Head(t.Cell(), "Toplam Altın", true); Head(t.Cell(), "Alınan Altın", true); Head(t.Cell(), "Kalan Altın Bakiyesi", true);
-                            Cell(t.Cell()).AlignRight().Text(Fmt.Gr(m.Totals.GoldTotal)).FontColor(Gold);
-                            Cell(t.Cell()).AlignRight().Text(Fmt.Gr(m.Totals.GoldPaid)).FontColor(Gold);
-                            Cell(t.Cell()).AlignRight().Text(Fmt.Gr(m.Totals.GoldRest)).FontColor(RestColor(m.Totals.GoldRest));
-                        });
-                    });
-
-                col.Item().PaddingTop(12).Text("Tutarlar ABD doları ($) cinsindendir.").FontSize(8.5f).FontColor(Soft);
+        if (m.Usd.HasBox || m.Gold.HasBox)
+            col.Item().PaddingTop(12).Row(r =>
+            {
+                r.Spacing(12);
+                if (m.Usd.HasBox) Box(r.RelativeItem(), m, m.Usd, gold: false);
+                if (m.Gold.HasBox) Box(r.RelativeItem(), m, m.Gold, gold: true);
             });
 
-            page.Footer().AlignRight().DefaultTextStyle(t => t.FontSize(8).FontColor(Soft))
-                .Text(t => { t.CurrentPageNumber(); t.Span(" / "); t.TotalPages(); });
-        }))
-        .WithMetadata(new DocumentMetadata { Title = $"Hesap Ekstresi {c.Name} {Fmt.Date(Dates.Today)}", Author = m.ShopName })
-        .GeneratePdf();
+        if (m.Usd.HasTable) Moves(col, m, m.Usd, gold: false);
+        if (m.Gold.HasTable) Moves(col, m, m.Gold, gold: true);
+        if (m.Empty) col.Item().PaddingTop(16).Border(0.75f).BorderColor(Line).Padding(12).Text("Hareket yok.");
+
+        col.Item().PaddingTop(12).DefaultTextStyle(t => t.FontSize(8).FontColor(Soft)).Column(x =>
+        {
+            if (!m.Usd.ShowDebt) x.Item().Text("Sipariş fiyatları bu ekstrede gösterilmez.");
+            x.Item().Text(m.GoldHidden ? "Tutarlar ABD doları ($) cinsindendir." : "Dolar hesabı ABD doları ($), altın hesabı has gram cinsindendir.");
+        });
+    }
+
+    static string Amount(decimal v, bool gold) => gold ? Fmt.Gr(v) : Fmt.Usd(v);
+
+    static void Box(IContainer box, StatementVm m, StatementAccount a, bool gold)
+    {
+        var rest = a.Today ?? a.Balance;
+        var unit = gold ? "altın" : "dolar";
+        var title = m.Selected != null ? $"Seçilenlerin farkı · {(gold ? "altın (has)" : "dolar")}{(rest < 0 ? " · fazla ödeme" : "")}"
+            : rest < 0 ? $"Alacağınız · {(gold ? "altın (has)" : "dolar")}"
+            : $"Kalan {unit} borcu{(gold ? " (has)" : "")}";
+        if (a.Today != null) title += " · bugün";
+        box.Border(1).BorderColor(Blue).Background(BlueSoft).PaddingVertical(9).PaddingHorizontal(12).Column(x =>
+        {
+            x.Item().Text(title).FontSize(9.5f).Bold().FontColor(Name);
+            x.Item().Text(Amount(Math.Abs(rest), gold)).FontSize(20).Bold().FontColor(RestColor(rest));
+            if (a.Today != null) return;
+            x.Item().Text((a.Open != 0m ? $"Devreden {Amount(a.Open, gold)} + " : "") + $"Borç {Amount(a.Debt, gold)} − Ödenen {Amount(a.Pay, gold)}").FontSize(8).FontColor(Soft);
+        });
+    }
+
+    /// <summary>Bir hesabın hareketleri. Başlık sığmayan her sayfada yinelenir, satır iki sayfaya bölünmez,
+    /// toplam satırı son hareketle aynı sayfada kalır.</summary>
+    static void Moves(ColumnDescriptor col, StatementVm m, StatementAccount a, bool gold)
+    {
+        col.Item().PaddingTop(16).Decoration(d =>
+        {
+            d.Before().Column(h =>
+            {
+                h.Item().PaddingBottom(4).Text(gold ? "Altın Hesabı Hareketleri (has gram)" : "Dolar Hesabı Hareketleri").FontSize(12).Bold().FontColor(Blue);
+                TableRow(h.Item(), a, Blue, "Tarih", x => x.Text("Açıklama").Bold().FontColor(White), ("Borç", White), ("Ödeme", White), ("Bakiye", White), bold: true, dateColor: White);
+            });
+            d.Content().Column(rows =>
+            {
+                for (var i = 0; i < a.Rows.Count; i++)
+                {
+                    var r = a.Rows[i];
+                    var bg = i % 2 == 1 ? Zebra : White;
+                    void Draw(IContainer c) => TableRow(c, a, bg, Fmt.Date(r.Date), x => Desc(x, r),
+                        (r.Debt != 0m ? Amount(r.Debt, gold) : "", Blue), (r.Pay != 0m ? Amount(r.Pay, gold) : "", PayInk), (Amount(r.Balance, gold), Ink));
+                    if (i < a.Rows.Count - 1) { Draw(rows.Item().ShowEntire()); continue; }
+                    rows.Item().ShowEntire().Column(last =>
+                    {
+                        Draw(last.Item());
+                        var label = m.Selected != null ? "Seçilenlerin toplamı" : m.From != null || m.To != null ? "Dönem toplamı" : "Toplam";
+                        if (a.ShowBalance || a.ShowDebt == false)
+                            TableRow(last.Item(), a, BlueSoft, null, x => x.Text(label).Bold().FontColor(Name),
+                                (Amount(a.Debt, gold), Blue), (Amount(a.Pay, gold), PayInk), (Amount(a.Balance, gold), RestColor(a.Balance)), bold: true);
+                    });
+                }
+            });
+        });
+    }
+
+    static void Desc(IContainer c, StatementRow r) => c.Column(x =>
+    {
+        var t = x.Item().Text(r.Description);
+        if (r.IsCarry) t.Italic();
+        foreach (var s in r.Subs) x.Item().Text(s).FontSize(7.5f).FontColor(Soft);
+    });
+
+    /// <summary>Tablonun bir satırı (başlık, hareket ve toplam ortak; sütunlar her yerde aynı hizada). date null: açıklama tarih sütununu da kaplar.</summary>
+    static void TableRow(IContainer c, StatementAccount a, string bg, string? date, Action<IContainer> desc,
+        (string Text, string Color) debt, (string Text, string Color) pay, (string Text, string Color) bal, bool bold = false, string dateColor = Ink)
+    {
+        c.BorderHorizontal(0.5f).BorderColor(Line).Background(bg).Row(r =>
+        {
+            void Num((string Text, string Color) v)
+            {
+                var t = r.ConstantItem(88).BorderRight(0.5f).BorderColor(Line).PaddingVertical(3.5f).PaddingHorizontal(5).AlignRight().Text(v.Text).FontColor(v.Color);
+                if (bold) t.Bold();
+            }
+            if (date != null)
+            {
+                var t = r.ConstantItem(62).BorderVertical(0.5f).BorderColor(Line).PaddingVertical(3.5f).PaddingHorizontal(5).Text(date).FontColor(dateColor);
+                if (bold) t.Bold();
+                desc(r.RelativeItem().BorderRight(0.5f).BorderColor(Line).PaddingVertical(3.5f).PaddingHorizontal(5));
+            }
+            else desc(r.RelativeItem().BorderVertical(0.5f).BorderColor(Line).PaddingVertical(3.5f).PaddingHorizontal(5));
+            if (a.ShowDebt) Num(debt);
+            Num(pay);
+            if (a.ShowBalance && a.ShowDebt) Num(bal);
+        });
     }
 
     // Kalan bakiye: borç kırmızı, alacak yeşil (müşteri listesindeki bakiye gibi)
     static string RestColor(decimal v) => v > 0 ? DebtInk : v < 0 ? CreditInk : Ink;
-
-    static IContainer Cell(IContainer c) => c.Border(0.5f).BorderColor(Line).PaddingVertical(3.5f).PaddingHorizontal(5);
-
-    static void Head(IContainer c, string text, bool right = false)
-    {
-        var x = Cell(c.Background(Blue));
-        (right ? x.AlignRight() : x).Text(text).Bold().FontColor("#FFFFFF");
-    }
 }

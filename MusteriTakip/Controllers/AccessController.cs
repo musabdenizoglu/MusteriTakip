@@ -51,17 +51,16 @@ public class AccessController : Controller
         return View(MobileView.Pick(HttpContext, engine, "~/Views/Portal/Index.cshtml"), PortalController.BuildVm(c, per, st.ShopName, tab));
     }
 
-    // GET /Access/PreviewStatement/5?from=..&to=..&print=true
-    public async Task<IActionResult> PreviewStatement(int id, string? from, string? to, bool print = false, bool embed = false)
+    /// <summary>Eski önizleme adresi: müşteri önizlemesi açılır, ekstre orada gösterilir.</summary>
+    public IActionResult PreviewStatement(int id, string? from, string? to) => RedirectToAction(nameof(Preview), new { id, ekstre = 1, from, to });
+
+    // GET /Access/PreviewStatementPdf/5?from=..&to=.. — müşterinin göreceği ekstrenin aynısı (hareket kaydı yazılmaz)
+    public async Task<IActionResult> PreviewStatementPdf(int id, string? from, string? to, bool all = false, bool jpg = false)
     {
         var c = await _ledger.LoadCustomerAsync(id);
         if (c == null) return NotFound();
-        if (!c.PortalStatement) return RedirectToAction(nameof(Preview), new { id });
-        var st = await _settings.GetAsync();
-        ViewData["Portal"] = true;
-        ViewData["Embed"] = embed;
-        ViewData["PreviewId"] = c.Id;
-        return View("~/Views/Customers/Statement.cshtml", PortalController.BuildStatementVm(c, st.ShopName, st.ClosedYear, from, to, print));
+        if (!c.PortalStatementOn) return StatusCode(403);
+        return this.StatementFile(PortalController.BuildStatementVm(c, await _settings.GetAsync(), from, to, all), jpg);
     }
 
     // ======================= HESAPLAR =======================
@@ -292,7 +291,7 @@ public class AccessController : Controller
             ("Movements", V(c.PortalMovements), "Ödemelerim sayfasını görsün."),
             ("Prices", V(c.PortalPrices), "Sipariş fiyatlarını görsün."),
             ("Balance", V(c.PortalBalance), "Nakit / altın bakiyesini (toplam/ödenen/kalan) görsün."),
-            ("Statement", V(c.PortalStatement), "Hesap ekstresini görsün / PDF alabilsin."),
+            ("Statement", V(c.PortalStatementOn), "Hesap ekstresini görsün / PDF alabilsin."),
             ("ModelName", V(c.PortalRecords), "Model adını ve açıklamayı görsün."),
             ("Zoom", V(!c.PortalNoZoom), "Model fotoğrafı tıklamayla açılsın."),
             ("Download", V(c.PortalDownload), "Dosyaları indirebilsin."),
@@ -312,7 +311,7 @@ public class AccessController : Controller
         // Nakit ve altın bakiyesi tek seçim: portalda ikisi birlikte açılır / kapanır
         c.PortalBalance = vm.Balance;
         c.PortalGold = vm.Balance;
-        c.PortalStatement = vm.Statement;
+        c.PortalStatement = vm.Statement;   // bakiye kapalıyken gösterilmez (PortalStatementOn), kart eski seçimi gönderir
         c.PortalMovements = vm.Movements;
         c.PortalDownload = vm.Download;
         c.PortalFiles = vm.Files;
@@ -473,7 +472,7 @@ public class AccessController : Controller
     private record Snap(bool En, string? User, string? Email, string Rec, bool Pr, bool Mv, bool Bl, bool Nz, bool St, bool Fl, bool Dl, bool Ml, decimal? LUsd, decimal? LGold, bool Gd, bool Nf);
     private static Snap Snapshot(Customer c) => new(c.PortalEnabled, c.PortalUserName, c.Email,
         c.PortalRecordsBasic ? "basic" : (c.PortalRecords ? "full" : "off"),
-        c.PortalPrices, c.PortalMovements, c.PortalBalance, c.PortalNoZoom, c.PortalStatement, c.PortalFiles, c.PortalDownload, c.PortalMail, c.PortalLimitUsd, c.PortalLimitGold,
+        c.PortalPrices, c.PortalMovements, c.PortalBalance, c.PortalNoZoom, c.PortalStatementOn, c.PortalFiles, c.PortalDownload, c.PortalMail, c.PortalLimitUsd, c.PortalLimitGold,
         c.PortalGold, c.PortalNotifyFiles);
 
     private static string RecText(string r) => r switch { "full" => "tam", "basic" => "sınırlı", _ => "kapalı" };

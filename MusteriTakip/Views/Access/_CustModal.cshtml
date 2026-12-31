@@ -37,6 +37,18 @@
         card.querySelectorAll('[data-ca-close]').forEach(function (b) { b.addEventListener('click', tryClose); });
         dirty = false;
         ['input', 'change'].forEach(function (ev) { form.addEventListener(ev, function () { dirty = true; }); });
+        // Bakiye kapanınca ekstre anahtarı da kapanır ve soluklaşır; bakiye açılınca önceki haline döner
+        var bal = form.querySelector('input[type=checkbox][name="Balance"]'), stm = form.querySelector('input[type=checkbox][name="Statement"]'), sn = card.querySelector('[data-ca-stmt-note]');
+        var stLab = stm.closest('.ca-chk'); stLab.after(sn);
+        function stmtLock(first) {
+            if (!first) { if (!bal.checked) sn.dataset.keep = stm.checked ? '1' : '0'; else stm.checked = sn.dataset.keep === '1'; }
+            if (!bal.checked) stm.checked = false;
+            // Kapalıyken anahtar gönderilmez; eski seçim yanındaki gizli alanla gider ki bakiye açılınca geri gelsin
+            form.querySelector('input[type=hidden][name="Statement"]').value = !bal.checked && sn.dataset.keep === '1' ? 'true' : 'false';
+            stm.disabled = !bal.checked; stLab.classList.toggle('off', !bal.checked); sn.hidden = bal.checked;
+            if (!first) { card.style.height = ''; card.style.height = card.offsetHeight + 'px'; }   // not satırı kadar uzar / kısalır
+        }
+        stmtLock(true); bal.addEventListener('change', function () { stmtLock(); });
         // Sekmeler: dolu mavi kutu kayarak geçer; içerik eski yönüne kayıp solarken yenisi öbür yandan kayarak gelir, kart yüksekliği yumuşakça değişir
         var tabs = Array.prototype.slice.call(card.querySelectorAll('[data-ca-tab]')), ink = card.querySelector('.ca-ink'), busy = false;
         var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

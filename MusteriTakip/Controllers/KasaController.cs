@@ -15,7 +15,7 @@ public class KasaController : Controller
     private readonly PeriodService _period;
     public KasaController(LedgerService ledger, SettingsService settings, MusteriTakip.Data.AppDbContext db, PeriodService period) { _ledger = ledger; _settings = settings; _db = db; _period = period; }
 
-    // ---------------- Seçilen kasa hareketleri: PDF / JPG / silme (HTML: kasaStatement, deleteKasaSelected) ----------------
+    // ---------------- Seçilen kasa hareketleri: ekstre / silme (HTML: kasaStatement, deleteKasaSelected) ----------------
 
     static HashSet<string> Keys(string? sel) =>
         (sel ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
@@ -30,44 +30,23 @@ public class KasaController : Controller
         return (cs, head, multi);
     }
 
-    public async Task<IActionResult> Statement(string? sel)
-    {
-        ViewData["Embed"] = true;
-        return View("~/Views/Customers/Statement.cshtml", await StatementVmAsync(sel));
-    }
+    /// <summary>Eski ekstre sayfasının adresi: aynı ekstrenin PDF'i açılır.</summary>
+    public IActionResult Statement(string? sel) => RedirectToAction(nameof(StatementPdf), new { sel });
 
-    /// <summary>Seçilenlerin PDF ekstresi (önizleme için; arşive burada yazılmaz).</summary>
-    public async Task<IActionResult> StatementPdf(string? sel) =>
-        File(Services.StatementPdf.Build(await StatementVmAsync(sel)), "application/pdf");
-
-    private async Task<StatementVm> StatementVmAsync(string? sel)
+    /// <summary>Seçilenlerin ekstresi: PDF ya da (jpg) resim. Önizleme içindir, arşive burada yazılmaz.</summary>
+    public async Task<IActionResult> StatementPdf(string? sel, bool jpg = false)
     {
         var set = Keys(sel);
-        var (cs, head, multi) = await SelCustomersAsync(set);
+        var (cs, head, _) = await SelCustomersAsync(set);
         var st = await _settings.GetAsync();
-        return new StatementVm
-        {
-            Customer = head,
-            ShopName = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!,
-            Rows = LedgerService.Statement(cs, null, null, set, multi),
-            Sel = sel
-        };
+        return this.StatementFile(StatementBuilder.Build(cs, head, st.ShopName, null, null, set), jpg);
     }
 
-    public async Task<IActionResult> StatementData(string? sel)
+    /// <summary>Seçilenlerin müşterisi (önizlemedeki dosya adı, WhatsApp, mail ve arşiv için). Birden çok müşteride id 0: arşiv ve mail yoktur.</summary>
+    public async Task<IActionResult> StatementCust(string? sel)
     {
-        var set = Keys(sel);
-        var (cs, head, multi) = await SelCustomersAsync(set);
-        var st = await _settings.GetAsync();
-        var rows = LedgerService.Statement(cs, null, null, set, multi);
-        return Json(new
-        {
-            shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName,
-            id = multi ? 0 : head.Id, email = multi ? "" : head.Email,   // ekstre arşivi yalnız tek müşteride
-            name = head.Name, code = head.Code, phone = head.Phone,
-            single = !multi, waPhone = multi ? "" : Fmt.WaPhone(head.Phone),
-            rows = rows.Select(r => new { date = Fmt.Date(r.Date), desc = r.Description, debt = r.Debt, pay = r.Pay, bal = r.Balance })
-        });
+        var (_, head, multi) = await SelCustomersAsync(Keys(sel));
+        return Json(new { id = multi ? 0 : head.Id, name = head.Name, code = head.Code, wa = multi ? "" : Fmt.WaPhone(head.Phone), email = multi ? "" : head.Email });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

@@ -69,6 +69,15 @@ public class Movement
     public Payment? Pay { get; set; }
     public Expense? Exp { get; set; }
 
+    /// <summary>Aynı satırın başka ödemeyle gösterilen kopyası (müşteri girişinde altın bilgisi gizlenirken).</summary>
+    public Movement With(Payment p)
+    {
+        var m = (Movement)MemberwiseClone();
+        m.Pay = p; m.Kind = p.Kind; m.AmountUsd = p.Amount; m.CashUsd = p.Amount; m.AmountTl = p.Tl; m.Gold = 0m; m.SubText = null;
+        m.Description = LedgerService.PayDesc(p);
+        return m;
+    }
+
     public string TypeText => Type switch
     {
         MovementType.Order => "Sipariş",
@@ -110,16 +119,6 @@ public class KasaTotals
     public decimal GoldTotal { get; set; }
     public decimal GoldPaid { get; set; }
     public decimal GoldRest => CarryGold + GoldTotal - GoldPaid;
-}
-
-public class StatementRow
-{
-    public DateOnly Date { get; set; }
-    public string Description { get; set; } = "";
-    public decimal Debt { get; set; }
-    public decimal Pay { get; set; }
-    public decimal Balance { get; set; }
-    public bool IsCarry { get; set; }
 }
 
 /// <summary>
@@ -183,6 +182,16 @@ public class LedgerService
             return left < p.GoldEqPrice.Value * 0.001m ? 0m : Math.Round(left, 2);
         }
         return a;
+    }
+
+    /// <summary>Müşteri girişindeki "Ödemelerim" listesi: ödemeler ve yıl sonu devri satırları. Altın bilgisi kapalıysa (gold false)
+    /// altın ödemeleri ve altın devri çıkmaz; altın borcuna da sayılan ödemenin yalnız dolar borcuna giden kısmı yazılır.</summary>
+    public static List<Movement> PortalPayments(IEnumerable<Movement> history, bool gold)
+    {
+        var l = history.Where(h => h.Type == MovementType.Payment || h.IsCarry);
+        if (gold) return l.ToList();
+        return l.Where(h => h.IsCarry ? h.CarryUnit != "gr" : h.Pay != null && PayUsd(h.Pay) != 0m)
+                .Select(h => h.IsCarry ? h : h.With(StatementBuilder.WithoutGold(h.Pay!))).ToList();
     }
 
     /// <summary>Kasaya gerçekten giren nakit ($). Has/hurda ödeme 0.</summary>
@@ -492,39 +501,5 @@ public class LedgerService
             }
         }
         return list.OrderByDescending(m => m.HistSortAt).ThenByDescending(m => m.KasaSortAt).ToList();
-    }
-
-    /// <summary>Dolar hesabı ekstresi: devreden bakiye + dönem hareketleri + yürüyen bakiye.</summary>
-    /// <param name="sel">Yalnız seçilen hareketler ("price:Id" / "payment:Id"); null ise hepsi.</param>
-    public static List<StatementRow> Statement(Customer c, DateOnly? from, DateOnly? to, ISet<string>? sel = null)
-        => Statement(new[] { c }, from, to, sel, false);
-
-    /// <param name="names">Birden çok müşteri: açıklamanın başına müşteri adı yazılır (HTML: _cn).</param>
-    public static List<StatementRow> Statement(IEnumerable<Customer> cs, DateOnly? from, DateOnly? to, ISet<string>? sel, bool names)
-    {
-        var mv = new List<(DateOnly date, DateTime at, string desc, decimal debt, decimal pay)>();
-        foreach (var c in cs)
-        {
-            var cn = names ? c.Name + " · " : "";
-            foreach (var r in c.Records.Where(r => r.Price != null && (sel == null || sel.Contains("price:" + r.Id))))
-                mv.Add((r.Date, r.CreatedAt, cn + (r.Code != null ? r.Code + " · " : "") + RecDesc(r), r.Price!.Value, 0m));
-            foreach (var p in c.Payments.Where(p => sel == null || sel.Contains("payment:" + p.Id)))
-                mv.Add((p.Date, p.CreatedAt, cn + PayDesc(p), 0m, PayUsd(p)));
-        }
-        mv = mv.OrderBy(x => x.date).ThenBy(x => x.at).ToList();
-
-        var rows = new List<StatementRow>();
-        decimal open = 0m;
-        if (from != null) open = mv.Where(x => x.date < from).Sum(x => x.debt - x.pay);
-        var inRange = mv.Where(x => (from == null || x.date >= from) && (to == null || x.date <= to)).ToList();
-        decimal bal = open;
-        if (from != null && Math.Abs(open) > 0.004m)
-            rows.Add(new StatementRow { Date = from.Value, Description = "Devreden bakiye", Balance = open, IsCarry = true });
-        foreach (var x in inRange)
-        {
-            bal += x.debt - x.pay;
-            rows.Add(new StatementRow { Date = x.date, Description = x.desc, Debt = x.debt, Pay = x.pay, Balance = bal });
-        }
-        return rows;
     }
 }

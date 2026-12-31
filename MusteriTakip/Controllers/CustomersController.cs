@@ -239,61 +239,18 @@ public class CustomersController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET /Customers/Statement/5?from=2026-01-01&to=2026-12-31
-    /// <summary>Ekstre verisi (JPG çizimi için). Seçilenler: ?sel=price:1,payment:2 · Dönem: ?from=2026-01-01&amp;to=2026-03-31 · ikisi de yoksa tüm zamanlar.</summary>
-    public async Task<IActionResult> StatementData(int id, string? sel, string? from, string? to)
+    /// <summary>Eski ekstre sayfasının adresi: aynı ekstrenin PDF'i açılır.</summary>
+    public IActionResult Statement(int id, string? from, string? to, string? sel, bool all = false) =>
+        RedirectToAction(nameof(StatementPdf), new { id, from, to, sel, all = all ? "true" : null });
+
+    // GET /Customers/StatementPdf/5?from=2026-01-01&to=2026-12-31 · ?all=true · ?sel=price:1,payment:2 · &jpg=true (resim)
+    /// <summary>Ekstre dosyası (önizleme için). Arşive burada yazılmaz: yalnız indirilince / gönderilince (StatementsController).</summary>
+    public async Task<IActionResult> StatementPdf(int id, string? from, string? to, string? sel, bool all = false, bool jpg = false)
     {
         var c = await _ledger.LoadCustomerAsync(id);
         if (c == null) return NotFound();
         var st = await _settings.GetAsync();
-        var set = string.IsNullOrWhiteSpace(sel) ? null : sel.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
-        var rows = LedgerService.Statement(c, set == null ? Dates.TryParse(from) : null, set == null ? Dates.TryParse(to) : null, set);
-        return Json(new
-        {
-            shop = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName,
-            name = c.Name, code = c.Code, phone = c.Phone,
-            rows = rows.Select(r => new { date = Fmt.Date(r.Date), desc = r.Description, debt = r.Debt, pay = r.Pay, bal = r.Balance })
-        });
-    }
-
-    // Seçilenlerle: /Customers/Statement/5?sel=price:1,payment:2&embed=1
-    public async Task<IActionResult> Statement(int id, string? from, string? to, string? sel, bool print = false, bool embed = false, bool all = false)
-    {
-        ViewData["Embed"] = embed;
-        var vm = await StatementVmAsync(id, from, to, sel, all);
-        if (vm == null) return NotFound();
-        vm.AutoPrint = print;
-        return View(vm);
-    }
-
-    /// <summary>Ekstrenin PDF dosyası (önizleme için). Arşive burada yazılmaz: yalnız indirilince / gönderilince (StatementsController).</summary>
-    public async Task<IActionResult> StatementPdf(int id, string? from, string? to, string? sel, bool all = false)
-    {
-        var vm = await StatementVmAsync(id, from, to, sel, all);
-        return vm == null ? NotFound() : File(Services.StatementPdf.Build(vm), "application/pdf");
-    }
-
-    private async Task<StatementVm?> StatementVmAsync(int id, string? from, string? to, string? sel, bool all)
-    {
-        var c = await _ledger.LoadCustomerAsync(id);
-        if (c == null) return null;
-        var st = await _settings.GetAsync();
-        var f = Dates.TryParse(from);
-        var t = Dates.TryParse(to);
-        var set = string.IsNullOrWhiteSpace(sel) ? null : sel.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
-        // Yıl sonu devri yapıldıysa tarih seçilmeyen ekstre açık dönemden başlar (önceki yıllar "Devreden bakiye" satırında)
-        // all=true: "Tüm zamanlar" seçildi, ekstre ilk hareketten başlar
-        if (!all && f == null && t == null && set == null && from == null && st.ClosedYear is { } cy) f = new DateOnly(cy + 1, 1, 1);
-        return new StatementVm
-        {
-            Customer = c,
-            ShopName = string.IsNullOrWhiteSpace(st.ShopName) ? "Müşteri Takip" : st.ShopName!,
-            From = f,
-            To = t,
-            Rows = LedgerService.Statement(c, f, t, set),
-            Totals = LedgerService.CustomerTotals(c),
-            Sel = set == null ? null : sel
-        };
+        return this.StatementFile(StatementBuilder.ForCustomer(c, st.ShopName, st.ClosedYear, from, to, sel, all), jpg);
     }
 
     /// <summary>Hesap hareketlerinde seçilen sipariş/borç ve ödemeleri topluca çöp kutusuna taşır.</summary>

@@ -13,7 +13,7 @@
     var t = Model.Totals;
     var here = Context.Request.Path + Context.Request.QueryString;
     var records = Model.Records;
-    var hist = Model.History.Where(h => h.Type != MovementType.Expense && (h.IsCarry || h.Type == MovementType.Payment || h.Rec?.Price != null)).ToList();
+    var hist = Model.History.Where(h => h.Type != MovementType.Expense && (h.IsCarry || h.Type == MovementType.Payment || h.Rec?.Price != null || h.Gold > 0)).ToList();
     var cari = Model.Tab == "cari";
     var insight = ReportService.Insight(Model.Full ?? c);
     ViewData["CustMobile"] = true;   // _CustActions: telefon davranışı

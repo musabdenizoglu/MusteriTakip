@@ -70,7 +70,7 @@
             </div>
             <div class="cust-tools">
                 <button type="button" class="btn secondary sm wa-btn" id="waBtn" data-wa-open>WhatsApp ile Hesap Özeti</button>
-                <button type="button" class="btn secondary sm" id="stmtBtn" data-stmt-print>Hesap Ekstresi / PDF</button>
+                <button type="button" class="btn secondary sm" id="stmtBtn" data-stmt-open>Hesap Ekstresi</button>
             </div>
         </div>
         <div id="custBalanceBlock" style="@(Model.Tab == "cari" ? "" : "display:none;")">
@@ -189,8 +189,7 @@
                     <div id="histSelBar" class="hist-selbar" @(Model.History.Count == 0 && Model.Period.ClosedYear == null ? "hidden" : null)>
                         <label class="hsel"><input type="checkbox" id="histSelAll" aria-label="Tümünü seç"> <span>Tümünü seç</span></label>
                         <span id="histSelCnt" class="hsel-cnt"></span>
-                        <button type="button" class="btn secondary sm" id="histSelPdf" style="display:none">Seçileni PDF yap</button>
-                        <button type="button" class="btn secondary sm" id="histSelPng" style="display:none">Seçileni resim yap (.JPG)</button>
+                        <button type="button" class="btn secondary sm" id="histSelStmt" style="display:none">Hesap Ekstresi</button>
                         <button type="button" class="btn secondary sm" id="histSelClear" style="display:none">Seçimi temizle</button>
                         <button type="button" class="btn danger sm" id="histSelDel" style="display:none">Seçilenleri sil</button>
                         <form method="post" asp-action="DeleteMovements" asp-route-id="@c.Id" id="histSelDelForm" hidden></form>
@@ -200,7 +199,7 @@
                         </div>
                     </div>
                     <div id="historyList" data-sync="html">
-                        @foreach (var m in Model.History.Where(h => h.Type != MovementType.Expense && (h.IsCarry || h.Type == MovementType.Payment || h.Rec?.Price != null)))
+                        @foreach (var m in Model.History.Where(h => h.Type != MovementType.Expense && (h.IsCarry || h.Type == MovementType.Payment || h.Rec?.Price != null || h.Gold > 0)))
                         {
                             <partial name="_HistRow" model="m" view-data='new ViewDataDictionary(ViewData) { ["Mode"] = "cust" }' />
                         }
@@ -244,7 +243,7 @@
         (function () {
             var $ = function (id) { return document.getElementById(id); };
             // Ortak yardımcılar: Customers/_CustActions
-            var acts = window.mtCustActs, toast = acts.toast, saveBlob = acts.saveBlob, todayStr = acts.todayStr, openStmtPdf = acts.pdf, drawStatementImage = acts.image;
+            var acts = window.mtCustActs, saveBlob = acts.saveBlob, todayStr = acts.todayStr;
             document.addEventListener('mt:custphone', function (e) { $('activeCustPhone').textContent = 'Tel: ' + e.detail.phone; });
             // ---- Sipariş ayrıntı penceresi: satıra tıklanınca açılır ----
             $('recordsList').addEventListener('click', function (e) {
@@ -384,7 +383,7 @@
                     var boxes = list.querySelectorAll('.hsel-box'), n = list.querySelectorAll('.hsel-box:checked').length;
                     all.checked = boxes.length > 0 && n === boxes.length; all.indeterminate = n > 0 && !all.checked;
                     cnt.textContent = n ? n + ' kayıt seçili' : '';
-                    (x[0] === 'recSelAll' ? ['recSelCollage', 'recSelClear', 'recSelDel'] : ['histSelPdf', 'histSelPng', 'histSelClear', 'histSelDel']).forEach(function (id) { $(id).style.display = n ? '' : 'none'; });
+                    (x[0] === 'recSelAll' ? ['recSelCollage', 'recSelClear', 'recSelDel'] : ['histSelStmt', 'histSelClear', 'histSelDel']).forEach(function (id) { $(id).style.display = n ? '' : 'none'; });
                 }
                 all.addEventListener('change', function () { list.querySelectorAll('.hsel-box').forEach(function (b) { if (!b.closest('[hidden]')) b.checked = all.checked; }); upd(); });
                 list.addEventListener('change', function (e) { if (e.target.classList.contains('hsel-box')) upd(); });
@@ -404,14 +403,10 @@
                     });
                 }
             });
-            // ---- Hesap hareketleri: seçilenlerle PDF / JPG / silme ----
+            // ---- Hesap hareketleri: seçilenlerle ekstre / silme ----
             var hl = $('historyList');
             function histKeys() { return Array.prototype.map.call(hl.querySelectorAll('.hsel-box:checked'), function (b) { return b.dataset.key; }); }
-            // PDF sunucuda hazırlanır, önizlemede açılır (statement.js)
-            $('histSelPdf').addEventListener('click', function () {
-                var k = histKeys(); if (!k.length) return;
-                openStmtPdf('sel=' + encodeURIComponent(k.join(',')), this);
-            });
+            $('histSelStmt').addEventListener('click', function () { var k = histKeys(); if (k.length) acts.stmtSel(k, this); });
             $('histSelDel').addEventListener('click', function () {
                 var k = histKeys(); if (!k.length) return;
                 var nPay = k.filter(function (s) { return s.indexOf('payment:') === 0; }).length, nRec = k.length - nPay, parts = [];
@@ -420,18 +415,6 @@
                 f.querySelectorAll('input[name="keys"]').forEach(function (i) { i.remove(); });
                 k.forEach(function (s) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'keys'; i.value = s; f.appendChild(i); });
                 mtAsk('Seçili ' + k.length + ' kaydı (' + parts.join(', ') + ') silmek istediğinize emin misiniz?', { okLabel: 'Sil', cancelLabel: 'Vazgeç', onOk: function () { f.requestSubmit(); } });
-            });
-            // JPG: seçilen hareketler sunucudan alınır, eski HTML'deki (drawStatementImage) düzende resme çizilir
-            $('histSelPng').addEventListener('click', async function () {
-                var k = histKeys(); if (!k.length) return;
-                var btn = this; btn.disabled = true;
-                try {
-                    var res = await fetch('@Url.Action("StatementData", new { id = c.Id })?sel=' + encodeURIComponent(k.join(',')), { credentials: 'same-origin' });
-                    if (!res.ok) throw 0;
-                    var d = await res.json();
-                    if (!d.rows || !d.rows.length) toast('Seçili kayıt yok.'); else drawStatementImage(d);
-                } catch (e) { toast('Resim oluşturulamadı.'); }
-                btn.disabled = false;
             });
             // ---- Kolaj (A6 dikey, 300 dpi JPG) ----
             var cp = $('collagePrev');

@@ -96,6 +96,10 @@ public class Customer : ISoftDelete, MusteriTakip.Services.ILoginLock
     public bool PortalMovements { get; set; } = true;
     /// <summary>Yetki: hesap ekstresini yazdırabilir / PDF alabilir.</summary>
     public bool PortalStatement { get; set; } = true;
+    /// <summary>Müşteri hesap ekstresini görebilir mi? Bakiye kapalıysa ekstre de kapalıdır (ekstreden kalan borç bulunabilirdi);
+    /// PortalStatement kendi değerini korur, bakiye yeniden açılınca geri gelir.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool PortalStatementOn => PortalStatement && PortalBalance;
     public DateTime? PortalLastLogin { get; set; }
 
     /// <summary>Bakiye limiti ($): kalan dolar borcu bu tutara ulaşınca müşteri sayfasını görür ama dosya indiremez

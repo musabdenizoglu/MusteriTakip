@@ -2,48 +2,37 @@
 @inject SettingsService SettingsSvc
 @{
     // Bütün iskeletlerin ortak başlık etiketleri (görünüm alanı, tema rengi, sekme ikonu, ana ekran ikonu).
-    // Model: "app" yönetici · "portal" müşteri · "share" siparişe özel link · "login" giriş / kayıt · "doc" hesap ekstresi (belge)
+    // Model: "app" yönetici · "portal" müşteri · "share" siparişe özel link · "login" giriş / kayıt
     // Telefon kuralları yalnız MobileView.UseMobile doğruyken yazılır; bilgisayar, tablet ve telefonda
     // "Masaüstü sürümü" seçiliyken etiketler eskisi gibidir (yakınlaştırma serbest).
     var tel = MobileView.UseMobile(Context);
-    var doc = Model == "doc";            // belge: telefonda da yakınlaştırılabilir
-    var app = tel && !doc;
-    var install = app && Model != "share";   // ana ekrana eklenebilen sayfalar (paylaşım linki hariç)
+    var install = tel && Model != "share";   // ana ekrana eklenebilen sayfalar (paylaşım linki hariç)
     // Üst başlığın rengi (site.css "kurumsal" --panel / --bg); giriş ekranında başlık yoktur, zemin rengi kullanılır
     var light = Model == "login" ? "#D7E0EC" : "#E9EFF7";
     var dark = Model == "login" ? "#15181D" : "#1E2228";
 }
 <meta charset="utf-8" />
-@if (app)
+@if (tel)
 {
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" id="mtThemeColor" content="@light" data-light="@light" data-dark="@dark" />
 }
-else if (doc || Model == "login")
+else if (Model == "login")
 {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    if (tel)
-    {
-        <meta name="theme-color" content="#FFFFFF" />
-        @* Ekstrenin tarih kutuları: yan çevrilmiş telefonda da en az 16px (iPhone kutuya dokununca büyütmesin) *@
-        <style>@@media screen{body .stmt-bar input[type]{font-size:16px !important}}</style>
-    }
 }
 else
 {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0072BC" />
 }
-@if (Model != "login" && !doc)
+@if (Model != "login")
 {<meta name="format-detection" content="telephone=no" />}
 @if (Model is "portal" or "share")
 {<meta name="robots" content="noindex" />}
 <partial name="_Favicon" />
-@if (!doc)
-{
-    <script>try { if (localStorage.getItem("mt_mode") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { }</script>
-}
-@if (app)
+<script>try { if (localStorage.getItem("mt_mode") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) { }</script>
+@if (tel)
 {
     @* Zemin rengi stil dosyası inmeden hazır olur: sayfa geçişinde beyaz parlama olmaz *@
     <style>html{background:#D7E0EC;color-scheme:light}html[data-theme="dark"]{background:#15181D;color-scheme:dark}</style>

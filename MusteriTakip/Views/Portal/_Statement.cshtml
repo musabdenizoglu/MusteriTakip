@@ -1,0 +1,15 @@
+@* Müşteri girişi: Hesap Ekstresi düğmesi (masaüstü ve telefon ortak). Dönem seçilir, PDF önizlemede açılır; mail ve arşiv yoktur.
+   Yönetici önizlemesinde (ViewData["PreviewId"]) aynı ekstre Access/PreviewStatementPdf adresinden gelir. *@
+@model MusteriTakip.Models.Customer
+@{
+    var pv = ViewData["PreviewId"] as int?;
+    var url = pv != null ? Url.Action("PreviewStatementPdf", "Access", new { id = pv }) : Url.Action("StatementPdf", "Portal");
+}
+<script src="~/js/statement.js" asp-append-version="true"></script>
+<script>
+    (function () {
+        var x = { url: '@url', portal: true, cust: @Json.Serialize(new { id = 0, name = Model.Name, code = Model.Code }) };
+        document.getElementById('ptStmtBtn').addEventListener('click', function () { window.mtStmtPrev.dialog(x); });
+        window.mtStmtPrev.auto(x);
+    })();
+</script>

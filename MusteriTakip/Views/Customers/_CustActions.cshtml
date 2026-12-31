@@ -33,25 +33,6 @@
     </form>
 </div>
 
-@* ---------- Hesap ekstresi (PDF / Resim): dönem seçimi (HTML: #stmtModal) ---------- *@
-<div class="confirm-modal" id="stmtImgModal"><div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="stmtImgTitle" style="max-width:380px;">
-    <div class="pay-head"><h2 id="stmtImgTitle">Hesap Ekstresi / Resim</h2><button type="button" class="x-close" data-x-for="stmtImgCancel" aria-label="Kapat">✕</button></div>
-    <p class="field-hint">Ekstreye hangi dönemin hareketleri yazılsın?</p>
-    <div class="stmt-opts">
-        <label><input type="radio" name="stmtImgRange" value="7d"> Son 7 gün</label>
-        <label><input type="radio" name="stmtImgRange" value="1" checked> Son 1 ay</label>
-        <label><input type="radio" name="stmtImgRange" value="3"> Son 3 ay</label>
-        <label><input type="radio" name="stmtImgRange" value="6"> Son 6 ay</label>
-        <label><input type="radio" name="stmtImgRange" value="12"> Son 12 ay</label>
-        <label><input type="radio" name="stmtImgRange" value="custom"> Özel tarih aralığı</label>
-        <div class="stmt-custom" id="stmtImgCustom"><input type="date" id="stmtImgFrom" aria-label="Başlangıç"> <span>–</span> <input type="date" id="stmtImgTo" aria-label="Bitiş"></div>
-        <label><input type="radio" name="stmtImgRange" value="all"> Tüm zamanlar</label>
-        <label id="stmtImgSelOpt" style="@(mobile ? "display:none" : null)"><input type="radio" name="stmtImgRange" value="sel"> Seçili kayıtlar (<span id="stmtImgSelCnt">0</span>)</label>
-    </div>
-    <p class="pm-error" id="stmtImgWarn" role="alert"></p>
-    <div class="confirm-actions"><button type="button" class="btn secondary" id="stmtImgCancel">Vazgeç</button><button type="button" class="btn" id="stmtImgGo">JPG oluştur</button></div>
-</div></div>
-
 @* ---------- Müşteriyi birleştir (HTML: #mergeModal) ---------- *@
 <div class="confirm-modal" id="mergeModal" data-name="@c.Name" data-recs="@full.Records.Count" data-pays="@full.Payments.Count">
     <form class="confirm-card pay-card order-card" id="mergeForm" method="post" asp-action="Merge" asp-route-id="@c.Id" role="dialog" aria-modal="true" aria-labelledby="mergeTitle" novalidate>
@@ -64,20 +45,16 @@
     </form>
 </div>
 
-@* Ekstre önizleme (PDF / JPG) ve Ekstre Arşivi kartı: wwwroot/js/statement.js *@
+@* Hesap ekstresi (dönem seçimi, önizleme) ve Ekstre Arşivi kartı: wwwroot/js/statement.js *@
 <script src="~/js/statement.js" asp-append-version="true"></script>
-<div id="mtToast" role="status" aria-live="polite" style="position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:3000;background:#222;color:#fff;padding:12px 18px;border-radius:6px;font-size:.92rem;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw;display:none"></div>
 <script>
 (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
-    var stmtPdfUrl = '@Url.Action("StatementPdf", new { id = c.Id })';
     var stmtCust = @Json.Serialize(new { id = c.Id, name = c.Name, code = c.Code, wa = Fmt.WaPhone(c.Phone), email = c.Email });
-    var money = function (v) { return (Number(v) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'; };
     function todayStr() { var d = new Date(), p = function (v) { return (v < 10 ? '0' : '') + v; }; return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear(); }
     function saveBlob(name, blob) { var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
-    var toastT = 0;
-    function toast(msg) { var t = $('mtToast'); t.textContent = msg; t.style.display = ''; clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 4500); }
+    var toast = window.mtStmtPrev.toast;
     // ⋯ İşlemler menüsü
     // HTML'deki gibi kayarak açılır/kapanır (site.css .more-menu.in/.out); bir seçenek seçilince kapanır
     var mb = $('custMoreBtn'), mm = $('custMoreMenu');
@@ -92,68 +69,19 @@
     mm.addEventListener('click', function (e) { if (e.target.closest('a, button')) mmHide(); });
     document.addEventListener('click', function (e) { if (!mm.contains(e.target)) mmHide(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mmOpen()) { mmHide(); mb.focus(); } });
-    // ---- Hesap ekstresi (PDF / Resim .JPG): dönem seçilir; ikisi de önizlemede açılır (statement.js) ----
-    (function () {
-        var md = $('stmtImgModal'), warn = $('stmtImgWarn'), cust = $('stmtImgCustom');
-        var radios = md.querySelectorAll('input[name="stmtImgRange"]');
-        var pick = function (v) { md.querySelector('input[name="stmtImgRange"][value="' + v + '"]').checked = true; cust.classList.toggle('on', v === 'custom'); };
-        var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-        function close() { md.classList.remove('open'); }
-        // "Seçili kayıtlar": açık olan listedeki (Sipariş geçmişi ya da Hesap hareketleri) işaretli kayıtlar
-        function stmtSelKeys() {
-            if (!$('recordsList')) return [];   // telefon sürümünde toplu seçim yok
-            var list = $('cariSubView').classList.contains('active') ? $('historyList') : $('recordsList');
-            return Array.prototype.map.call(list.querySelectorAll('.hsel-box:checked'), function (b) { return b.dataset.key; });
-        }
-        // mode: 'pdf' → PDF sunucuda hazırlanır · 'img' → JPG çizilir
-        function open(mode) {
-            md.dataset.mode = mode;
-            $('stmtImgTitle').textContent = mode === 'pdf' ? 'Hesap Ekstresi' : 'Hesap Ekstresi / Resim';
-            $('stmtImgGo').textContent = mode === 'pdf' ? 'PDF oluştur' : 'JPG oluştur';
-            var n = stmtSelKeys().length;
-            $('stmtImgSelCnt').textContent = n;   // seçenek her zaman görünür; seçim yoksa (0) uyarı verir
-            warn.textContent = '';
-            var cur = md.querySelector('input[name="stmtImgRange"]:checked');
-            pick(n ? 'sel' : (!cur || cur.value === 'sel' ? '1' : cur.value));
-            md.classList.add('open');
-        }
-        $('stmtImgOpen').addEventListener('click', function () { open('img'); });
-        window.mtStmtPdf = function () { open('pdf'); };
-        radios.forEach(function (r) { r.addEventListener('change', function () { warn.textContent = ''; cust.classList.toggle('on', r.value === 'custom'); }); });
-        $('stmtImgCancel').addEventListener('click', close);
-        md.addEventListener('click', function (e) { if (e.target === md) close(); });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && md.classList.contains('open')) close(); });
-        $('stmtImgGo').addEventListener('click', async function () {
-            var k = (md.querySelector('input[name="stmtImgRange"]:checked') || {}).value || '1';
-            var q = '', label = '';
-            if (k === 'sel') {
-                var keys = stmtSelKeys(); if (!keys.length) { warn.textContent = 'Seçili kayıt yok. Önce ' + ($('cariSubView').classList.contains('active') ? 'Hesap Hareketleri' : 'Sipariş Geçmişi') + ' listesinden kayıtları işaretleyin.'; return; }
-                q = 'sel=' + encodeURIComponent(keys.join(',')); label = 'Seçili kayıtlar (' + keys.length + ')';
-            } else if (k === 'custom') {
-                var f = $('stmtImgFrom').value, t = $('stmtImgTo').value;
-                if (!f) { warn.textContent = 'Başlangıç tarihini seçin.'; return; }
-                if (t && f > t) { var x = f; f = t; t = x; }
-                q = 'from=' + f + (t ? '&to=' + t : '');
-                var tr = function (s) { return s.split('-').reverse().join('.'); };
-                label = tr(f) + ' – ' + (t ? tr(t) : 'bugün');
-            } else if (k !== 'all') {
-                var d = new Date(); if (k === '7d') d.setDate(d.getDate() - 7); else d.setMonth(d.getMonth() - parseInt(k, 10));
-                q = 'from=' + ymd(d);
-                label = md.querySelector('input[name="stmtImgRange"][value="' + k + '"]').parentNode.textContent.trim();
-            } else label = 'Tüm zamanlar';
-            var btn = this; btn.disabled = true;
-            try {
-                var res = await fetch('@Url.Action("StatementData", new { id = c.Id })' + (q ? '?' + q : ''), { credentials: 'same-origin' });
-                if (!res.ok) throw 0;
-                var data = await res.json();
-                if (!data.rows || !data.rows.length) { warn.textContent = k === 'sel' ? 'Seçili kayıt yok.' : 'Seçilen dönemde bu müşteriye ait işlem yok. Daha geniş bir dönem seçin.'; return; }
-                close();
-                if (md.dataset.mode === 'pdf') openStmtPdf(k === 'all' ? 'all=true' : q, btn);
-                else { data.label = label; data.sel = k === 'sel'; drawStatementImage(data); }
-            } catch (e) { warn.textContent = md.dataset.mode === 'pdf' ? 'Ekstre hazırlanamadı. Yeniden deneyin.' : 'Resim oluşturulamadı. Yeniden deneyin.'; }
-            finally { btn.disabled = false; }
+    // ---- Hesap ekstresi: dönem seçilir, PDF önizlemede açılır (statement.js) ----
+    var stmtUrl = '@Url.Action("StatementPdf", new { id = c.Id })';
+    var inCari = function () { return $('cariSubView').classList.contains('active'); };
+    // "Seçili kayıtlar": açık olan listedeki (Sipariş geçmişi ya da Hesap hareketleri) işaretli kayıtlar. Telefon sürümünde toplu seçim yok
+    var stmtSelKeys = !$('recordsList') ? null : function () {
+        return Array.prototype.map.call($(inCari() ? 'historyList' : 'recordsList').querySelectorAll('.hsel-box:checked'), function (b) { return b.dataset.key; });
+    };
+    document.querySelectorAll('[data-stmt-open]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            mtStmtPrev.dialog({ url: stmtUrl, cust: stmtCust, keys: stmtSelKeys, where: function () { return inCari() ? 'Hesap Hareketleri' : 'Sipariş Geçmişi'; } });
         });
-    })();
+    });
+    document.querySelectorAll('[data-stmt-arch]').forEach(function (b) { b.addEventListener('click', function () { mtStmtPrev.archive(stmtCust); }); });
     // ---- WhatsApp ile Hesap Özeti: kart açılır, numara ve mesaj düzenlenip WhatsApp'ta açılır ----
     (function () {
         var md = $('waModal'), form = $('waForm'), ph = $('waPhone'), tx = $('waText');
@@ -375,60 +303,6 @@
             });
         });
     })();
-    // Hesap Ekstresi / PDF: önce dönem seçtiren kart açılır
-    document.querySelectorAll('[data-stmt-print]').forEach(function (b) { b.addEventListener('click', function () { window.mtStmtPdf(); }); });
-    document.querySelectorAll('[data-stmt-arch]').forEach(function (b) { b.addEventListener('click', function () { mtStmtPrev.archive(stmtCust); }); });
-    function openStmtPdf(q, btn) {
-        return mtStmtPrev.pdf(stmtPdfUrl + (q ? '?' + q : ''), stmtCust, btn);
-    }
-    function drawStatementImage(d) {
-        var rows = d.rows, W = 980, pad = 36, rowH = 34, S = 2;
-        var tD = 0, tP = 0; rows.forEach(function (r) { tD += r.debt; tP += r.pay; });
-        var tR = rows[rows.length - 1].bal;
-        var headH = 176, H = headH + 44 + rows.length * rowH + 64 + 40;
-        var cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
-        var g = cv.getContext('2d'); g.scale(S, S);
-        var C = mtStmtPrev.colors, ink = C.ink, soft = C.soft;
-        var F = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
-        g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
-        g.fillStyle = C.blue; g.fillRect(0, 0, W, 8);
-        g.fillStyle = C.blue; g.font = '700 28px ' + F; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-        g.fillText('Hesap Ekstresi', pad, 56);
-        g.font = '500 15px ' + F; g.fillStyle = soft; g.fillText(d.shop || 'Müşteri Takip', pad, 80);
-        var now = new Date(); g.textAlign = 'right';
-        g.fillText('Düzenlenme: ' + now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), W - pad, 56);
-        g.textAlign = 'left'; g.fillStyle = C.name; g.font = '700 22px ' + F;
-        g.fillText(fit(d.name + (d.code ? '  ·  ' + d.code : ''), W - 2 * pad), pad, 122);
-        g.font = '500 15px ' + F; g.fillStyle = soft;
-        g.fillText([d.phone ? 'Tel: ' + d.phone : '', d.label || 'Seçili kayıtlar (' + rows.length + ')'].filter(Boolean).join('   ·   '), pad, 148);
-        var cx = { date: pad, desc: pad + 110, debt: W - pad - 300, pay: W - pad - 150, bal: W - pad };
-        var y = headH;
-        g.fillStyle = C.blue; g.fillRect(pad - 8, y, W - 2 * pad + 16, 36);
-        g.fillStyle = '#FFFFFF'; g.font = '700 13px ' + F; g.textBaseline = 'middle';
-        g.textAlign = 'left'; g.fillText('TARİH', cx.date, y + 18); g.fillText('AÇIKLAMA', cx.desc, y + 18);
-        g.textAlign = 'right'; g.fillText('BORÇ', cx.debt, y + 18); g.fillText('ÖDEME', cx.pay, y + 18); g.fillText('BAKİYE', cx.bal, y + 18);
-        y += 44;
-        function fit(t, w) { if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
-        rows.forEach(function (r, i) {
-            if (i % 2) { g.fillStyle = C.zebra; g.fillRect(pad - 8, y, W - 2 * pad + 16, rowH); }
-            g.textBaseline = 'middle'; g.font = '500 15px ' + F; g.fillStyle = ink; g.textAlign = 'left';
-            g.fillText(r.date, cx.date, y + rowH / 2);
-            g.fillText(fit(r.desc, cx.debt - cx.desc - 90), cx.desc, y + rowH / 2);
-            g.font = '600 15px ' + F; g.textAlign = 'right';
-            if (r.debt) { g.fillStyle = C.blue; g.fillText(money(r.debt), cx.debt, y + rowH / 2); }
-            if (r.pay) { g.fillStyle = C.pay; g.fillText(money(r.pay), cx.pay, y + rowH / 2); }
-            g.fillStyle = ink; g.fillText(money(r.bal), cx.bal, y + rowH / 2);
-            y += rowH;
-        });
-        g.strokeStyle = C.blue; g.lineWidth = 1.5; g.beginPath(); g.moveTo(pad - 8, y + 4); g.lineTo(W - pad + 8, y + 4); g.stroke();
-        y += 34; g.font = '700 17px ' + F; g.textAlign = 'left'; g.fillStyle = C.name; g.fillText(d.sel === false ? 'Dönem toplamı' : 'Seçilenlerin toplamı', cx.date, y);
-        g.textAlign = 'right'; g.fillStyle = C.blue; g.fillText(money(tD), cx.debt, y); g.fillStyle = C.pay; g.fillText(money(tP), cx.pay, y); g.fillStyle = tR > 0 ? C.debt : tR < 0 ? C.credit : ink; g.fillText(money(tR), cx.bal, y);
-        g.font = '500 12px ' + F; g.fillStyle = soft; g.textAlign = 'left'; g.fillText('Tutarlar ABD doları ($) cinsindendir.', pad, H - 18);
-        cv.toBlob(function (blob) {
-            if (!blob) { toast('Resim oluşturulamadı.'); return; }
-            mtStmtPrev.show({ blob: blob, kind: 'jpg', cust: stmtCust });
-        }, 'image/jpeg', 0.92);
-    }
-    window.mtCustActs = { toast: toast, saveBlob: saveBlob, todayStr: todayStr, pdf: openStmtPdf, image: drawStatementImage };
+    window.mtCustActs = { saveBlob: saveBlob, todayStr: todayStr, stmtSel: function (keys, btn) { return mtStmtPrev.openSel(stmtUrl, keys, stmtCust, btn); } };
 })();
 </script>

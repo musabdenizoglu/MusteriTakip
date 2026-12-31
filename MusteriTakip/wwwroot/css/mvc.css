@@ -312,3 +312,23 @@ div.stmt-arch-row { opacity: .6; }
 .stmt-arch-row .k.pdf { background: #A63A38; }
 .stmt-arch-row .d { flex: 1 1 auto; white-space: pre; font-variant-numeric: tabular-nums; }
 .stmt-arch-row .a { flex: 0 1 auto; text-align: right; font-size: .82rem; color: var(--ink-soft); }
+
+/* Ekstre önizlemesi (statement.js): düğmeler taşmaz, en az 44px yüksek */
+.stmt-acts { flex-wrap: wrap; flex: 0 0 auto; }
+html body .stmt-acts > .btn { min-height: 44px; margin: 0; }
+html body .stmt-acts > .btn[hidden] { display: none !important; }
+#stmtPrevHint:empty { display: none; }
+#stmtPrevHint.stmt-bad { color: var(--danger); font-weight: 600; }
+@media (max-width: 640px) {
+  .stmt-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  html body .stmt-acts > .btn { width: 100%; min-width: 0; padding: 8px 6px !important; }
+  html body .stmt-acts:has(> .btn[hidden]) > .btn:last-child { grid-column: 1 / -1; }   /* düğme sayısı tekse Kaydet boydan boya */
+}
+/* Ekstreyi telefondan yazdırma: PDF sayfaları resim olarak, her biri ayrı kâğıda */
+@media print {
+  html body:has(> #printArea.stmt-print) > *:not(#printArea):not(#_), html body:has(> #printArea.stmt-print) #mainScreen:not(#_) { display: none !important; }
+  html body:has(> #printArea.stmt-print) { margin: 0 !important; padding: 0 !important; }
+  #printArea.stmt-print img { display: block; width: 100%; max-height: 296mm; object-fit: contain; break-after: page; }
+  #printArea.stmt-print img:last-child { break-after: auto; }
+  #printArea.stmt-print img.long { max-height: none; }
+}

@@ -18,8 +18,7 @@
     var hasLink = records.Any(r => r.Files.Count > 0 || r.Links.Count > 0);
     var prices = c.PortalPrices;
     var gold = c.PortalGold;
-    var pv = ViewData["PreviewId"] as int?;
-    var hist = Model.History.Where(h => (h.Type == MovementType.Payment || h.IsCarry) && (gold || (h.IsCarry ? h.CarryUnit != "gr" : h.Pay?.PayType != OdemeTuru.Gram))).ToList();
+    var hist = LedgerService.PortalPayments(Model.History, gold);
     var cari = Model.Tab == "cari";
 }
 <section class="mb-page" id="mbPortal">
@@ -50,13 +49,10 @@
         </div>
     }
 
-    @if (c.PortalStatement)
+    @if (c.PortalStatementOn)
     {
         <div class="mb-actions">
-            @if (pv != null)
-            {<a class="btn secondary mb-btn" asp-controller="Access" asp-action="PreviewStatement" asp-route-id="@pv">Hesap Ekstresi / PDF</a>}
-            else
-            {<a class="btn secondary mb-btn" asp-controller="Portal" asp-action="Statement">Hesap Ekstresi / PDF</a>}
+            <button type="button" class="btn secondary mb-btn" id="ptStmtBtn">Hesap Ekstresi</button>
         </div>
     }
 
@@ -156,3 +152,5 @@
 </section>
 
 <partial name="_PortalFilesModal" />
+@if (c.PortalStatementOn)
+{<partial name="~/Views/Portal/_Statement.cshtml" model="c" />}

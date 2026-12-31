@@ -121,7 +121,9 @@ public class StatementsController : Controller
 
     async Task<StatementArchive?> KeepAsync(Customer c, byte[]? data, string action, int? archiveId)
     {
-        if (archiveId is { } aid && await _db.StatementArchives.FirstOrDefaultAsync(x => x.Id == aid && x.CustomerId == c.Id) is { } old)
+        if (archiveId is { } aid && await _db.StatementArchives.FirstOrDefaultAsync(x => x.Id == aid && x.CustomerId == c.Id) is { } old
+            // PDF ile JPG ayrı kayıttır: dosyanın türü kayıttakiyle aynı olmalı
+            && (data == null || StatementArchiveService.KindOf(data) is not { } kind || old.File.EndsWith("." + kind, StringComparison.OrdinalIgnoreCase)))
         {
             await _arch.AddActionAsync(old, action);
             return old;

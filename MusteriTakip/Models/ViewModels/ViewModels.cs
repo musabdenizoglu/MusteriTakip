@@ -287,23 +287,52 @@ public class CustomerDetailsVm
     public PeriodSel Period { get; set; } = PeriodSel.None;
 }
 
+/// <summary>Ekstre satırı (StatementBuilder).</summary>
+public class StatementRow
+{
+    public DateOnly Date { get; set; }
+    public string Description { get; set; } = "";
+    /// <summary>Açıklamanın altındaki küçük satırlar: altın hesabı, bölünen ödemenin diğer kısmı, kur ve not.</summary>
+    public List<string> Subs { get; set; } = new();
+    public decimal Debt { get; set; }
+    public decimal Pay { get; set; }
+    public decimal Balance { get; set; }
+    public bool IsCarry { get; set; }
+}
+
+/// <summary>Ekstrenin bir hesabı (dolar ya da has gram): satırlar, devreden, toplamlar. Sonuç = devreden + borç − ödenen = son satırın bakiyesi.</summary>
+public class StatementAccount
+{
+    public List<StatementRow> Rows { get; set; } = new();
+    public decimal Open { get; set; }
+    public decimal Debt { get; set; }
+    public decimal Pay { get; set; }
+    public decimal Balance => Open + Debt - Pay;
+    /// <summary>Borç sütunu ve borç toplamı yazılsın mı (müşteride fiyat yetkisi kapalıysa hayır).</summary>
+    public bool ShowDebt { get; set; } = true;
+    /// <summary>Kutu, devreden, yürüyen bakiye ve sonuç yazılsın mı (müşteride bakiye yetkisi kapalıysa hayır).</summary>
+    public bool ShowBalance { get; set; } = true;
+    /// <summary>Doluysa kutuda dönemin sonucu değil bugünkü bakiye yazılır (fiyat yetkisi kapalı müşteri).</summary>
+    public decimal? Today { get; set; }
+
+    public bool HasTable => Rows.Count > 0;
+    public bool HasBox => ShowBalance && (Rows.Count > 0 || Today is not (null or 0m));
+}
+
 public class StatementVm
 {
     public Customer Customer { get; set; } = null!;
     public string ShopName { get; set; } = "";
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
-    public List<StatementRow> Rows { get; set; } = new();
-    public Totals Totals { get; set; } = new();
-    /// <summary>Hesap hareketlerinden seçilenlerle hazırlanan ekstre ("price:1,payment:2").</summary>
-    public string? Sel { get; set; }
-    /// <summary>Sayfa açılınca yazdırma (PDF kaydet) penceresi açılsın.</summary>
-    public bool AutoPrint { get; set; }
-
-    /// <summary>Üstteki kutular ve toplam satırı (yazdırma sayfası ve PDF ortak): dönem / seçim varsa yalnız onların toplamı.</summary>
-    public (decimal Debt, decimal Pay, decimal Left) Sums() => Sel != null || From != null || To != null
-        ? (Rows.Where(r => !r.IsCarry).Sum(r => r.Debt), Rows.Where(r => !r.IsCarry).Sum(r => r.Pay), Rows.Count > 0 ? Rows[^1].Balance : 0m)
-        : (Totals.Ciro, Totals.Paid, Totals.Rest);
+    /// <summary>Seçilen kayıtlarla hazırlandıysa kayıt sayısı; dönem / tüm zamanlar ekstresinde null.</summary>
+    public int? Selected { get; set; }
+    public StatementAccount Usd { get; set; } = new();
+    public StatementAccount Gold { get; set; } = new();
+    /// <summary>Müşterinin altın yetkisi kapalı: ekstrede altından hiç söz edilmez.</summary>
+    public bool GoldHidden { get; set; }
+    /// <summary>İki hesapta da hareket ve devreden bakiye yok.</summary>
+    public bool Empty => !Usd.HasTable && !Gold.HasTable;
 }
 
 // ---------------- Sipariş ----------------

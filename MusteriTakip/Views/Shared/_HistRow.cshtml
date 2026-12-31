@@ -32,7 +32,9 @@
 
     // Tutar
     var sign = type == "payment" ? "+" : (type == "expense" ? "−" : "");
-    string amtMain = isGrPay ? Fmt.Gr(p!.Gram) : (isTlPay ? Fmt.Tl(p!.Tl) : (isEurPay ? Fmt.Eur(p!.Eur) : Fmt.Usd(m.AmountUsd)));
+    // Fiyatı boş, yalnız altını olan sipariş / borç: tutar yerinde altın çıkışı yazılır
+    var isGrRec = r != null && r.Price == null && m.Gold > 0;
+    string amtMain = isGrRec ? Fmt.Gr(m.Gold) : isGrPay ? Fmt.Gr(p!.Gram) : (isTlPay ? Fmt.Tl(p!.Tl) : (isEurPay ? Fmt.Eur(p!.Eur) : Fmt.Usd(m.AmountUsd)));
     string? amtSub = type == "expense" ? ((x?.Amount ?? 0) > 0 ? Fmt.Tl(x!.Amount) : null) : (isTlPay || isEurPay ? Fmt.Usd(p!.Amount) : null);
     string? goldLine = r != null ? Ui.GoldCalc(r) : (p != null ? Ui.PayAcct(p) : null);
 
@@ -136,7 +138,7 @@
     <span class="hist-amount">@if (m.MissingRate)
         {<span class="usd-missing">kur girilmedi</span>}
         else
-        {<span class="amt-wrap"><span class="@(isGrPay ? "amt-gr" : null)">@sign@amtMain</span>@if (goldLine != null)
+        {<span class="amt-wrap"><span class="@(isGrPay || isGrRec ? "amt-gr" : null)">@sign@amtMain</span>@if (goldLine != null)
                 {
                     if (r != null)
                     {<div class="gold-calc" title="Altın gr × milyem = altın çıkış">@goldLine</div>}
