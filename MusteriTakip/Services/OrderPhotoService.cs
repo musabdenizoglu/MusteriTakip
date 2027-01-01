@@ -17,11 +17,14 @@ public record PhotoRef(string? ImagePath, string? Shown, string? Original)
 /// "KOD-27013.jpg" yüklenen orijinal (hiç değiştirilmez), "KOD-27013_F.jpg" programda görünen filigranlı kopya.
 /// Klasör wwwroot dışındadır: dosya adları tahmin edilebildiği için adresle doğrudan açılamaz. Filigranlı kopya
 /// /foto/{rastgele anahtar} adresinden (PhotoController), orijinal yalnız yönetici girişiyle verilir.
+/// Listelerde gösterilen küçük resimler App_Data/SiparisKucukResimler/{aynı anahtar}.jpg olarak durur (/foto/{anahtar}?k=1).
 /// Bu düzenden önceki fotoğraflar wwwroot/uploads/orders altında kalır (PhotoFile boştur).
 /// </summary>
 public class OrderPhotoService
 {
     public const string UrlPrefix = "/foto/";
+    /// <summary>Filigranlı fotoğraf formda metin olarak gelir; hazır sınır olan 4 MB 5 megapiksellik fotoğrafa yetmeyebilir.</summary>
+    public const int MaxFormValue = 20 * 1024 * 1024;
     /// <summary>Filigranlı kopyanın adına eklenen son ek.</summary>
     const string Mark = "_F";
 
@@ -42,6 +45,49 @@ public class OrderPhotoService
     }
 
     public string RootDir => Path.Combine(_env.ContentRootPath, "App_Data", "SiparisFotograflari");
+
+    public string ThumbDir => Path.Combine(_env.ContentRootPath, "App_Data", "SiparisKucukResimler");
+
+    // ---------------- küçük resim ----------------
+
+    /// <summary>Küçük resmin diskteki yeri. Adı fotoğrafın adresindeki anahtardır: müşteri / kod değişince taşınması gerekmez,
+    /// fotoğraf yenilenince anahtarla birlikte değişir. Eski düzendeki fotoğraflarda null.</summary>
+    string? ThumbPath(string? imagePath) =>
+        Regex.Match(imagePath ?? "", @"^/foto/([0-9a-f]{32})\.[a-z]+$") is { Success: true } m ? Path.Combine(ThumbDir, m.Groups[1].Value + ".jpg") : null;
+
+    public bool HasThumb(string? imagePath) => ThumbPath(imagePath) is { } p && File.Exists(p);
+
+    /// <summary>Küçük resmi yazar. Yazılamazsa kayıt durmaz: listede fotoğrafın büyüğü gösterilir.</summary>
+    public async Task<bool> SaveThumbAsync(string? imagePath, string? dataUrl)
+    {
+        if (ThumbPath(imagePath) is not { } p || ImageService.Decode(dataUrl) is not { ext: "jpg" } d) return false;
+        try
+        {
+            Directory.CreateDirectory(ThumbDir);
+            await File.WriteAllBytesAsync(p, d.bytes);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.LogWarning(ex, "Küçük resim yazılamadı: {File}", p);
+            return false;
+        }
+    }
+
+    void DeleteThumb(string? imagePath)
+    {
+        if (ThumbPath(imagePath) is not { } p) return;
+        try { File.Delete(p); }
+        catch (DirectoryNotFoundException) { }
+        catch (Exception ex) { _log.LogWarning(ex, "Küçük resim silinemedi: {File}", p); }
+    }
+
+    public FileStream? OpenThumb(OrderRecord r) =>
+        HasThumb(r.ImagePath) ? new FileStream(ThumbPath(r.ImagePath)!, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 81920, useAsync: true) : null;
+
+    /// <summary>Küçük resmi yedek dosyası için data URL olarak okur.</summary>
+    public async Task<string?> ReadThumbAsDataUrlAsync(OrderRecord r) =>
+        HasThumb(r.ImagePath) ? await ImageService.ToDataUrlAsync(ThumbPath(r.ImagePath)!) : null;
 
     // ---------------- adlar ----------------
 
@@ -109,7 +155,7 @@ public class OrderPhotoService
     /// <summary>Filigranlı kopyayı ve (varsa) orijinali yazar, siparişin yollarını doldurur; veritabanına kaydetmek çağıranın işidir.
     /// Eski fotoğrafı silmez: kayıt tamamlanınca <see cref="Delete"/>, ardından <see cref="SyncCustomerAsync"/> çağrılır.</summary>
     /// <param name="linkOriginal">Orijinal zaten klasördeyse (yedekten dönüş) göreli yolu; kopyalanmadan siparişe bağlanır.</param>
-    public async Task<bool> SaveAsync(OrderRecord r, Customer c, string? shownDataUrl, Stream? original = null, string? originalName = null, string? linkOriginal = null)
+    public async Task<bool> SaveAsync(OrderRecord r, Customer c, string? shownDataUrl, Stream? original = null, string? originalName = null, string? linkOriginal = null, string? thumbDataUrl = null)
     {
         if (ImageService.Decode(shownDataUrl) is not { } shown) return false;
         await Gate.WaitAsync();
@@ -134,6 +180,7 @@ public class OrderPhotoService
             r.PhotoFile = file;
             r.PhotoOriginal = orig;
             r.ImagePath = NewUrl(shown.ext);
+            await SaveThumbAsync(r.ImagePath, thumbDataUrl);
             return true;
         }
         finally { Gate.Release(); }
@@ -142,7 +189,7 @@ public class OrderPhotoService
     static string NewUrl(string ext) => UrlPrefix + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant() + "." + ext;
 
     /// <summary>Yalnız filigranlı kopyanın içeriğini değiştirir (Ayarlar → Fotoğrafları küçült). Orijinale dokunulmaz.</summary>
-    public async Task<bool> ReplaceShownAsync(OrderRecord r, string? dataUrl)
+    public async Task<bool> ReplaceShownAsync(OrderRecord r, string? dataUrl, string? thumbDataUrl)
     {
         if (ImageService.Decode(dataUrl) is not { } d || Full(r.PhotoFile) is not { } old) return false;
         await Gate.WaitAsync();
@@ -152,7 +199,9 @@ public class OrderPhotoService
             await File.WriteAllBytesAsync(Full(rel)!, d.bytes);
             if (rel != r.PhotoFile) File.Delete(old);
             r.PhotoFile = rel;
+            DeleteThumb(r.ImagePath);
             r.ImagePath = NewUrl(d.ext);   // adres değişir: tarayıcı eski kopyayı göstermesin
+            await SaveThumbAsync(r.ImagePath, thumbDataUrl);
             return true;
         }
         finally { Gate.Release(); }
@@ -164,6 +213,7 @@ public class OrderPhotoService
     public void Delete(PhotoRef p, bool keepOriginal = false)
     {
         _img.Delete(p.ImagePath);   // eski düzen: /uploads/orders/...
+        DeleteThumb(p.ImagePath);
         TryDelete(p.Shown);
         if (!keepOriginal) TryDelete(p.Original);
     }

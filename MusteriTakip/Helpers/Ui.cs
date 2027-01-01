@@ -19,6 +19,11 @@ public static class Ui
         return AvColors[h % (uint)AvColors.Length];
     }
 
+    /// <summary>Listelerde gösterilecek küçük resmin adresi (PhotoController). Eski düzendeki fotoğraflarda küçük resim yoktur, adres aynı kalır.
+    /// Büyütülebilen resimlerde asıl adres data-full'a yazılır.</summary>
+    public static string? Thumb(string? imagePath) =>
+        imagePath != null && imagePath.StartsWith(Services.OrderPhotoService.UrlPrefix) ? imagePath + "?k=1" : imagePath;
+
     /// <summary>HTML: initialsOf() — ilk kelimenin ve son kelimenin baş harfi.</summary>
     public static string Initials(string? name)
     {

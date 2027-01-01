@@ -86,7 +86,7 @@
         document.addEventListener('click', function (e) {
             var z = e.target.closest('[data-zoom]'); if (!z) return;
             var th = z.closest('.thumb, .rd-img');
-            openImg(z.src, (th && th.dataset.note || '').trim());
+            openImg(z.dataset.full || z.src, (th && th.dataset.note || '').trim());
         });
         im.addEventListener('click', function (e) {
             if (e.target === im || e.target.classList.contains('modal-inner') || e.target.closest('.modal-close')) closeImg();

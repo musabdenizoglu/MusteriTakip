@@ -45,13 +45,13 @@ public class BackupService
     private readonly HashSet<string> _pendingTokens = new();
 
     /// <summary>Yedekteki filigranlı fotoğrafı müşteri klasörüne yazar; orijinali klasörde duruyorsa siparişe bağlar.</summary>
-    private async Task SavePhotoAsync(OrderRecord rec, Customer cust, string image, string? original)
+    private async Task SavePhotoAsync(OrderRecord rec, Customer cust, string image, string? original, string? thumb)
     {
-        if (!_photos.OriginalExists(original)) { await _photos.SaveAsync(rec, cust, image); return; }
-        if (_relinkOriginals && _linkedOriginals.Add(original!)) { await _photos.SaveAsync(rec, cust, image, linkOriginal: original); return; }
+        if (!_photos.OriginalExists(original)) { await _photos.SaveAsync(rec, cust, image, thumbDataUrl: thumb); return; }
+        if (_relinkOriginals && _linkedOriginals.Add(original!)) { await _photos.SaveAsync(rec, cust, image, linkOriginal: original, thumbDataUrl: thumb); return; }
         // Orijinal programdaki başka bir kayda ait: paylaşılmaz, kopyalanır
         await using var s = _photos.OpenOriginal(original);
-        await _photos.SaveAsync(rec, cust, image, s, original);
+        await _photos.SaveAsync(rec, cust, image, s, original, thumbDataUrl: thumb);
     }
 
     private async Task RestoreFilesAsync()
@@ -301,7 +301,7 @@ public class BackupService
             foreach (var e in exs.EnumerateArray())
                 rec.Expenses.Add(new OrderExpense { Description = Cut(Str(e, "desc"), 160) ?? "", Amount = Dec(e, "amount") ?? 0m });
         var rimg = Str(r, "image");
-        if (!string.IsNullOrEmpty(rimg)) await SavePhotoAsync(rec, cust, rimg, Str(r, "photoOriginal"));
+        if (!string.IsNullOrEmpty(rimg)) await SavePhotoAsync(rec, cust, rimg, Str(r, "photoOriginal"), Str(r, "imageThumb"));
         // Harici linkler; eski yedeklerde sipariş başına tek link vardır (downloadUrl)
         void AddLink(string? url, string? name, DateTime? at)
         {
@@ -640,6 +640,7 @@ public class BackupService
     {
         ["id"] = RecKey(r),
         ["image"] = includeImages ? await _photos.ReadAsDataUrlAsync(r) : null,
+        ["imageThumb"] = includeImages ? await _photos.ReadThumbAsDataUrlAsync(r) : null,
         ["photoOriginal"] = r.PhotoOriginal,   // yalnız yolu; dosya App_Data/SiparisFotograflari altındadır
         ["code"] = r.Code,
         ["model"] = r.Model,

@@ -61,7 +61,7 @@
                 {
                     <div class="rec-row home-rec-row has-detail" tabindex="0" data-kb="1" role="button" data-s="@search" data-rec="@it.RecordId" data-href="@detailsUrl/@it.CustomerId#rec-@it.RecordId">
                         <div class="thumb@(it.Image != null ? " clickable" : "")" data-note="@it.Note" data-note2="@it.EditNote">@if (it.Image != null)
-                            {<img src="@it.Image" alt="" data-zoom data-caption="@it.CustName · @it.Model">}
+                            {<img src="@Ui.Thumb(it.Image)" data-full="@it.Image" alt="" data-zoom data-caption="@it.CustName · @it.Model">}
                             else
                             {@Html.Raw(Ui.PhRing)}</div>
                         @if (it.EditedAt is { } ed)

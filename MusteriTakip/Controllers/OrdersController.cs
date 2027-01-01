@@ -52,6 +52,7 @@ public partial class OrdersController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [RequestFormLimits(ValueLengthLimit = OrderPhotoService.MaxFormValue, MultipartBodyLengthLimit = 512L * 1024 * 1024)]
     public async Task<IActionResult> Create(OrderFormVm vm)
     {
         using var _ = await CodeService.LockAsync();
@@ -104,6 +105,7 @@ public partial class OrdersController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [RequestFormLimits(ValueLengthLimit = OrderPhotoService.MaxFormValue, MultipartBodyLengthLimit = 512L * 1024 * 1024)]
     public async Task<IActionResult> Edit(int id, OrderFormVm vm, string? returnUrl)
     {
         using var _ = await CodeService.LockAsync();
@@ -396,7 +398,7 @@ public partial class OrdersController : Controller
         else if (!string.IsNullOrEmpty(vm.ImageData))
         {
             await using var orig = vm.OriginalPhoto!.OpenReadStream();
-            await _photos.SaveAsync(r, c, vm.ImageData, orig, vm.OriginalPhoto.FileName);
+            await _photos.SaveAsync(r, c, vm.ImageData, orig, vm.OriginalPhoto.FileName, thumbDataUrl: vm.ThumbData);
         }
 
         if (snapshot || r.SnapDate == null)

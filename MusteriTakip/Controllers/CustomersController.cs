@@ -66,7 +66,7 @@ public class CustomersController : Controller
             .Select(r => new { r.Id, r.CustomerId, r.Model, r.Code, r.Note, r.Date, r.EditedAt, r.Price, r.ImagePath })
             .ToListAsync();
         // edited: değiştirme tarihi, yerel saate çevrilmiş arama metni ("gg.aa.yyyy yyyy-aa-gg")
-        var records = rows.Select(r => new { id = r.Id, cid = r.CustomerId, model = r.Model, code = r.Code, note = r.Note, date = r.Date, edited = Fmt.EditSearch(r.EditedAt), price = r.Price, image = r.ImagePath });
+        var records = rows.Select(r => new { id = r.Id, cid = r.CustomerId, model = r.Model, code = r.Code, note = r.Note, date = r.Date, edited = Fmt.EditSearch(r.EditedAt), price = r.Price, image = Ui.Thumb(r.ImagePath) });
         return Json(new { customers, records });
     }
 

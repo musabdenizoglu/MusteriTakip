@@ -73,7 +73,7 @@
                 </div>
                 <div class="store-row">
                     <button type="button" class="btn secondary" id="shrinkImgBtn" data-list="@Url.Action("Images")" data-put="@Url.Action("ReplaceImage")">@Ui.Ico("shrink") Fotoğrafları küçült</button>
-                    <span class="field-hint" id="shrinkInfo">Eski fotoğrafları yeniden sıkıştırır (en fazla 800 piksel). Ekranda fark edilmez, yer yarı yarıya azalır.</span>
+                    <span class="field-hint" id="shrinkInfo">Yalnız 5 megapikselden büyük sipariş fotoğraflarını 5 megapiksele indirir, listelerdeki küçük resmi eksik olanları tamamlar. Orijinallere dokunmaz. Profil fotoğrafları 300 piksele iner.</span>
                 </div>
             </div>
         </div>
@@ -374,18 +374,20 @@
     document.querySelectorAll('#fsSeg .fs-opt').forEach(function (b) { b.addEventListener('click', function () { setTimeout(function () { renderFs(); if (window.mtFit) window.mtFit(); }, 0); }); });
     renderFs();
 
-    // ---------- DEPOLAMA: RESİMLERİ KÜÇÜLT (HTML: compressImage — profil 300, sipariş 800 piksel) ----------
+    // ---------- DEPOLAMA: RESİMLERİ KÜÇÜLT (profil 300 piksel, sipariş 5 megapiksel: site.js mtPhoto) ----------
     function fmtBytes(n) { return n <= 0 ? '0 KB' : n >= 1048576 ? (n / 1048576).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
-    function shrink(src, maxSide, quality) {
+    // Yapılacak iş varsa { data, thumb } döner; sipariş fotoğrafı sınırın altındaysa data boştur, olduğu gibi kalır
+    function shrink(src, profile, needThumb) {
         return new Promise(function (res) {
             var img = new Image();
             img.onload = function () {
-                var sc = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-                var w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+                var nw = img.naturalWidth, nh = img.naturalHeight, sc = Math.min(1, 300 / Math.max(nw, nh));
+                var sz = profile ? { w: Math.max(1, Math.round(nw * sc)), h: Math.max(1, Math.round(nh * sc)), scaled: true } : mtPhoto.size(nw, nh), w = sz.w, h = sz.h;
                 try {
+                    if (!sz.scaled) { res(needThumb ? { data: null, thumb: mtPhoto.thumb(img, nw, nh) } : null); return; }
                     var c = document.createElement('canvas'); c.width = w; c.height = h;
-                    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
-                    res(c.toDataURL('image/jpeg', quality));
+                    var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+                    res({ data: c.toDataURL('image/jpeg', profile ? 0.75 : 0.9), thumb: profile ? null : mtPhoto.thumb(c, w, h) });
                 } catch (e) { res(null); }
             };
             img.onerror = function () { res(null); };
@@ -400,10 +402,10 @@
         var before = 0, after = 0, done = 0, fail = 0;
         for (var i = 0; i < list.length; i++) {
             var it = list[i]; before += it.size;
-            var nw = await shrink(it.src, it.profile ? 300 : 800, it.profile ? 0.75 : 0.7);
-            var ns = nw ? b64Size(nw) : it.size;
-            if (nw && ns < it.size) {
-                var fd = new FormData(); fd.append('t', it.t); fd.append('id', it.id); fd.append('data', nw); fd.append('__RequestVerificationToken', window.mtToken());
+            var nw = await shrink(it.src, it.profile, !it.thumb);
+            var ns = nw && nw.data ? b64Size(nw.data) : it.size;
+            if (nw && (nw.data ? ns < it.size : nw.thumb)) {
+                var fd = new FormData(); fd.append('t', it.t); fd.append('id', it.id); if (nw.data) fd.append('data', nw.data); if (nw.thumb) fd.append('thumb', nw.thumb); fd.append('__RequestVerificationToken', window.mtToken());
                 try { var r = await fetch(btn.dataset.put, { method: 'POST', body: fd, credentials: 'same-origin' }); if (!r.ok) { fail++; ns = it.size; } } catch (e) { fail++; ns = it.size; }
             } else ns = it.size;   // zaten küçük: olduğu gibi kalır
             after += ns; done++;

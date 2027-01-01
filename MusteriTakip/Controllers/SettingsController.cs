@@ -263,7 +263,8 @@ public class SettingsController : Controller
         return (n, b);
     }
 
-    /// <summary>Küçültülecek resimlerin listesi (tarayıcı her birini sıkıştırıp ReplaceImage ile geri gönderir).</summary>
+    /// <summary>Küçültülecek resimlerin listesi (tarayıcı gerekenleri küçültüp ReplaceImage ile geri gönderir).
+    /// thumb: küçük resmi var ya da gerekmiyor.</summary>
     [HttpGet]
     public async Task<IActionResult> Images()
     {
@@ -271,14 +272,16 @@ public class SettingsController : Controller
         foreach (var r in await ImagePathsAsync())
         {
             if (_photos.ShownPath(r.P) is not { } f) continue;
-            outList.Add(new { t = r.T, id = r.Id, src = r.P.ImagePath, size = new FileInfo(f).Length, profile = r.Profile });
+            outList.Add(new { t = r.T, id = r.Id, src = r.P.ImagePath, size = new FileInfo(f).Length, profile = r.Profile,
+                thumb = r.Profile || r.P.Shown == null || _photos.HasThumb(r.P.ImagePath) });
         }
         return Json(outList);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     [RequestSizeLimit(64L * 1024 * 1024)]
-    public async Task<IActionResult> ReplaceImage(string t, int id, string data)
+    [RequestFormLimits(ValueLengthLimit = OrderPhotoService.MaxFormValue)]
+    public async Task<IActionResult> ReplaceImage(string t, int id, string? data, string? thumb)
     {
         string? old;
         if (t == "c")
@@ -296,7 +299,10 @@ public class SettingsController : Controller
             if (r == null) return NotFound();
             if (r.PhotoFile != null)
             {
-                if (!await _photos.ReplaceShownAsync(r, data)) return BadRequest();
+                // Fotoğraf yeterince küçükse yalnız eksik küçük resmi gelir
+                if (string.IsNullOrEmpty(data))
+                    return await _photos.SaveThumbAsync(r.ImagePath, thumb) ? Json(new { ok = true }) : BadRequest();
+                if (!await _photos.ReplaceShownAsync(r, data, thumb)) return BadRequest();
                 await _db.SaveChangesAsync();
                 return Json(new { ok = true });
             }

@@ -269,9 +269,9 @@
                                     {<label class="hsel hsel-cell" title="Dosyasını e-postayla göndermek için seç"><input type="checkbox" class="pt-sel" form="ptMailForm" name="ids" value="@r.Id" aria-label="Siparişi seç: @(basic ? r.Code : r.Code + " " + r.Model)"></label>}
                                     <div class="rec-date0">@Fmt.Date(r.Date)</div>
                                     <div class="thumb@(r.ImagePath != null && zoom ? " clickable" : "")" data-note="@(basic ? null : r.Note)">@if (r.ImagePath != null && zoom)
-                                        {<img src="@r.ImagePath" alt="" data-zoom data-caption="@(basic ? r.Code : r.Code + " · " + r.Model)">}
+                                        {<img src="@Ui.Thumb(r.ImagePath)" data-full="@r.ImagePath" alt="" data-zoom data-caption="@(basic ? r.Code : r.Code + " · " + r.Model)">}
                                         else if (r.ImagePath != null)
-                                        {<img src="@r.ImagePath" alt="">}
+                                        {<img src="@Ui.Thumb(r.ImagePath)" alt="">}
                                         else
                                         {@Html.Raw(Ui.PhRing)}</div>
                                     <div class="rec-main">

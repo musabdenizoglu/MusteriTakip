@@ -30,7 +30,7 @@
             {
                 <div class="mb-card mb-rec" data-s="@search" data-rec="@it.RecordId" data-href="@detailsUrl/@it.CustomerId#rec-@it.RecordId">
                     <div class="mb-thumb thumb@(it.Image != null ? " clickable" : "")" data-note="@it.Note" data-note2="@it.EditNote">@if (it.Image != null)
-                        {<img src="@it.Image" alt="" loading="lazy" data-zoom data-caption="@it.CustName · @it.Model">}
+                        {<img src="@Ui.Thumb(it.Image)" data-full="@it.Image" alt="" loading="lazy" data-zoom data-caption="@it.CustName · @it.Model">}
                         else
                         {@Html.Raw(Ui.PhRing)}</div>
                     <div class="mb-body">

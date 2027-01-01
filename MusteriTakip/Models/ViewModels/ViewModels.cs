@@ -387,6 +387,8 @@ public class OrderFormVm
     public bool Bump { get; set; }
 
     public string? ImageData { get; set; }
+    /// <summary>Filigranlı fotoğrafın listelerde gösterilen küçük hâli (data URL).</summary>
+    public string? ThumbData { get; set; }
     /// <summary>Seçilen fotoğrafın hiç değiştirilmemiş dosyası (ImageData filigranlı kopyadır).</summary>
     public IFormFile? OriginalPhoto { get; set; }
     public string? ExistingImage { get; set; }

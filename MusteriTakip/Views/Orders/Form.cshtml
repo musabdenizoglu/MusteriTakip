@@ -28,6 +28,7 @@
             <input type="hidden" asp-for="LiveUsdTry" data-live="usd" />
             <input type="hidden" asp-for="LiveGramAltinTl" data-live="gold" />
             <input type="hidden" asp-for="ImageData" />
+            <input type="hidden" name="ThumbData" />
             <input type="hidden" asp-for="StampedCode" />
             <div class="field kind-field">
                 <label for="recordKind">İşlem türü</label>
@@ -35,13 +36,13 @@
             </div>
             <div class="upload-btn">
                 <label class="thumb" id="thumbLabel" for="recordImage" data-thumb>@if (Model.ExistingImage != null)
-                    {<img src="@Model.ExistingImage" alt="">}
+                    {<img src="@Ui.Thumb(Model.ExistingImage)" alt="">}
                     else
                     {<text>＋</text>}<button type="button" class="thumb-x" title="Fotoğrafı kaldır" aria-label="Fotoğrafı kaldır">×</button></label>
-                <input type="file" id="recordImage" accept="image/*" data-image-input="ImageData" data-max="1600" data-watermark>
+                <input type="file" id="recordImage" accept="image/*" data-image-input="ImageData" data-watermark>
                 <span class="lbl">Model fotoğrafı yükle</span>
                 <label class="cam-btn" for="recordCamera" title="Kamerayla fotoğraf çek">@Ui.Ico("camera") Fotoğraf çek</label>
-                <input type="file" id="recordCamera" accept="image/*" capture="environment" hidden data-image-input="ImageData" data-max="1600" data-watermark>
+                <input type="file" id="recordCamera" accept="image/*" capture="environment" hidden data-image-input="ImageData" data-watermark>
                 @* Seçilen fotoğrafın değiştirilmemiş dosyası: kaydederken site.js doldurur *@
                 <input type="file" name="OriginalPhoto" hidden tabindex="-1" aria-hidden="true" />
                 <input type="checkbox" asp-for="RemoveImage" hidden />

@@ -29,7 +29,7 @@
         <h1 class="sh-title">@r.Model</h1>
         <div class="card sh-card">
             @if (r.ImagePath != null)
-            {<img class="sh-img" src="@r.ImagePath" alt="" data-zoom data-caption="@r.Code · @r.Model">}
+            {<img class="sh-img" src="@Ui.Thumb(r.ImagePath)" data-full="@r.ImagePath" alt="" data-zoom data-caption="@r.Code · @r.Model">}
             <div class="sh-kv">
                 <div><small>Müşteri</small><b>@c.Name</b></div>
                 @if (!string.IsNullOrEmpty(r.Code))

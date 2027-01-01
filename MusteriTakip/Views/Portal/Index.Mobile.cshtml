@@ -97,9 +97,9 @@
                            Sınırlı görünümde başlık zaten model kodudur: etiket ve kod yazılmaz *@
                         <div class="mb-side">
                             <div class="mb-thumb thumb@(r.ImagePath != null && zoom ? " clickable" : "")" data-note="@(basic ? null : r.Note)">@if (r.ImagePath != null && zoom)
-                                {<img src="@r.ImagePath" alt="" loading="lazy" data-zoom data-caption="@(basic ? r.Code : r.Code + " · " + r.Model)">}
+                                {<img src="@Ui.Thumb(r.ImagePath)" data-full="@r.ImagePath" alt="" loading="lazy" data-zoom data-caption="@(basic ? r.Code : r.Code + " · " + r.Model)">}
                                 else if (r.ImagePath != null)
-                                {<img src="@r.ImagePath" alt="" loading="lazy">}
+                                {<img src="@Ui.Thumb(r.ImagePath)" alt="" loading="lazy">}
                                 else
                                 {@Html.Raw(Ui.PhRing)}</div>
                             <div class="mb-tags">@if (!basic && kind != "")

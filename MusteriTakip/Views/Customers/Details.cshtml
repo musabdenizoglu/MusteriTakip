@@ -136,7 +136,7 @@
                                     <div class="rec-date0">@Fmt.Date(r.Date)</div>
                                 }
                                 <div class="thumb@(r.ImagePath != null ? " clickable" : "")" data-note="@r.Note" data-note2="@r.EditNote">@if (r.ImagePath != null)
-                                    {<img src="@r.ImagePath" alt="" data-zoom data-caption="@(r.Code + " · " + r.Model)">}
+                                    {<img src="@Ui.Thumb(r.ImagePath)" data-full="@r.ImagePath" alt="" data-zoom data-caption="@(r.Code + " · " + r.Model)">}
                                     else
                                     {@Html.Raw(Ui.PhRing)}</div>
                                 <div class="rec-main">

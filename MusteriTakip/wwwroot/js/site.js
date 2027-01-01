@@ -776,7 +776,7 @@ window.mtPerRange = function (p) {
             var img = e.target.closest('[data-zoom]');
             if (!img) return;
             var th = img.closest('.thumb, .rd-img');
-            openImg(img.src, (th && th.dataset.note || '').trim(), (th && th.dataset.note2 || '').trim());
+            openImg(img.dataset.full || img.src, (th && th.dataset.note || '').trim(), (th && th.dataset.note2 || '').trim());
         });
         modal.addEventListener('click', function (e) {
             if (e.target === modal || e.target.classList.contains('modal-inner') || e.target.closest('.modal-close')) closeImg();
@@ -976,25 +976,44 @@ window.mtPerRange = function (p) {
         });
     }
 
+    // Filigranlı sipariş fotoğrafı bu piksel sayısına kadar hiç küçültülmez, üstü buna indirilir.
+    // 5 megapiksellik kameralar 2592 × 1944 = 5,04 milyon piksel verir: onlar da küçülmesin diye sınır 5,1 milyon.
+    var PHOTO_MAX_PX = 5100000;
+    function photoSize(w, h) { var s = Math.min(1, Math.sqrt(PHOTO_MAX_PX / (w * h))); return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)), scaled: s < 1 }; }
+    // Listelerde gösterilen küçük resim (uzun kenarı 400 piksel)
+    function photoThumb(src, w, h) {
+        var s = Math.min(1, 400 / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+        var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.8);
+    }
+    window.mtPhoto = { size: photoSize, thumb: photoThumb };   // Ayarlar → Fotoğrafları küçült
+
+    // Kaydedilecek fotoğrafı hazırlar: { data, thumb }; fotoğraf açılamaz ya da işlenemezse null (filigransız kopya kaydedilmesin).
+    // wmText boşsa (kodu olmayan sipariş) filigran basılmaz.
     // HTML sürümündeki filigran: marka + model kodu, 25° eğik, fotoğrafa dağılmış, parlaklığa göre koyu/açık renk
-    function watermarkImage(dataUrl, wmText, brand) {
+    function watermarkImage(url, wmText, brand) {
         return new Promise(function (resolve) {
             wmText = String(wmText || '').trim();
-            if (!wmText || !/^data:image\//i.test(dataUrl || '')) { resolve(dataUrl); return; }
             var img = new Image();
             img.onload = function () {
                 try {
-                    var w = img.naturalWidth, h = img.naturalHeight;
-                    if (!w || !h) { resolve(dataUrl); return; }
+                    if (!img.naturalWidth || !img.naturalHeight) { resolve(null); return; }
+                    var sz = photoSize(img.naturalWidth, img.naturalHeight), w = sz.w, h = sz.h;
                     var BR = brand || 'ARTE DESIGN', SER = 'Georgia,"Times New Roman",serif';
                     var rad = 25 * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad);
                     var M = Math.max(6, Math.round(Math.min(w, h) * 0.008));
                     var base = document.createElement('canvas'); base.width = w; base.height = h;
-                    var bg = base.getContext('2d'); bg.drawImage(img, 0, 0, w, h);
+                    var bg = base.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.fillStyle = '#fff'; bg.fillRect(0, 0, w, h); bg.drawImage(img, 0, 0, w, h);
+                    var done = function () {
+                        var out = base.toDataURL('image/jpeg', 0.9);
+                        resolve(/^data:image\/jpeg/.test(out) ? { data: out, thumb: photoThumb(base, w, h) } : null);
+                    };
+                    if (!wmText) { done(); return; }
                     // yerel (bulanık) parlaklık haritası
                     var sw = Math.max(8, Math.round(w / 24)), sh = Math.max(8, Math.round(h / 24));
                     var sm = document.createElement('canvas'); sm.width = sw; sm.height = sh;
-                    var sg = sm.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(img, 0, 0, sw, sh);
+                    var sg = sm.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(base, 0, 0, sw, sh);
                     var mid = document.createElement('canvas'); mid.width = sw * 2; mid.height = sh * 2;
                     var mg = mid.getContext('2d'); mg.imageSmoothingQuality = 'high'; mg.drawImage(sm, 0, 0, sw * 2, sh * 2);
                     var lc = document.createElement('canvas'); lc.width = w; lc.height = h;
@@ -1050,11 +1069,11 @@ window.mtPerRange = function (p) {
                         D[k] += (cr - D[k]) * op; D[k + 1] += (cr - D[k + 1]) * op; D[k + 2] += (cr - D[k + 2]) * op;
                     }
                     bg.putImageData(im, 0, 0);
-                    resolve(base.toDataURL('image/jpeg', 0.9));
-                } catch (e) { resolve(dataUrl); }
+                    done();
+                } catch (e) { resolve(null); }
             };
-            img.onerror = function () { resolve(dataUrl); };
-            img.src = dataUrl;
+            img.onerror = function () { resolve(null); };
+            img.src = url;
         });
     }
 
@@ -1094,9 +1113,12 @@ window.mtPerRange = function (p) {
                 var f = inp.files && inp.files[0]; if (!f) return;
                 var form = inp.closest('form');
                 var hidden = form.querySelector('[name="' + inp.dataset.imageInput + '"]');
-                var raw = await compressImage(await readFile(f), parseInt(inp.dataset.max, 10) || 1600, 0.9);
-                if (inp.hasAttribute('data-watermark')) { form.__rawImage = raw; form.__origFile = f; hidden.value = ''; }
-                else hidden.value = raw;
+                var raw;
+                if (inp.hasAttribute('data-watermark')) {   // küçültme ve filigran kaydederken tek seferde yapılır: fotoğraf iki kez sıkıştırılmaz
+                    if (form.__rawImage) URL.revokeObjectURL(form.__rawImage);
+                    raw = form.__rawImage = URL.createObjectURL(f); form.__origFile = f; hidden.value = '';
+                }
+                else hidden.value = raw = await compressImage(await readFile(f), parseInt(inp.dataset.max, 10) || 1600, 0.9);
                 var thumb = form.querySelector('[data-thumb]');
                 if (thumb) {   // önizlemeyi değiştir; "resmi kaldır" (×) düğmesi yerinde kalsın
                     var tx = thumb.querySelector('.thumb-x');
@@ -1205,7 +1227,7 @@ window.mtPerRange = function (p) {
                     var chk = null;
                     try {
                         if (of.__nextNo) await of.__nextNo;
-                        var fd = new FormData(of); fd.delete('ImageData'); fd.delete('StampedCode'); fd.delete('OriginalPhoto');
+                        var fd = new FormData(of); fd.delete('ImageData'); fd.delete('ThumbData'); fd.delete('StampedCode'); fd.delete('OriginalPhoto');
                         var cr = await fetch(of.dataset.checkUrl, { method: 'POST', body: fd, credentials: 'same-origin' });
                         if (cr.ok && !cr.redirected) chk = await cr.json();
                     } catch (err) { }
@@ -1215,8 +1237,14 @@ window.mtPerRange = function (p) {
                         return;
                     }
                     if (chk.no) { ccBox.value = chk.cust; noBox.value = chk.no; }
-                    var data = chk.code ? await watermarkImage(of.__rawImage, chk.code, of.dataset.brand) : of.__rawImage;
-                    of.querySelector('[name="ImageData"]').value = data;
+                    var ph = await watermarkImage(of.__rawImage, chk.code, of.dataset.brand);
+                    if (!ph) {
+                        of.__stamping = false;
+                        mtFlash('Fotoğraf açılamadı. JPG ya da PNG bir fotoğraf seçip tekrar deneyin.', 'err');
+                        return;
+                    }
+                    of.querySelector('[name="ImageData"]').value = ph.data;
+                    of.querySelector('[name="ThumbData"]').value = ph.thumb;
                     of.querySelector('[name="StampedCode"]').value = chk.code || '';
                     // Fotoğrafın orijinali de olduğu gibi gönderilir (müşteri klasöründe filigransız saklanır)
                     var dt = new DataTransfer(); dt.items.add(of.__origFile);
