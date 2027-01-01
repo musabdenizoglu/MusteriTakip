@@ -53,12 +53,16 @@
         {<span class="kind-tag@(Ui.RecKindCls(r))">@kind</span>}</div>
 </div>
 <div class="rd-body">
-    <div class="rd-img@(r.ImagePath != null && zoom ? " zoomable" : "")" data-note="@(basic ? null : r.Note)" data-note2="@(portal ? null : r.EditNote)">@if (r.ImagePath != null && zoom)
+    <div class="rd-left">
+        <div class="rd-img@(r.ImagePath != null && zoom ? " zoomable" : "")" data-note="@(basic ? null : r.Note)" data-note2="@(portal ? null : r.EditNote)">@if (r.ImagePath != null && zoom)
         {<img src="@r.ImagePath" alt="" data-zoom data-caption="@(basic ? r.Code : r.Model)">}
         else if (r.ImagePath != null)
         {<img src="@r.ImagePath" alt="">}
         else
         {@Html.Raw(Ui.PhRing)}</div>
+        @if (!portal && r.PhotoOriginal != null)
+        {<a class="btn secondary sm rd-dl" href="@Url.Action("PhotoOriginal", "Orders", new { id = r.Id })" download="@System.IO.Path.GetFileName(r.PhotoOriginal)" title="Yüklenen fotoğrafın filigransız hâli (yalnız yönetici görür)">@Ui.Ico("download") Orijinal fotoğrafı indir</a>}
+    </div>
     <div class="rd-info">
         <dl class="rd-list">
             @foreach (var s in specs)
@@ -86,7 +90,5 @@
                 <div class="rd-note">Hesaplandığı ayarlar@(r.SnapDate != null ? " (" + Fmt.Date(r.SnapDate) + ")" : ""): @string.Join(" · ", calc)</div>
             }
         </dl>
-        @if (!portal && r.PhotoOriginal != null)
-        {<a class="btn secondary sm" style="margin-top:12px;" href="@Url.Action("PhotoOriginal", "Orders", new { id = r.Id })" download="@System.IO.Path.GetFileName(r.PhotoOriginal)" title="Yüklenen fotoğrafın filigransız hâli (yalnız yönetici görür)">@Ui.Ico("download") Orijinal fotoğrafı indir</a>}
     </div>
 </div>
