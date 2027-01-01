@@ -1435,6 +1435,8 @@ window.mtPerRange = function (p) {
         var fromList = m.querySelector('input[data-from-list]');
         if (fromList && document.querySelector('#custList, #mbCustList')) fromList.value = 'true';
         initForms(m); wireModal(m, true);
+        // Sipariş kartı: Model no kutusu yazılı numaraya (27001, 271000) göre genişlesin; açılış animasyonu bitince kesin ölçülür
+        if (window.__fitCode && m.querySelector('#recordNo')) { window.__fitCode(); setTimeout(window.__fitCode, 400); }
         if (window.mtCustDd) window.mtCustDd(m);   // Kasadan ödeme: müşteri listesi açık gelir
         m.querySelectorAll('script').forEach(function (old) { var s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s); });
         // Sipariş düzenleme formu sayfa yenilenmeden kaydedilir (resim filigranı sonrası of.submit() de buraya düşer)
