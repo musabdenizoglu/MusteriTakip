@@ -61,11 +61,11 @@
     html.pt body #recordsList .rec-row > .hsel-none { border-left: 0 !important; padding: 0 !important; }
     @@media (min-width:761px) {
         /* 1: seçim tiki, 7: Tutar (--c7), 9: Dosyalar (--c9) — Model adı / Açıklama sütunu (5) kalan yeri doldurur */
-        html.pt body #recordsList .rec-row, html.pt body .col-head#recordsListHead { grid-template-columns: 40px 90px 114px 130px minmax(0,1fr) auto var(--c7) 0px var(--c9) !important; }
+        html.pt body #recordsList .rec-row, html.pt body .col-head#recordsListHead { grid-template-columns: 40px 90px 126px 130px minmax(0,1fr) auto var(--c7) 0px var(--c9) !important; }
         html.pt body #recordsList .rec-row .pt-dl { grid-column: 9 !important; }
         html.pt body .col-head#recordsListHead > .pt-xh { justify-content: center !important; text-align: center !important; }
         /* Sınırlı görünüm: Model adı / Açıklama (5–6) sütunları yok; Model Kodu sütunu boşluğu doldurur */
-        html.pt body #recordsList.pt-basic .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic) { grid-template-columns: 40px 90px 114px minmax(100px,1fr) 0px 0px var(--c7) 0px var(--c9) !important; }
+        html.pt body #recordsList.pt-basic .rec-row, html.pt body .col-head#recordsListHead:has(+ #recordsList.pt-basic) { grid-template-columns: 40px 90px 126px minmax(100px,1fr) 0px 0px var(--c7) 0px var(--c9) !important; }
         /* Ödemelerim: Tür (3) ve Model Kodu (4) sütunları 0 genişlikte; Açıklama (5) kalan yeri doldurur */
         html.pt body #historyList .hist-row, html.pt body .col-head#historyListHead { grid-template-columns: 0px 90px 0px 0px minmax(0,1fr) 94px 196px 0px !important; }
     }

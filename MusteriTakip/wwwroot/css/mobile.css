@@ -134,7 +134,7 @@
   html:not(.pt) body #mainScreen#mainScreen #historyListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
 
   /* #recordsList (müşteri sayfası) */
-  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row{display:grid !important; grid-template-columns:40px 112px 114px 120px 200px 0 160px 150px !important; padding:0 !important; align-items:stretch !important; gap:0 !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row{display:grid !important; grid-template-columns:40px 112px 126px 120px 200px 0 160px 150px !important; padding:0 !important; align-items:stretch !important; gap:0 !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .hsel{grid-column:1 !important; grid-row:1 !important; min-width:0 !important; padding:0 !important; margin:0 !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-date0{display:flex !important; grid-column:2 !important; grid-row:1 !important; flex:0 0 auto !important; min-width:0 !important; padding:0 12px !important; align-items:center !important; overflow:hidden !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .thumb{grid-column:3 !important; grid-row:1 !important; min-width:0 !important; font-size:28.8px !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important}
@@ -152,13 +152,12 @@
   html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col > .pc-in{justify-content:flex-start !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col > .pc-in > .price{justify-content:flex-start !important; align-items:flex-start !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .row-actions{grid-column:8 !important; flex:0 0 120px !important; padding:0 6px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:center !important}
-  html:not(.pt) body #mainScreen#mainScreen #recordsListHead{display:grid !important; position:static !important; grid-template-columns:40px 112px 114px 120px 200px 0 160px 150px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
+  html:not(.pt) body #mainScreen#mainScreen #recordsListHead{display:grid !important; position:static !important; grid-template-columns:40px 112px 126px 120px 200px 0 160px 150px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 12px !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
   html:not(.pt) body #mainScreen#mainScreen #recordsListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
-  html:not(.pt) body #mainScreen#mainScreen #recordsListHead > span:nth-child(2){padding-right:0 !important}
 
   /* #recordsList (müşteri portalı) */
-  html.pt body #mainScreen#mainScreen #recordsList > .rec-row{display:grid !important; grid-template-columns:40px 90px 114px 120px 200px 0 150px 0 120px !important; padding:0 !important; align-items:stretch !important; gap:0 !important}
+  html.pt body #mainScreen#mainScreen #recordsList > .rec-row{display:grid !important; grid-template-columns:40px 90px 126px 120px 200px 0 150px 0 120px !important; padding:0 !important; align-items:stretch !important; gap:0 !important}
   html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .hsel-cell:not(.hsel){display:flex !important; grid-row:1 !important; min-width:0 !important; justify-content:flex-start !important; align-items:center !important; overflow:hidden !important}
   html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-date0{grid-column:2 !important; grid-row:1 !important; overflow:hidden !important}
   html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .thumb{grid-column:3 !important; grid-row:1 !important; min-width:0 !important; font-size:28.8px !important; padding:0 12px !important; border-left:1px solid var(--line) !important; justify-content:flex-start !important}
@@ -177,10 +176,9 @@
   html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .price-col > .pc-in > .price{justify-content:flex-start !important; align-items:flex-start !important}
   html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .row-actions{grid-column:8 !important; flex:0 0 96px !important; padding:0 6px !important; margin:0 !important; border-left:1px solid var(--line) !important; justify-content:center !important; align-items:center !important}
   html.pt body #mainScreen#mainScreen #recordsList > .rec-row > .rec-main > .rec-top > .pt-cell{grid-column:9 !important}
-  html.pt body #mainScreen#mainScreen #recordsListHead{display:grid !important; position:static !important; grid-template-columns:40px 90px 114px 120px 200px 0 150px 0 120px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
+  html.pt body #mainScreen#mainScreen #recordsListHead{display:grid !important; position:static !important; grid-template-columns:40px 90px 126px 120px 200px 0 150px 0 120px !important; flex:0 0 auto !important; min-width:auto !important; font-size:13.12px !important; margin:6px 0 0 8px !important; align-items:center !important}
   html.pt body #mainScreen#mainScreen #recordsListHead > .first{position:static !important; font-size:13.12px !important; padding:9px 0 !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
   html.pt body #mainScreen#mainScreen #recordsListHead > span{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
-  html.pt body #mainScreen#mainScreen #recordsListHead > span:nth-child(2){padding-right:0 !important}
   html.pt body #mainScreen#mainScreen #recordsListHead > .pt-xh{position:static !important; font-size:13.12px !important; padding:9px 12px !important; border-left:1px solid var(--line) !important; text-align:center !important; justify-content:center !important; overflow:hidden !important; line-height:15.744px !important; text-overflow:ellipsis !important}
 }
 

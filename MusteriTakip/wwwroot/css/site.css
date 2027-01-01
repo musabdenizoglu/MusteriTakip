@@ -3437,7 +3437,6 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   /* Başlık: Müşteriler tablosu gibi (sola dayalı, ayraçlı) */
   html body .col-head{display:grid; position:static !important; flex:none !important; height:auto !important; min-height:0 !important; margin-top:6px !important; margin-bottom:0 !important; padding:0 !important; font-size:.82rem !important; font-weight:700 !important; color:var(--ink) !important; letter-spacing:0 !important; border-bottom:2px solid var(--line) !important; align-items:center;}
   html body .col-head > span{position:static !important; display:block; line-height:1.2 !important; padding:9px 12px; border-left:1px solid var(--line); text-align:left !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; box-sizing:border-box; left:auto !important; width:auto !important;}
-  html body .col-head:is(#homeRecentListHead, #recordsListHead) > span:nth-child(2){padding-right:0;}   /* "Model fotoğrafı" dar sütuna sığsın */
   html body .col-head > span.first{border-left:0;}
   html body .col-head > span.nb{border-left:0;}
   html body .col-head > span.num{text-align:right !important;}
@@ -3469,7 +3468,7 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body :is(#recordsList .rec-row, #historyList .hist-row, #kasaList .hist-row, #expenseList .hist-row, #homeRecentList .home-rec-row) > .row-actions, html body #recordsList .rec-row .rec-top > .row-actions{justify-content:center !important; align-items:center !important; align-self:stretch !important; height:auto !important; margin:0 !important; padding:0 6px !important; gap:4px; width:auto !important;}
 
   /* ---- Sipariş geçmişi (müşteri sayfası) ---- */
-  html body #recordsList .rec-row, html body .col-head#recordsListHead{grid-template-columns:40px 120px 114px 130px minmax(0,1fr) auto 196px 84px !important;}
+  html body #recordsList .rec-row, html body .col-head#recordsListHead{grid-template-columns:40px 120px 126px 130px minmax(0,1fr) auto 196px 84px !important;}
   html body #recordsList .rec-row{min-height:72px;}
   html body #recordsList .rec-row .rec-main, html body #recordsList .rec-row .rec-top, html body #recordsList .rec-row .rec-model{display:contents !important;}
   html body #recordsList .rec-row > .rec-date0{grid-column:2 !important; border-left:0 !important;}
@@ -3520,7 +3519,7 @@ html body .more-menu{opacity:0; transform:translateY(-14px); transition:opacity 
   html body #expenseList .hist-row > .row-actions{grid-column:5 !important;}
 
   /* ---- Ana sayfa son eklenen kayıtlar (klasik liste) ---- */
-  html body #homeRecentList .home-rec-row:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):has(.thumb), html body .col-head#homeRecentListHead{grid-template-columns:120px 112px 140px var(--hc4,200px) minmax(0,1fr) !important;}
+  html body #homeRecentList .home-rec-row:not(.zz):not(.zy):not(.zx):not(.zw):not(.zv):has(.thumb), html body .col-head#homeRecentListHead{grid-template-columns:120px 126px 140px var(--hc4,200px) minmax(0,1fr) !important;}
   html body #homeRecentList .home-rec-row > .date{grid-column:1 !important; border-left:0 !important; flex-direction:column; align-items:flex-start !important; justify-content:center !important;}
   html body #homeRecentList .home-rec-row > .thumb{grid-column:2 !important; justify-self:stretch !important; padding:0 12px !important; width:auto !important; height:auto !important; border-radius:0 !important; background:transparent !important;}
   html body #homeRecentList .home-rec-row > .thumb img, html body #homeRecentList .home-rec-row > .thumb .ph-ring{width:48px; height:48px; border-radius:8px; object-fit:cover; flex:none; margin:0 !important;}
@@ -4383,7 +4382,7 @@ html body #custAccModal .ca-top > .btn{flex:0 0 auto; width:auto; margin:0; whit
 /* İşlem sütunu 📎 + ✎ + ✕ sığacak kadar genişler (yönetici sayfası; portalda işlem sütunu yok) */
 @media (min-width:761px){
   html:not(.pt) body #recordsList .rec-top > .row-actions{flex-basis:120px !important; width:120px !important;}
-  html:not(.pt) body #recordsList .rec-row, html:not(.pt) body .col-head#recordsListHead:has(+ #recordsList){grid-template-columns:40px 120px 114px 130px minmax(0,1fr) auto 196px 120px !important;}
+  html:not(.pt) body #recordsList .rec-row, html:not(.pt) body .col-head#recordsListHead:has(+ #recordsList){grid-template-columns:40px 120px 126px 130px minmax(0,1fr) auto 196px 120px !important;}
 }
 #recordsList .row-actions{width:auto; min-width:68px;}
 .row-actions .clip{position:relative; display:inline-flex; align-items:center; justify-content:center; flex:0 0 30px !important; width:30px !important; min-width:30px; height:30px; padding:0 !important; border-radius:50% !important; border:1.5px dashed color-mix(in srgb, var(--teal) 45%, var(--line)) !important; background:transparent !important; color:color-mix(in srgb, var(--teal) 70%, var(--ink-soft)) !important; cursor:pointer; line-height:1; overflow:visible !important; transition:background .15s, color .15s, border-color .15s, transform .15s;}
