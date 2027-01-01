@@ -102,7 +102,7 @@
             leaving = setTimeout(function () {
                 leaving = 0; (m.querySelector(closeSel) || m).click();   // ✕ yoksa (soru kartı, dönem raporu) boş alana dokunulmuş gibi kapanır
                 if (!m.classList.contains('open')) place(0, 0);
-                else if (!m.hasAttribute('data-standalone')) place(0, 180);   // kapanmadı (kaydedilmemiş değişiklik soruldu): kart yerine döner
+                else if (!m.hasAttribute('data-standalone') || d.querySelector('#mtAskModal.open')) place(0, 180);   // kapanmadı (kaydedilmemiş değişiklik soruldu): kart yerine döner
                 // ayrı sayfa olarak açılan kart, önceki sayfaya dönerken yeniden görünmesin
             }, 180);
         });

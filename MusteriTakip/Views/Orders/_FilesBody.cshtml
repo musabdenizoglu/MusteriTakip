@@ -19,6 +19,25 @@
 
 <p class="of-hint">Buraya eklediğiniz dosyaları müşteri kendi ekranından indirebilir. 3B dosyalar (STL, OBJ, 3MF, STEP…) “3B” olarak işaretlenir; STL ve OBJ tarayıcıda önizlenebilir.</p>
 
+@if (Model.Pending.Count + Model.PendingLinks.Count > 0)
+{
+    var pNames = Model.Pending.Select(f => f.FileName).Concat(Model.PendingLinks.Select(LinkPreviewService.Label)).ToList();
+    var pWhat = string.Join(" ve ", new[] { Model.Pending.Count > 0 ? Model.Pending.Count + " dosya" : null, Model.PendingLinks.Count > 0 ? Model.PendingLinks.Count + " harici link" : null }.Where(x => x != null));
+    @* Karar verilmeden kart kapatılır / sayfadan çıkılırsa files.js sorar *@
+    <div class="of-notify" data-of-pending="@string.Join("\n", pNames)" data-of-what="@pWhat" title="@string.Join(", ", pNames)">
+        <span>@pWhat müşteriye bildirilmedi</span>
+        <span class="of-acts">
+            <button type="button" class="btn secondary sm" data-of-skip data-of-post="@Url.Action("FilesNotifySkip", "Orders", new { id = r.Id })">Gönderme</button>
+            @if (Model.NotifyWaUrl != null)
+            {<a class="btn@(Model.NotifyMail ? " secondary" : "") sm" href="@Model.NotifyWaUrl" target="_blank" rel="noopener" data-of-wan="@Url.Action("FilesNotifyWa", "Orders", new { id = r.Id })" title="WhatsApp hazır mesajla açılır; gönder tuşuna siz basarsınız">WhatsApp</a>}
+            @if (Model.NotifyMail)
+            {<button type="button" class="btn sm" data-of-send data-of-post="@Url.Action("FilesNotify", "Orders", new { id = r.Id })" title="@c.Email adresine e-posta gönder">@(Model.NotifyWaUrl != null ? "Mail gönder" : "Şimdi gönder")</button>}
+        </span>
+    </div>
+}
+@if (Model.NotifyBlock != null)
+{<div class="of-notify of-block" role="note">@Model.NotifyBlock</div>}
+
 <div class="of-drop" data-of-drop>
     @if (files.Count == 0)
     {

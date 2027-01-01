@@ -561,6 +561,16 @@ public class OrderFilesVm
     public string? ShareUrl { get; set; }
     /// <summary>Diskte bulunamayan dosyaların kimlikleri (yedekten dönüş vb.).</summary>
     public HashSet<int> Missing { get; set; } = new();
+    /// <summary>Müşteriye bildirilip bildirilmeyeceğine karar verilmemiş dosyalar (bildirim gönderilemeyen müşteride boş).</summary>
+    public List<OrderFile> Pending { get; set; } = new();
+    /// <summary>Aynı kararı bekleyen harici linkler.</summary>
+    public List<OrderLink> PendingLinks { get; set; } = new();
+    /// <summary>Bildirim açık ama gönderilemiyorsa nedeni.</summary>
+    public string? NotifyBlock { get; set; }
+    /// <summary>Bildirim e-postayla gönderilebilir.</summary>
+    public bool NotifyMail { get; set; }
+    /// <summary>Bekleyenler için hazır WhatsApp mesajı (telefon yoksa boş).</summary>
+    public string? NotifyWaUrl { get; set; }
     /// <summary>İşlem sonrası gösterilecek mesaj; Err doğruysa hata.</summary>
     public string? Msg { get; set; }
     public bool Err { get; set; }

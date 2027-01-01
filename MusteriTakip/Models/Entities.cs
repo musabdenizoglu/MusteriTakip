@@ -125,7 +125,7 @@ public class Customer : ISoftDelete, MusteriTakip.Services.ILoginLock
     public bool PortalNoZoom { get; set; }
     /// <summary>Yetki: sipariş dosyalarını (İndirme Linki sütunu) görür. Kapalıysa sütun ve e-postayla gönderme hiç çıkmaz.</summary>
     public bool PortalFiles { get; set; } = true;
-    /// <summary>Siparişine yeni indirme linki (dosya) eklenince müşteriye e-posta bildirimi gönderilir.</summary>
+    /// <summary>Siparişine yeni indirme linki (dosya) eklenince müşteriye e-posta bildirimi gönderilsin mi diye sorulur.</summary>
     public bool PortalNotifyFiles { get; set; }
     /// <summary>Şifrenin son değiştirildiği an (UTC).</summary>
     public DateTime? PortalPasswordAt { get; set; }
@@ -289,6 +289,9 @@ public class OrderFile
 
     /// <summary>Müşterinin dosyayı ilk indirdiği / önizlediği an (UTC). Boşsa portalda "Yeni" rozeti.</summary>
     public DateTime? CustomerSeenAt { get; set; }
+
+    /// <summary>Yüklendi ama müşteriye e-postayla bildirilip bildirilmeyeceğine henüz karar verilmedi (📎 kartındaki şerit).</summary>
+    public bool NotifyPending { get; set; }
 }
 
 /// <summary>Siparişe eklenen harici link; sipariş başına birden fazla olabilir.</summary>
@@ -307,6 +310,9 @@ public class OrderLink
     public string? Name { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Eklendi ama müşteriye bildirilip bildirilmeyeceğine henüz karar verilmedi (bkz. OrderFile.NotifyPending).</summary>
+    public bool NotifyPending { get; set; }
 }
 
 /// <summary>Siparişe ait masraf satırı (cila, kaplama, taş mıhlama, dış atölye…).</summary>

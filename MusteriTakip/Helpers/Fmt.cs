@@ -84,4 +84,7 @@ public static class Fmt
         else if (d.Length == 10 && d.StartsWith("5")) d = "90" + d;
         return d;
     }
+
+    /// <summary>WhatsApp numarası; eksik yazılmış ya da boş telefonda boş metin.</summary>
+    public static string WaNumber(string? raw) => WaPhone(raw) is { Length: >= 11 } d ? d : "";
 }

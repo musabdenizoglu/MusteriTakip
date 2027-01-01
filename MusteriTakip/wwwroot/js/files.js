@@ -34,14 +34,16 @@
             var res = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
             if (!res.ok) throw new Error(res.status);
             apply(body, await res.text());
+            return !body.querySelector('[data-of-err="1"]');
         } catch (e) {
             toast('İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.');
+            return false;
         } finally { body.classList.remove('busy'); }
     }
 
     // Yükleme: XHR ile (ilerleme yüzdesi için)
     function upload(body, files) {
-        var inp = body.querySelector('[data-of-file]'); if (!inp || !files || !files.length) return;
+        var inp = body.querySelector('[data-of-file]'); if (!inp || !files || !files.length || body.__xhr) return;
         var fd = new FormData();
         Array.prototype.forEach.call(files, function (f) { fd.append('files', f, f.name); });
         fd.append('__RequestVerificationToken', token());
@@ -49,7 +51,7 @@
         var prog = body.querySelector('[data-of-prog]'), bar = prog && prog.querySelector('i'), txt = prog && prog.querySelector('span');
         if (prog) { prog.hidden = false; bar.style.width = '0%'; txt.textContent = files.length + ' dosya yükleniyor… %0'; }
         body.classList.add('busy');
-        var xhr = new XMLHttpRequest();
+        var xhr = body.__xhr = new XMLHttpRequest();
         xhr.open('POST', inp.getAttribute('data-of-url'));
         xhr.setRequestHeader('X-Requested-With', 'fetch');
         xhr.upload.onprogress = function (e) {
@@ -57,6 +59,7 @@
             var p = Math.min(99, Math.round((e.lengthComputable ? e.loaded / e.total : e.loaded / (total || 1)) * 100));
             bar.style.width = p + '%'; txt.textContent = files.length + ' dosya yükleniyor… %' + p;
         };
+        xhr.onloadend = function () { body.__xhr = null; };
         xhr.onload = function () {
             body.classList.remove('busy');
             if (xhr.status >= 200 && xhr.status < 300) apply(body, xhr.responseText);
@@ -65,6 +68,61 @@
         xhr.onerror = function () { body.classList.remove('busy'); if (prog) prog.hidden = true; toast('Dosyalar yüklenemedi. Bağlantıyı kontrol edin.'); };
         xhr.send(fd);
     }
+
+    // ---- Çıkış koruması: eklenen dosyalar ve harici linkler müşteriye bildirilsin mi? ----
+    // Kart kapatılırken (site.js → mtCloseGuard) ve başka sayfaya geçilirken sorulur. Sekme / tarayıcı kapatılırken
+    // özel soru gösterilemez, tarayıcının kendi uyarısı çıkar; yine de kapatılırsa şerit sonraki açılışta durur.
+    function waiting(m) {
+        var body = m && m.querySelector('[data-of-body]');
+        return body && !body.__leave && (body.__xhr || body.querySelector('[data-of-pending]')) ? body : null;
+    }
+    function openCard() { return waiting(document.querySelector('.of-modal.open')); }
+    // WhatsApp'ta gönderildiği programdan anlaşılamaz: dönünce sorulur. "Evet" denmedikçe şerit durur, kart açık kalır
+    function askWaSent(yes) {
+        window.mtAsk('WhatsApp mesajını gönderdiniz mi?', { okLabel: 'Evet, gönderdim', cancelLabel: 'Hayır, göndermedim', onOk: yes });
+    }
+    function askLeave(body, go) {
+        if (!window.mtAsk) return;
+        if (body.__xhr) {
+            window.mtAsk('Dosyalar hâlâ yükleniyor. Çıkarsanız yükleme iptal edilir.', {
+                okLabel: 'Yüklemeyi iptal et', cancelLabel: 'Bekle', danger: true,
+                // Soru açıkken yükleme bitmiş olabilir: o zaman asıl soruya geçilir
+                onOk: function () { if (body.__xhr) { body.__xhr.abort(); body.__leave = true; go(); } else if (waiting(body.parentNode)) askLeave(body, go); else go(); }
+            });
+            return;
+        }
+        var strip = body.querySelector('[data-of-pending]'), names = strip.getAttribute('data-of-pending').split('\n');
+        var list = names.slice(0, 3).join(', ') + (names.length > 3 ? ' ve ' + (names.length - 3) + ' tane daha' : '');
+        var run = async function (sel, force) {
+            var b = body.querySelector(sel), ok = !b || await post(body, b.getAttribute('data-of-wan') || b.getAttribute('data-of-post'));
+            if (!ok && !force) return;   // e-posta gönderilemedi: kart açık kalır
+            body.__leave = true; go();
+        };
+        var wa = body.querySelector('[data-of-wan]'), mail = body.querySelector('[data-of-send]');
+        var byMail = function () { run('[data-of-send]', false); };
+        var byWa = function () { window.open(wa.href, '_blank', 'noopener'); askWaSent(function () { run('[data-of-wan]', false); }); };   // tıklama anında: açılır pencere engeline takılmasın
+        window.mtAsk('Eklediğiniz ' + strip.getAttribute('data-of-what') + ' müşteriye bildirilsin mi? (' + list + ')', {
+            okLabel: !wa ? 'Evet, gönder' : mail ? 'Mail ile gönder' : 'WhatsApp ile gönder', alt2Label: wa && mail ? 'WhatsApp ile gönder' : '', onAlt2: byWa, altLabel: 'Hayır, gönderme', cancelLabel: 'Karta dön',
+            onOk: mail ? byMail : byWa, onAlt: function () { run('[data-of-skip]', true); }
+        });
+    }
+    window.mtCloseGuard = function (m, close) {
+        var body = waiting(m); if (!body) return false;
+        askLeave(body, close);
+        return true;
+    };
+    // Menü ve bağlantılar (window, yakalama: site.js'in sayfa değiştirmesinden önce)
+    window.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('a[href], [data-href], [data-back]:not(.confirm-modal)');
+        if (!t || e.ctrlKey || e.metaKey || e.shiftKey || t.target === '_blank' || t.hasAttribute('download') || t.closest('.confirm-modal, #lockScreen')) return;
+        var body = openCard(); if (!body) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        askLeave(body, function () {
+            var lost = !t.isConnected; if (lost) document.body.appendChild(t);   // kısayolun geçici bağlantısı
+            t.click(); if (lost) t.remove();
+        });
+    }, true);
+    window.addEventListener('beforeunload', function (e) { if (openCard()) { e.preventDefault(); e.returnValue = ''; } });
 
     document.addEventListener('change', function (e) {
         var t = e.target, body;
@@ -82,12 +140,14 @@
     });
 
     document.addEventListener('click', async function (e) {
-        var b = e.target.closest && e.target.closest('[data-of-post],[data-of-copy],[data-of-ext],[data-of-wa]'); if (!b) return;
+        var b = e.target.closest && e.target.closest('[data-of-post],[data-of-copy],[data-of-ext],[data-of-wa],[data-of-wan]'); if (!b) return;
         var body = bodyOf(b); if (!body) return;
         if (b.hasAttribute('data-of-post')) {
             e.preventDefault();
             var go = function () { post(body, b.getAttribute('data-of-post')); };
             if (b.getAttribute('data-ask')) ask(b.getAttribute('data-ask'), b.getAttribute('data-ok'), go, b.classList.contains('danger')); else go();
+        } else if (b.hasAttribute('data-of-wan')) {
+            askWaSent(function () { post(body, b.getAttribute('data-of-wan')); });   // WhatsApp kendi sekmesinde açılır
         } else if (b.hasAttribute('data-of-copy')) {
             var inp = body.querySelector('input[data-of-share-url]'), ok = false;
             try { await navigator.clipboard.writeText(inp.value); ok = true; }

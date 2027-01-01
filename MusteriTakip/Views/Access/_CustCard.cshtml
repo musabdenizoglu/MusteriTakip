@@ -42,9 +42,9 @@
                 <input type="email" name="Email" value="@c.Email" maxlength="120" placeholder="ornek@eposta.com" autocomplete="off" spellcheck="false" />
             </label>
             <div class="ca-field ca-notify">
-                @Chk("NotifyFiles", c.PortalNotifyFiles, "Siparişine yeni dosya yüklediğimde müşteriye e-posta bildirimi hazırlansın")
+                @Chk("NotifyFiles", c.PortalNotifyFiles, "Siparişine yeni dosya ya da harici link eklediğimde müşteriye bildirim (e-posta / WhatsApp) hazırlansın")
                 @if (!Model.MailReady)
-                {<small class="ca-hint">E-posta gönderimi ayarlanmadığı için bildirim şu an gönderilemez.</small>}
+                {<small class="ca-hint">E-posta gönderimi ayarlanmadığı için bildirim şu an yalnız WhatsApp ile gönderilebilir.</small>}
             </div>
         </div>
 

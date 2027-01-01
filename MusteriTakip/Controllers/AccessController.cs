@@ -163,7 +163,7 @@ public class AccessController : Controller
         var err = await CheckUserEmailAsync(id, un, email);
         if (err == null && pw != "" && pw.Trim().Length < 4) err = "Şifre en az 4 karakter olmalı.";
         if (err == null && pw != "" && pw.Trim() == "1234") err = "1234 ilk giriş şifresidir; başka bir şifre yazın.";
-        if (err == null && vm.NotifyFiles && email == "") err = "E-posta bildirimi için önce müşterinin e-posta adresini yazın.";
+        if (err == null && vm.NotifyFiles && email == "" && Fmt.WaNumber(c.Phone) == "") err = "Bildirim için müşterinin e-posta adresi ya da telefonu kayıtlı olmalı.";
         decimal? limUsd = null, limGold = null;
         if (err == null && !TryLimit(vm.LimitUsd, out limUsd)) err = "Dolar limiti geçerli bir sayı olmalı (örn. 1500 ya da 1500,50).";
         if (err == null && !TryLimit(vm.LimitGold, out limGold)) err = "Altın limiti geçerli bir sayı olmalı (örn. 50 ya da 12,5).";

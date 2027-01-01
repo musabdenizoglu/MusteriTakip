@@ -637,7 +637,7 @@ window.mtPerRange = function (p) {
     });
 
     // ---------------- Soru kartı (HTML: showConfirm / #confirmModal) ----------------
-    // mtAsk(mesaj, { okLabel, cancelLabel, danger, onOk, onCancel, altLabel, onAlt }) — altLabel: isteğe bağlı üçüncü düğme; danger: geri alınamayan / silen işlem, onay düğmesi kırmızı; boş alana tıklama / Esc yalnızca kartı kapatır.
+    // mtAsk(mesaj, { okLabel, cancelLabel, danger, onOk, onCancel, altLabel, onAlt, alt2Label, onAlt2 }) — altLabel / alt2Label: isteğe bağlı üçüncü ve dördüncü düğme; danger: geri alınamayan / silen işlem, onay düğmesi kırmızı; boş alana tıklama / Esc yalnızca kartı kapatır.
     window.mtAsk = function (msg, o) {
         o = o || {};
         var m = document.getElementById('mtAskModal');
@@ -662,6 +662,13 @@ window.mtPerRange = function (p) {
             alt.onclick = function () { m.__close(); if (o.onAlt) o.onAlt(); };
             ok.parentNode.insertBefore(alt, ok);
         }
+        var alt2 = m.querySelector('#mtAskAlt2'); if (alt2) alt2.remove();
+        if (o.alt2Label) {
+            alt2 = document.createElement('button'); alt2.type = 'button'; alt2.id = 'mtAskAlt2'; alt2.className = 'btn secondary'; alt2.textContent = o.alt2Label;
+            alt2.onclick = function () { m.__close(); if (o.onAlt2) o.onAlt2(); };
+            ok.parentNode.insertBefore(alt2, ok);
+        }
+        ok.parentNode.classList.toggle('four', !!o.alt2Label);
         m.__close = function () { m.classList.remove('open'); };
         ok.onclick = function () { m.__close(); if (o.onOk) o.onOk(); };
         no.onclick = function () { m.__close(); if (o.onCancel) o.onCancel(); };
@@ -1369,6 +1376,7 @@ window.mtPerRange = function (p) {
     function wireModal(m, injected) {
         if (m.__wired) return; m.__wired = true;
         function close() {
+            if (window.mtCloseGuard && window.mtCloseGuard(m, close)) return;   // karar bekleyen iş var (files.js): önce sorulur
             window.__dropImg = null;   // vazgeçildi: butona bırakılan resim bir sonraki siparişe taşınmasın
             // data-next: kapatınca başka bir kart açılsın (ör. müşteri yokken Yeni Sipariş uyarısı → Yeni Müşteri kartı)
             var next = m.dataset.next;
@@ -1396,7 +1404,7 @@ window.mtPerRange = function (p) {
             downOnBg = false;
         });
         document.addEventListener('keydown', function esc(e) {
-            if (e.key === 'Escape' && document.contains(m) && m.classList.contains('open')) { close(); if (injected) document.removeEventListener('keydown', esc); }
+            if (e.key === 'Escape' && document.contains(m) && m.classList.contains('open')) { close(); if (injected && !m.classList.contains('open')) document.removeEventListener('keydown', esc); }
         });
         var first = m.querySelector('[autofocus], input:not([type=hidden]):not([type=file]):not([readonly]), select');
         if (first) setTimeout(function () { try { first.focus(); } catch (e) { } }, 60);

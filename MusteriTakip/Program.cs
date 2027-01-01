@@ -193,6 +193,9 @@ END
 -- 3B dosyalar müşteri klasöründe durur: StoredName klasörlü yolu da tutar (COL_LENGTH bayt verir, 520 = 260 karakter)
 IF COL_LENGTH('OrderFiles', 'StoredName') < 520
     ALTER TABLE OrderFiles ALTER COLUMN StoredName nvarchar(260) NOT NULL;
+-- Yüklenen dosya müşteriye bildirilsin mi kararı bekliyor (eski dosyalar: karar beklemez)
+IF COL_LENGTH('OrderFiles', 'NotifyPending') IS NULL
+    ALTER TABLE OrderFiles ADD NotifyPending bit NOT NULL CONSTRAINT DF_OrderFiles_NotifyPending DEFAULT 0;
 -- Harici linkler: eskiden sipariş başına tek linkti (OrderRecords.DownloadUrl). Tablo kurulurken eski linkler bir kez taşınır;
 -- eski sütunlar kopya olarak durur, artık kullanılmaz
 IF OBJECT_ID('OrderLinks') IS NULL
@@ -214,6 +217,8 @@ BEGIN
     END
     COMMIT;
 END
+IF COL_LENGTH('OrderLinks', 'NotifyPending') IS NULL
+    ALTER TABLE OrderLinks ADD NotifyPending bit NOT NULL CONSTRAINT DF_OrderLinks_NotifyPending DEFAULT 0;
 IF COL_LENGTH('OrderRecords', 'ShareToken') IS NULL
 BEGIN
     ALTER TABLE OrderRecords ADD ShareToken nvarchar(32) NULL,
